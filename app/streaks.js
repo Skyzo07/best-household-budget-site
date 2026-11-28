@@ -17,6 +17,7 @@
 import { money, money0, monthLabel, monthTotals, monthTransactions, shiftMonth, todayISO, networthSummary, subTotals, memberChallengeStore } from './data.js';
 import { challengeSaved, nextUnpaidWeek, toggleWeek, toggleNoSpend, weekAmount } from './savings.js';
 import { memberBankedTotal, memberBankedThisMonth } from './members.js';
+import { heatmapHTML } from './heatmap.js';
 import { drawBars, ringSVG } from './charts.js';
 
 function esc(s) {
@@ -228,6 +229,8 @@ export function renderStreaks(state, root) {
     + memberRows
     + '<p class="goal-mile"><b>What keeps them alive:</b> bank the unspent allowance before the month ends — what stays in the pocket gets spent. <b>What breaks them:</b> a month the allowance is spent in full banks $0, and the target date slips a month.</p></div>'
     + '</div>'
+
+    + '<div class="card" style="margin-top:16px">' + heatmapHTML(state) + '</div>'
 
     + '<div class="card" style="margin-top:16px"><h2>Milestones already reached</h2>'
     + '<p class="muted small" style="margin-top:0">Wins the household has already banked — each one from its own records, with the month it happened.</p>'

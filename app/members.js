@@ -6,6 +6,7 @@
 // from state; nothing is faked.
 import { categoryById, money, money0, monthLabel, monthTransactions, lastMonths, shiftMonth, uid, memberChallengeStore } from './data.js';
 import { drawBars } from './charts.js';
+import { yearReviewHTML } from './yearreview.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -182,6 +183,7 @@ function renderOverview(state, root) {
     + '<div class="card kpi"><div class="kpi-label">Biggest spender</div><div class="kpi-value num">' + (biggest && biggest.spent > 0 ? esc(biggest.p.who) : '—') + '</div><div class="kpi-sub">' + (biggest && biggest.spent > 0 ? money(biggest.spent) + ' tagged this month' : 'Nobody has tagged spending yet') + '</div></div>'
     + '</div>'
     + '<div class="member-grid">' + people.map((a) => memberCard(state, key, a)).join('') + '</div>'
+    + yearReviewHTML(state)
     + '<div class="card" style="margin-top:16px"><h2>How allowances work here</h2>'
     + '<p>When you add a transaction, pick who spent it — the amount counts against that person’s allowance for the month and nowhere else. Leave it on “Household (shared)” and it is a household cost: rent, bills, the weekly shop. Kids see exactly what is left of their own money, which is the whole lesson: a limit you can see is a limit you can keep.</p>'
     + '<p class="muted small">Edit an allowance on a person’s own page — it saves as you type and applies from this month on. Adding a member gives them an allowance of their own and a page of their own.</p></div>';

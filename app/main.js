@@ -1335,6 +1335,16 @@ app.addEventListener('click', async (e) => {
     else window.alert('The pot is empty — sweep this month’s round-ups first.');
     return;
   }
+  // ---- No-spend heatmap (v33): click a day, see that day. The
+  // detail fills in place — no re-render, so the selection survives.
+  const heatBtn = t.closest('[data-heat-day]');
+  if (heatBtn) {
+    const hm = await import('./heatmap.js');
+    const detail = document.querySelector('#heat-detail');
+    if (detail) detail.innerHTML = hm.dayDetailHTML(state, heatBtn.dataset.heatDay);
+    for (const c of document.querySelectorAll('[data-heat-day]')) c.classList.toggle('sel', c === heatBtn);
+    return;
+  }
   // ---- Streaks & wins (v15): mark today a no-spend day, pay the next
   // 52-week deposit — both do real work and re-render the streaks.
   const sk = await import('./streaks.js');

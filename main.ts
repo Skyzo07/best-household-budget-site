@@ -377,6 +377,28 @@
 // income into Bills & recurring as a real rule. First load 6 files,
 // target ≤ ~86 KB; later by import() 34 files (txnotes.js and
 // scenarios2027.js lazy); whole app 41 files.
+// v33 adds heatmap.js and yearreview.js (both lazy): a GitHub-style
+// no-spend heatmap of 2026 on the Streaks page — one cell per day,
+// coloured live from the transactions (239 quiet, 25 inside the
+// daily budget, 68 over, 2 future days), with the streaks read off
+// the same day table (11 of 11 months inside the $3,800 plan, an
+// 8-day quiet run into today, longest 11 days, 21–31 Jan) and a
+// click-a-day detail showing that day's transactions — plus a 2026
+// in review on the Members page: one annual card per person (Maya
+// $52.25 of $1,650.00, Daniel $0.00 of $1,320.00, Sofia $24.50 of
+// $275.00, Liam $12.00 of $220.00, each with its November anchor,
+// top category, biggest purchase, months inside and challenge) and
+// a shared household card ($32,233.49, top Housing $15,950.00) over
+// a household total row ($62,500.00 in, $32,322.24 out, $30,177.76
+// saved, 48.3%). First load 6 files, 67,957 bytes gzip-9 (target
+// ≤ ~88 KB); later by import() 36 files (heatmap.js and
+// yearreview.js lazy); whole app 43 files. Verified:
+// ~/workspace/makefun/best-household-budget-site-20261126-1457/
+// v33-verify.mjs, 78 PASS in the full run plus a focused re-check
+// of the two timing-flaked day-detail clicks (80/80 in effect),
+// 1,202 controls clicked, 0 JS errors, 0 external requests; phone
+// scrollWidth 390 on Dashboard, Streaks, Members, Transactions and
+// Forecast (the member grid goes single-column under 560px).
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
