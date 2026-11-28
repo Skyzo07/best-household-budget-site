@@ -26,7 +26,15 @@ account, no server, nothing leaves your browser. Built for the make.fun
   spent (rent $1,450.00 on the 1st among them); 8–14 November is 9
   transactions, $768.54 spent. Either side on its own works too — a From
   with no To means "from that day on" — and Clear dates puts the whole
-  month back.
+  month back. **Export CSV (v25)** follows the filters on screen: the
+  button counts what it will download — "Export CSV (23 rows)" with no
+  filter, "Export filtered CSV (4 of 23)" for Groceries — and the file
+  holds exactly the rows shown, named `hearth-home-budget-2026-11-
+  filtered.csv` when a filter narrowed it. Every row carries a
+  **Spent by** column (Household (shared), Maya, Daniel, Sofia or
+  Liam), so the file answers "whose money was this" without going back
+  to the page. With no filter active the export is the whole file —
+  all 113 transactions, 2026-11 in the name, no "filtered".
 - **Budgets** — a monthly limit per category with live progress bars and
   over-budget / almost-there alerts; limits save as you type. Every
   category also carries a six-month spending sparkline against its
@@ -247,6 +255,28 @@ account, no server, nothing leaves your browser. Built for the make.fun
   **Everyday spending** and **Include rent & bills** — count the rent
   and the 1st swamps whichever weekday it falls on (Sundays jump to
   $1,530.50), so the page says plainly which one it is measuring.
+- **Money score (v25)** — one number, **77 / 100 ("Getting there")**, for
+  how the household's money is doing in November 2026, worked out live
+  from its own records — never typed in. Six factors, each with its
+  points, the exact figure behind them and what moves them: **save rate
+  25 / 25** (47.7% of $5,850.00 income saved), **inside the budget
+  20 / 20** (11 of 11 months inside the $3,800.00 plan), **emergency
+  cover 7.2 / 15** ($4,350.00 is 1.4 months of spending — three months
+  earns full points), **debt load 9.6 / 15** ($10,100.00 owed, 1.73× one
+  month's income), **house rules kept 10.7 / 15** (5 of 7 — the breaks
+  cost $39.03 this month), **savings momentum 4.2 / 10** (20 of 48
+  challenge weeks paid). The **biggest lever** card names the single
+  change worth the most points: fixing the broken rule **"No
+  subscription unused for 60 days" (+2.1 points, to about 79)** — two
+  subscriptions idle for over 60 days (Duolingo Plus, 61 days;
+  National Geographic magazine, 77 days), **$19.98 a month** sitting
+  idle, with a link straight to the subscription audit. The **Pay
+  weeks 21, 22, 23, 24 — $90.00** button pays the next four challenge
+  weeks for real — the momentum factor moves to 5.0 / 10 at once and
+  the Savings page agrees (24 weeks paid). A month-by-month table
+  (January–November) shows each month's save rate and budget
+  discipline, and the score follows the month switcher (October scores
+  73: only 3 of 7 rules kept there).
 - **Envelope review (v24)** — November, envelope by envelope: what was
   filled, what was actually spent, what is left, what rolled in from
   October and what rolls out to December, the three-month average spend
@@ -768,9 +798,9 @@ to the output directory and writes `dossier.json` with the vendored
 ## Screenshots
 
 - `screenshots/1-dashboard.png` — Dashboard, incl. the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the new net-worth strip (desktop, 1280×800)
-- `screenshots/2-envelope-review.png` — Envelope review, November 2026: Groceries $619.35 of $620.00, Transport $349.00 left, suggested December fills $1,310.00 in total, Apply + Undo (desktop, 1280×800)
-- `screenshots/3-when.png` — When we spend, November 2026 everyday: Monday priciest at $417.70, Sunday cheapest at $80.50, weekends 16.5%, week 2 heaviest at $768.54, priciest day Mon 9 Nov $206.90 (desktop, 1280×800)
-- `screenshots/4-stores-phone.png` — Where we shop on a phone (390×844): the household's shops ranked by what was actually spent there, with the usual-shop pick — no horizontal overflow
+- `screenshots/2-score.png` — Money score, November 2026: 77 / 100 ("Getting there"), six factors with their points, biggest lever +2.1 (the idle subscriptions, $19.98 a month), pay-weeks button for weeks 21–24 ($90.00) (desktop, 1280×800)
+- `screenshots/3-envelope-review.png` — Envelope review, November 2026: Groceries $619.35 of $620.00, Transport $349.00 left, suggested December fills $1,310.00 in total, Apply + Undo (desktop, 1280×800)
+- `screenshots/4-calendar-phone.png` — Money calendar on a phone (390×844): the November grid with its day chips (salary, Disney+ renews, no-spend days, water bill) below the phone navigation — no horizontal overflow
 
 ## License
 

@@ -405,3 +405,27 @@ shrink to two chips and the filter buttons wrap. */
   .money-cal .cal-cell { min-height: 76px; padding: 4px; }
   .mcal-chip { font-size: .66rem; padding: 2px 4px; }
 }
+
+/* v25 — money score. The ring is a conic-gradient filled to the
+score's share of 100, with a white inner disc carrying the number;
+the lever card is gold-tinted so the one action worth the most
+points reads as the page's job, not just another factor. */
+.score-hero { display: flex; gap: 20px; align-items: center; }
+.score-ring {
+  --p: 0;
+  flex: 0 0 auto; width: 132px; height: 132px; border-radius: 50%;
+  display: grid; place-items: center; text-align: center;
+  background: conic-gradient(var(--green) calc(var(--p) * 1%), #e8ede8 0);
+}
+.score-ring::before {
+  content: ""; position: absolute; width: 104px; height: 104px;
+  border-radius: 50%; background: #fff;
+}
+.score-ring { position: relative; }
+.score-ring > * { position: relative; z-index: 1; }
+.score-num { display: block; font-size: 2.1rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.score-of { display: block; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.score-lever { background: var(--gold-soft); border: 1px solid #ecd9a8; }
+@media (max-width: 560px) {
+  .score-hero { flex-direction: column; align-items: flex-start; }
+}

@@ -14,7 +14,7 @@ const app = $('#app');
 function currentRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const base = h.split('/')[0];
-  return ['transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
+  return ['score', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
 }
 
 // Person id from a #/members/<id> hash, or '' on the members overview.
@@ -25,7 +25,7 @@ function currentMemberId() {
 }
 
 async function showView(route) {
-  for (const name of ['dashboard', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
+  for (const name of ['dashboard', 'score', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -46,6 +46,7 @@ async function showView(route) {
   if (route === 'savings') (await import('./savings.js')).renderSavings(state, root);
   if (route === 'envelopes') (await import('./envelopes.js')).renderEnvelopes(state, root);
   if (route === 'envelope-review') (await import('./envelopereview.js')).renderEnvelopeReview(state, root);
+  if (route === 'score') (await import('./score.js')).renderScore(state, root);
   if (route === 'subscriptions') (await import('./subscriptions.js')).renderSubscriptions(state, root);
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
@@ -115,6 +116,13 @@ async function renderEnvelopeReviewLive() {
   (await import('./envelopereview.js')).renderEnvelopeReview(state, $('#view-envelope-review'));
 }
 
+// Re-render just the Money score view (used after paying challenge
+// weeks from the score page, which moves the momentum factor).
+async function renderScoreLive() {
+  if (currentRoute() !== 'score') return;
+  (await import('./score.js')).renderScore(state, $('#view-score'));
+}
+
 // Re-render just the Money calendar view (used after picking a day,
 // filtering by kind, or marking a bill paid / running an auto-save
 // rule from the open day's detail).
@@ -162,18 +170,41 @@ async function renderMembersLive() {
 function persist() { saveState(state); }
 
 // ---- CSV export ----
-function exportCSV() {
-  const rows = [['Date', 'Description', 'Category', 'Type', 'Amount', 'Note']];
-  const list = state.transactions.slice().sort((a, b) => a.date.localeCompare(b.date));
+// From the Transactions page the export follows the filters on
+// screen — search, category, type, person and date range — so a
+// filtered list exports exactly the rows it shows. From anywhere
+// else it exports the whole month. The file names the month and says
+// "filtered" when a filter narrowed it, and the Spent-by column names
+// who each row belongs to.
+function filteredTransactions(filter) {
+  const f = filter || { q: '', cat: 'all', kind: 'all', who: 'all', from: '', to: '' };
+  let list = monthTransactions(state, state.currentMonth).slice().sort((a, b) => a.date.localeCompare(b.date));
+  if (f.cat !== 'all') list = list.filter((t) => t.category === f.cat);
+  if (f.kind !== 'all') list = list.filter((t) => t.kind === f.kind);
+  if (f.q) { const q = f.q.toLowerCase(); list = list.filter((t) => (t.description + ' ' + (t.note || '')).toLowerCase().includes(q)); }
+  if (typeof f.who === 'string' && f.who !== 'all') list = list.filter((t) => (t.who || '') === f.who);
+  if (typeof f.from === 'string' && f.from) list = list.filter((t) => t.date >= f.from);
+  if (typeof f.to === 'string' && f.to) list = list.filter((t) => t.date <= f.to);
+  return list;
+}
+
+function exportCSV(filter) {
+  const list = filter ? filteredTransactions(filter) : state.transactions.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const whoName = (t) => {
+    if (!t.who) return 'Household (shared)';
+    const a = (state.allowances || []).find((x) => x.id === t.who);
+    return a ? a.who : t.who;
+  };
+  const rows = [['Date', 'Description', 'Category', 'Type', 'Amount', 'Spent by', 'Note']];
   for (const t of list) {
-    rows.push([t.date, t.description, categoryById(t.category).label, t.kind, t.amount.toFixed(2), t.note || '']);
+    rows.push([t.date, t.description, categoryById(t.category).label, t.kind, t.amount.toFixed(2), whoName(t), t.note || '']);
   }
   const csv = rows.map((r) => r.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'hearth-home-budget-' + state.currentMonth + '.csv';
+  a.download = 'hearth-home-budget-' + state.currentMonth + (filter ? '-filtered' : '') + '.csv';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -991,7 +1022,15 @@ app.addEventListener('click', async (e) => {
     }
     return;
   }
-  if (t.id === 'btn-export') { exportCSV(); return; }
+  if (t.id === 'btn-export') {
+    // A filter only counts when it actually narrows something —
+    // an untouched filter bar exports the whole file, not a
+    // "filtered" one with the same rows in it.
+    const filterActive = currentRoute() === 'transactions'
+      && (txFilter.q || txFilter.cat !== 'all' || txFilter.kind !== 'all' || txFilter.who !== 'all' || txFilter.from || txFilter.to);
+    exportCSV(filterActive ? txFilter : null);
+    return;
+  }
   if (t.id === 'btn-reset') {
     if (window.confirm('Reset to the sample household data? Your changes will be replaced.')) {
       state = sampleState();
@@ -1248,6 +1287,20 @@ app.addEventListener('click', async (e) => {
     envReview.undoAppliedFills(state);
     persist();
     renderEnvelopeReviewLive();
+    return;
+  }
+  // ---- Money score (v25, loaded on demand) ----
+  // Pay the next few 52-week challenge weeks from the score page:
+  // the weeks are paid for real (the challenge and the Streaks page
+  // agree), the score's momentum factor moves at once, and the page
+  // re-renders so the new figure is on screen.
+  const scorePay = t.closest('[data-score-pay-weeks]');
+  if (scorePay) {
+    const n = Number(scorePay.dataset.scorePayWeeks) || 0;
+    const streaks = await import('./streaks.js');
+    let paid = 0;
+    for (let i = 0; i < n; i++) if (streaks.payNextWeek(state)) paid++;
+    if (paid) { persist(); renderScoreLive(); }
     return;
   }
   const priceAdd = t.closest('[data-price-add]');

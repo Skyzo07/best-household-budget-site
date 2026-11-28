@@ -255,9 +255,11 @@ export function renderTransactions(state, root, filter) {
   for (const tx of list) { if (tx.kind === 'income') fIncome += tx.amount; else fExpense += tx.amount; }
   const catOptions = ['<option value="all">All categories</option>'].concat(CATEGORIES.map((c) => '<option value="' + c.id + '"' + (f.cat === c.id ? ' selected' : '') + '>' + esc(c.label) + '</option>')).join('');
   const whoOptions = ['<option value="all">Everyone</option>', '<option value=""' + (f.who === '' ? ' selected' : '') + '>Household (shared)</option>'].concat((state.allowances || []).map((a) => '<option value="' + a.id + '"' + (f.who === a.id ? ' selected' : '') + '>' + esc(a.who) + '</option>')).join('');
+  const monthCount = monthTransactions(state, key).length;
+  const exportLabel = list.length === monthCount ? 'Export CSV (' + list.length + ' rows)' : 'Export filtered CSV (' + list.length + ' of ' + monthCount + ')';
   root.innerHTML =
     '<div class="page-head"><div><h1>Transactions</h1><p class="muted">' + monthLabel(key) + ' · ' + list.length + ' shown · Income ' + money(t.income) + ' · Spent ' + money(t.expense) + ' · Saved ' + money(t.saved) + '</p></div>'
-    + '<div><button class="btn primary" id="btn-add-tx">+ Add transaction</button> <button class="btn ghost" id="btn-export">Export CSV</button></div></div>'
+    + '<div><button class="btn primary" id="btn-add-tx">+ Add transaction</button> <button class="btn ghost" id="btn-export">' + exportLabel + '</button></div></div>'
     + '<div class="card"><div class="toolbar"><input type="search" id="f-q" placeholder="Search transactions…" value="' + esc(f.q) + '" aria-label="Search transactions">'
     + '<select id="f-cat" aria-label="Filter by category">' + catOptions + '</select>'
     + '<select id="f-kind" aria-label="Filter by type"><option value="all"' + (f.kind === 'all' ? ' selected' : '') + '>Income + expenses</option><option value="income"' + (f.kind === 'income' ? ' selected' : '') + '>Income only</option><option value="expense"' + (f.kind === 'expense' ? ' selected' : '') + '>Expenses only</option></select>'
