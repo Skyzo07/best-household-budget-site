@@ -359,6 +359,25 @@ account, no server, nothing leaves your browser. Built for the make.fun
   Remove a win and the old price comes back. Sort by biggest saving
   or soonest renewal; rent, utilities and school fees are not on the
   page, because no phone call moves them.
+- **Backup & restore (v29)** — the household's whole money file, out
+  and back in again. **Export** downloads one JSON file with every
+  record the app holds — **230 records in 20 sections** (113
+  transactions, 10 bills, 8 recurring rules, 3 savings goals, 13
+  subscriptions, 4 members, 3 debts, 22 grocery items, 8 pantry
+  items, 20 paid 52-week challenge weeks, 6 no-spend days, 4
+  auto-save rules, 7 house rules, 4 big purchases, 1 check-in, 1
+  meeting, 2 insurance policies, 1 negotiate win) — and the page
+  shows the count of each section before you press it, so the file
+  can never hold something the page did not say. **Import** reads a
+  backup file back and checks it first: it must be a Hearth & Home
+  backup, and every transaction in it must carry a date, a kind and
+  an amount above $0 — a file that fails the check leaves the data
+  exactly as it was, and says why on the page. **Reset to the sample
+  household** is here too, after a confirm, and a **backup history**
+  logs every export, import and reset with its date, record count
+  and file size (the last twenty kept). The file never leaves the
+  browser except as the download you keep yourself — there is no
+  server, so there is nowhere else for it to go.
 - **Envelope review (v24)** — November, envelope by envelope: what was
   filled, what was actually spent, what is left, what rolled in from
   October and what rolls out to December, the three-month average spend
@@ -408,6 +427,11 @@ account, no server, nothing leaves your browser. Built for the make.fun
   stated on the page: debts have no single due day in the records, so
   the month's payment is shown on the 1st (the total is exact), and a
   subscription's renewal day is the day of the month it was last used.
+  **This week (v29):** a strip at the top of the calendar for the
+  Sunday-to-Saturday week holding today — the bills, payday, saving
+  runs and meeting landing in it, with the week's money in and out
+  at a glance, each row opening its day below where the bills can be
+  marked paid and the saving runs started.
 - **Monthly report per member (v22)** — every member's own page now
   opens with a report card for the month: what they spent of their
   allowance, on what, and what is left. **Maya: $52.25 of $150.00
@@ -912,9 +936,9 @@ to the output directory and writes `dossier.json` with the vendored
 ## Screenshots
 
 - `screenshots/1-dashboard.png` — Dashboard, incl. the new money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×800)
-- `screenshots/2-negotiate.png` — Negotiate bills: $469.20 a year on the table across six bills, $120.00 a year already won, the car-insurance script asking last year's $88.00 back before its 22 December renewal, and the log-a-win form (desktop, 1280×800)
-- `screenshots/3-timeline.png` — Money timeline: saved $30,177.76 in 2026, net worth $20,077.76, 11 of 11 months inside the budget, emergency fund 73%, and the story from "the year opens $7,438.00 under water" to net worth turning positive in April 2026 (desktop, 1280×800)
-- `screenshots/4-score-phone.png` — Money score on a phone (390×844): 77 / 100 with its six factors and the biggest lever — no horizontal overflow
+- `screenshots/2-backup.png` — Backup & restore: 230 records in 20 sections, the export and import cards, and the backup history (desktop, 1280×1000)
+- `screenshots/3-negotiate.png` — Negotiate bills: $469.20 a year on the table across six bills, $120.00 a year already won, the car-insurance script asking last year's $88.00 back before its 22 December renewal, and the log-a-win form (desktop, 1280×1000)
+- `screenshots/4-calendar-phone.png` — Money calendar on a phone (390×844): the "this week" strip with the week's bills and renewals, and the month grid — no horizontal overflow
 
 ## License
 

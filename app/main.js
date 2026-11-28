@@ -1,6 +1,6 @@
 // Hearth & Home Budget — app shell: routing, dialogs, add/edit/delete,
 // CSV export and reset. State lives in data.js and persists to localStorage.
-import { loadState, saveState, sampleState, CATEGORIES, categoryById, meetingForMonth, money, monthLabel, networthSummary, todayISO, uid, monthTransactions, memberChallengeStore, shiftMonth } from './data.js';
+import { loadState, saveState, sampleState, CATEGORIES, categoryById, meetingForMonth, money, monthLabel, networthSummary, todayISO, uid, monthTransactions, memberChallengeStore, shiftMonth, backupStore } from './data.js';
 import { renderDashboard, renderTransactions, renderBudgets, renderGoals, renderInsights, setInsightCat } from './views.js';
 
 let state = loadState();
@@ -14,7 +14,7 @@ const app = $('#app');
 function currentRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const base = h.split('/')[0];
-  return ['score', 'cover', 'negotiate', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
+  return ['score', 'cover', 'negotiate', 'backup', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
 }
 
 // Person id from a #/members/<id> hash, or '' on the members overview.
@@ -25,7 +25,7 @@ function currentMemberId() {
 }
 
 async function showView(route) {
-  for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
+  for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'backup', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -57,6 +57,7 @@ async function showView(route) {
   if (route === 'score') (await import('./score.js')).renderScore(state, root);
   if (route === 'cover') (await import('./cover.js')).renderCover(state, root);
   if (route === 'negotiate') (await import('./negotiate.js')).renderNegotiate(state, root);
+  if (route === 'backup') (await import('./backup.js')).renderBackup(state, root);
   if (route === 'timeline') (await import('./timeline.js')).renderTimeline(state, root);
   if (route === 'subscriptions') (await import('./subscriptions.js')).renderSubscriptions(state, root);
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
@@ -153,6 +154,13 @@ async function renderTimelineLive() {
 async function renderNegotiateLive() {
   if (currentRoute() !== 'negotiate') return;
   (await import('./negotiate.js')).renderNegotiate(state, $('#view-negotiate'));
+}
+
+// Re-render just the Backup & restore view (used after exporting a
+// backup, importing one, or clearing the history).
+async function renderBackupLive() {
+  if (currentRoute() !== 'backup') return;
+  (await import('./backup.js')).renderBackup(state, $('#view-backup'));
 }
 
 // Re-render just the Money calendar view (used after picking a day,
@@ -1496,6 +1504,51 @@ app.addEventListener('click', async (e) => {
     }
     return;
   }
+  // ---- Backup & restore (v29): export the whole household as a
+  // JSON download, reset to the sample household, or clear the
+  // backup history. Import itself is a file input, handled in the
+  // change listener below — the file is checked before anything is
+  // replaced, so a bad file can never wipe the data.
+  if (t.closest('[data-bk-export]')) {
+    const bk = await import('./backup.js');
+    const json = bk.buildBackupJSON(state);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hearth-home-backup-' + todayISO() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const counts = bk.backupCounts(state);
+    bk.logBackupEvent(state, 'export', counts.total, json.length, 'Exported ' + counts.total + ' records in ' + counts.rows.length + ' sections');
+    persist();
+    renderBackupLive();
+    window.alert('Backup downloaded — ' + counts.total + ' records, ' + bk.backupSize(json.length) + '. Keep the file somewhere safe; it holds every transaction, bill, goal and setting.');
+    return;
+  }
+  if (t.closest('[data-bk-reset]')) {
+    if (window.confirm('Reset to the sample household data? Your changes will be replaced. Export a backup first if you want to keep them.')) {
+      const bk = await import('./backup.js');
+      state = sampleState();
+      const counts = bk.backupCounts(state);
+      bk.logBackupEvent(state, 'reset', counts.total, 0, 'Reset to the sample household');
+      persist();
+      rerender();
+      window.alert('Back to the sample household — ' + counts.total + ' records, as it was on the first day.');
+    }
+    return;
+  }
+  if (t.closest('[data-bk-clear-log]')) {
+    if (window.confirm('Clear the backup history? The backup files you downloaded stay downloaded — only the list on this page goes.')) {
+      backupStore(state).entries = [];
+      state.sample = false;
+      persist();
+      renderBackupLive();
+    }
+    return;
+  }
   // ---- Where we shop (v28): the staple comparison table shows the
   // saving per week or per month. ----
   const storeSaveBtn = t.closest('[data-store-savemode]');
@@ -1806,6 +1859,37 @@ app.addEventListener('input', (e) => {
   }
 });
 app.addEventListener('change', (e) => {
+  // Backup import (v29): read the picked file, check it is really a
+  // Hearth & Home backup, and only then — after one more confirm —
+  // replace the data on screen. A file that fails the check leaves
+  // the current data exactly as it was, and says why on the page.
+  if (e.target.id === 'bk-file') {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const input = e.target;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const bk = await import('./backup.js');
+      const err = document.querySelector('#bk-import-error');
+      const res = bk.validateBackup(String(reader.result || ''));
+      if (!res.ok) {
+        if (err) { err.textContent = res.error; err.hidden = false; }
+        input.value = '';
+        return;
+      }
+      if (!window.confirm('Replace all current data with the backup' + (res.exportedOn ? ' from ' + res.exportedOn : '') + ' — ' + res.counts.total + ' records? Your current data is replaced. Export a backup first if you want to keep it.')) {
+        input.value = '';
+        return;
+      }
+      state = res.data;
+      bk.logBackupEvent(state, 'import', res.counts.total, res.bytes, 'Imported ' + res.counts.total + ' records from ' + file.name);
+      persist();
+      rerender();
+      window.alert('Imported — ' + res.counts.total + ' records are now live. Every page already shows the file’s figures.');
+    };
+    reader.readAsText(file);
+    return;
+  }
   if (e.target.id === 'store-pref') {
     import('./stores.js').then((s) => {
       if (s.setPreferredStore(state, e.target.value)) {

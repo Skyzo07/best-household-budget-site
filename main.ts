@@ -309,6 +309,23 @@
 // /tmp/bhb-v28-verify.mjs, 0 JS errors, 0 external requests; phone
 // scrollWidth 390 on Dashboard, Negotiate, Timeline, Score, Cover
 // and Stores.
+// v29 adds backup.js (lazy too): backup & restore — export the whole
+// household as one JSON download (every transaction, bill, goal and
+// setting, counted section by section on the page before you press
+// it), import a backup file back after it is checked (it must be a
+// Hearth & Home backup, and every transaction in it must carry a
+// date, a kind and an amount — a file that fails leaves the data
+// untouched), reset to the sample household, and a log of every
+// export, import and reset; plus a "this week" strip on the Money
+// calendar — the Sunday-to-Saturday week holding today, with the
+// bills, payday, saving runs and meeting landing in it and the
+// week's money in and out, each row opening its day. Screenshots
+// re-shot fresh for v29: dashboard, backup & restore, negotiate
+// bills, and the money calendar at phone size. First load 6 files,
+// target ≤ ~80 KB; later by import() 30 files (backup.js lazy);
+// whole app 37 files. Verified: /tmp/bhb-v29-verify.mjs, 0 JS
+// errors, 0 external requests; phone scrollWidth 390 on Dashboard,
+// Backup, Negotiate, Calendar, Timeline, Score, Cover and Stores.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -652,6 +652,35 @@ export function ensureV23(state) {
   return state;
 }
 
+// Fill v29 fields into an older saved state so v1–v28 saves keep working.
+// v29 adds the backup log (empty = no backup made yet — the Backup
+// page starts from the records alone). The version bump records that
+// the save has been seen by v29 code.
+export function ensureV29(state) {
+  if (!state) return sampleState();
+  ensureV23(state);
+  backupStore(state);
+  state.version = 29;
+  return state;
+}
+
+// The backup log (v29): every export, import and reset the household
+// has made — when it happened, what it was, how many records it held
+// and how big the file was. The log is the history on the Backup
+// page; the backup file itself is the download, never stored here.
+export function backupStore(state) {
+  if (!state.backups || typeof state.backups !== 'object') state.backups = { entries: [] };
+  if (!Array.isArray(state.backups.entries)) state.backups.entries = [];
+  state.backups.entries = state.backups.entries.filter((e) => e && typeof e.kind === 'string' && typeof e.date === 'string');
+  for (const e of state.backups.entries) {
+    if (typeof e.id !== 'string' || !e.id) e.id = uid('bk');
+    if (typeof e.records !== 'number' || e.records < 0) e.records = 0;
+    if (typeof e.bytes !== 'number' || e.bytes < 0) e.bytes = 0;
+    if (typeof e.note !== 'string') e.note = '';
+  }
+  return state.backups;
+}
+
 // The negotiation log (v28): every win the household has logged —
 // which bill, what it cost before, what it costs now, and when the
 // call landed. Older saves start with none.
@@ -788,7 +817,7 @@ export function sampleState() {
   const budgets = {};
   for (const c of CATEGORIES) if (c.budget > 0) budgets[c.id] = c.budget;
   return {
-    version: 23,
+    version: 29,
     sample: true,
     currentMonth: '2026-11',
     forecast: { method: 'trend', extra: 0 },
@@ -846,6 +875,10 @@ export function sampleState() {
       wins: [{ id: 'win-internet-1', billId: 'bill-internet', oldAmount: 89, newAmount: 79, date: '2026-10-15' }],
       originals: { 'bill-internet': 89 },
     },
+    // Backup log (v29): no backup made yet — the Backup page opens
+    // with the counts of what a backup would hold, and the first
+    // export writes the first line of this log.
+    backups: { entries: [] },
     // Banked unspent allowance (v15): what each person already moved
     // into savings — Maya $145, Daniel $40, Sofia $15, Liam $10, $210
     // between them, all into the emergency fund. The emergency fund's
@@ -869,7 +902,7 @@ export function loadState() {
     if (!raw) return sampleState();
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.transactions)) return sampleState();
-    return ensureV23(parsed);
+    return ensureV29(parsed);
   } catch {
     return sampleState();
   }

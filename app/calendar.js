@@ -27,6 +27,15 @@ function fmtDate(iso) {
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+function parseISO(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function isoOf(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
 function daysInMonth(key) {
   const [y, m] = key.split('-').map(Number);
   return new Date(y, m, 0).getDate();
@@ -231,6 +240,31 @@ export function renderCalendar(state, root) {
     }
   }
 
+  // This week (v29): the Sunday-to-Saturday week holding today when
+  // this month is the one on screen, else the week holding the 1st —
+  // the bills, payday, saving runs and meeting landing in it, with
+  // the week's money in and out. Each row opens its day below, where
+  // the working buttons live. A week that straddles a month boundary
+  // shows only this month's part — the events are this month's, and
+  // the strip says which month it is reading.
+  const anchor = today.startsWith(key) ? today : key + '-01';
+  const anchorDate = parseISO(anchor);
+  const weekStartDate = new Date(anchorDate);
+  weekStartDate.setDate(anchorDate.getDate() - anchorDate.getDay());
+  const weekEndDate = new Date(weekStartDate);
+  weekEndDate.setDate(weekStartDate.getDate() + 6);
+  const weekStart = isoOf(weekStartDate);
+  const weekEnd = isoOf(weekEndDate);
+  const weekEvents = events.filter((e) => e.date >= weekStart && e.date <= weekEnd);
+  const weekIn = round2(weekEvents.filter((e) => e.amount !== null && e.amount > 0).reduce((a, e) => a + e.amount, 0));
+  const weekOut = round2(weekEvents.filter((e) => e.amount !== null && e.amount < 0).reduce((a, e) => a + -e.amount, 0));
+  const weekTitle = (today.startsWith(key) ? 'This week' : 'First week of ' + monthLabel(key)) + ' — ' + fmtDate(weekStart) + ' to ' + fmtDate(weekEnd);
+  const weekRows = weekEvents.length ? weekEvents.map((e) => '<tr class="click-row" data-cal-day="' + e.date + '" title="Open ' + fmtDate(e.date) + '"><td><b>' + esc(fmtDate(e.date)) + '</b></td><td><span class="' + chipClass(e.kind) + '">' + esc(KIND_LABEL[e.kind]) + '</span></td><td><b>' + esc(e.label) + '</b><span class="muted small" style="display:block">' + esc(e.note) + '</span></td><td class="amount">' + (e.amount === null ? '—' : '<span class="' + (e.amount > 0 ? 'pos' : 'neg') + '">' + (e.amount > 0 ? '+' : '−') + money(Math.abs(e.amount)) + '</span>') + '</td></tr>').join('')
+    : '<tr><td colspan="4" class="muted">Nothing is booked this week — no payday, no bill, no saving run. The quietest kind of week.</td></tr>';
+  const weekStrip = '<div class="card week-strip" style="margin-top:16px"><h2>' + esc(weekTitle) + '</h2>'
+    + '<p class="muted small" style="margin-top:0">Planned in ' + money(weekIn) + ' · planned out ' + money(weekOut) + ' · ' + weekEvents.length + ' event' + (weekEvents.length === 1 ? '' : 's') + ' this week. Press a row to open that day below, where the bills can be marked paid and the saving runs started.</p>'
+    + '<div class="table-scroll"><table><thead><tr><th>Day</th><th>Kind</th><th>What</th><th class="amount">Amount</th></tr></thead><tbody>' + weekRows + '</tbody></table></div></div>';
+
   let cells = '';
   for (let i = 0; i < firstWeekday; i++) cells += '<div class="cal-cell blank"></div>';
   for (let d = 1; d <= last; d++) {
@@ -276,6 +310,7 @@ export function renderCalendar(state, root) {
     + '<div class="card kpi ' + (unpaidBills.length ? 'warn' : 'good') + '"><div class="kpi-label">Bills still to pay</div><div class="kpi-value num">' + money(unpaidTotal) + '</div><div class="kpi-sub">' + unpaidBills.length + ' of ' + (state.bills || []).length + ' bills unpaid in ' + esc(monthLabel(key).split(' ')[0]) + '</div></div>'
     + '<div class="card kpi"><div class="kpi-label">Busiest day</div><div class="kpi-value num">' + (busiest ? fmtDate(key + '-' + String(busiest).padStart(2, '0')) : '—') + '</div><div class="kpi-sub">' + (busiest ? money(busiestOut) + ' of planned money out on that one day' : 'Nothing is booked this month') + '</div></div>'
     + '</div>'
+    + weekStrip
     + '<div class="card" style="margin-top:16px"><h2>' + esc(monthLabel(key)) + '</h2>'
     + '<p class="muted small" style="margin-top:0">Green is money in, gold is a bill, blue is money moved to saving, red is the debt payment, purple is a subscription renewing, teal is the meeting, grey is a no-spend day. The small “spent” line under a day is what the household actually spent that day, from Transactions — plan and reality on the same square. Press a day to open it below.</p>'
     + '<p class="chip-row">' + filterBtns + '</p>'

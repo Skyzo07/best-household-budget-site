@@ -467,3 +467,10 @@ in green, and an estimated price — worked out from the cheapest one —
 carries a ~ so it is never mistaken for a till receipt. */
 td.best { background: var(--green-soft); font-weight: 700; }
 td .approx { color: var(--muted); }
+
+/* Backup & restore (v29): the file picker reads as a button, and a
+week-strip row opens its day — both are plain controls, not links. */
+.bk-file-label { display: inline-block; font-weight: 600; cursor: pointer; }
+.bk-file-label input[type="file"] { display: block; margin-top: 8px; font-weight: 400; }
+.click-row { cursor: pointer; }
+.click-row:hover { background: var(--green-soft); }
