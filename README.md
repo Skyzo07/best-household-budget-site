@@ -229,7 +229,23 @@ account, no server, nothing leaves your browser. Built for the make.fun
   shop (Market Hall, Bakery Corner or the Fish Market) and the
   estimate re-measures at once — against Market Hall it is $7.00 a
   month. "Add at $…" puts any staple on the grocery list at this
-  month's price, the same button the Groceries page uses. The shop
+  month's price, the same button the Groceries page uses. **Staple
+  prices at every shop (v28):** the same eight staples priced at
+  **SuperMart, Market Hall and Bakery Corner side by side** — the
+  green price is the recorded cheapest one, a price with a ~ is
+  estimated at about 4% over the cheapest, the same rough rate the
+  switch estimate uses (only the green price is a till price), and
+  the Cheapest column names the shop — salmon's is the Fish Market,
+  which sells fish only. Every row carries what buying that staple
+  at its cheapest shop instead of the usual one is worth — **chicken
+  $2.36 a month, salmon $2.98, cheddar $1.17, milk $0.88, bread
+  $0.50** against SuperMart, **$7.89 a month between the eight**,
+  the same $7.89 the switch estimate quotes — with a **per week /
+  per month** switch that re-measures the column, and a basket total
+  under each shop (SuperMart $67.67, Market Hall $67.47, Bakery
+  Corner $68.37, cheapest $65.85). Pick another usual shop and the
+  whole column re-measures against it.
+  The shop
   for a transaction comes from its own words — the note on the weekly
   shop, the description otherwise — so edit a description on the
   Transactions page and the shop moves.
@@ -321,6 +337,28 @@ account, no server, nothing leaves your browser. Built for the make.fun
   note" tag, deletable. The top strip says the year in four numbers:
   saved **$30,177.76 (48.3%)**, net worth **$20,077.76**, **11 of 11**
   months inside the budget, emergency fund **73%**.
+- **Negotiate bills (v28)** — six bills, six phone calls, one script
+  each, written from the numbers this household actually pays. **Car
+  insurance $95.00 a month** (last year $88.00, up 8.0%, renews 22
+  December 2026 — 24 days) asks for last year's price back — **$84.00
+  a year** if it lands; **home insurance $68.00** (last year $62.00,
+  up 9.7%, renews 25 January 2027) the same — **$72.00 a year**. The
+  fibre, the family mobile plan, the streaming and the gym ask for a
+  **10% loyalty discount** instead — the household's own ask, stated
+  plainly as one, because this app holds no other provider's prices.
+  The mobile plan is the biggest single ask (**$144.00 a year**);
+  between the six bills **$469.20 a year is on the table** ($39.10 a
+  month). Every card carries its script — the figures already in it,
+  the renewal date, the walk-away line — with a **Copy this script**
+  button, and a **Log a win** form: write the new price and the date
+  of the call, and the bill (and the cover policy, for the two
+  insurances) moves to it at once — the Bills page and the Cover
+  check agree immediately. The internet is already there as proof:
+  it was **$89.00 until the household called in October and got it
+  down to $79.00 — $10.00 a month, $120.00 a year already won**.
+  Remove a win and the old price comes back. Sort by biggest saving
+  or soonest renewal; rent, utilities and school fees are not on the
+  page, because no phone call moves them.
 - **Envelope review (v24)** — November, envelope by envelope: what was
   filled, what was actually spent, what is left, what rolled in from
   October and what rolls out to December, the three-month average spend
@@ -735,7 +773,9 @@ account, no server, nothing leaves your browser. Built for the make.fun
   books one on the Debt-free calendar page), defaulted for older saves.
   v22 adds the money timeline's pinned milestones (none yet for older
   saves — the line starts from the records alone), defaulted for older
-  saves.
+  saves. v23 adds the bill-negotiation log (one sample win: the
+  internet $89.00 → $79.00 in October 2026, the bill already charging
+  $79.00), defaulted for older saves.
 
 ## Tech
 
@@ -743,7 +783,7 @@ account, no server, nothing leaves your browser. Built for the make.fun
   split by job: `data.js` (categories, sample data, month maths, storage,
   cash-envelope maths), `charts.js` (hand-drawn canvas donut / bars / trend),
   `views.js` (dashboard, transactions, budgets, goals, insights), `main.js`
-  (routing, dialogs, CRUD, export). The twenty-eight newer sections are one-job
+  (routing, dialogs, CRUD, export). The twenty-nine newer sections are one-job
   files loaded only when opened, so they stay out of the first load:
   `bills.js` (bills, recurring rules, allowances, bill calendar, year-at-a-
   glance bill grid), `annual.js` (year overview), `reports.js` (printable
@@ -833,7 +873,11 @@ account, no server, nothing leaves your browser. Built for the make.fun
   renewal strip on the Bills page), `timeline.js` (money timeline —
   the household's money story in date order, every milestone computed
   live from its own records, with filters, expandable months and a
-  pin-your-own-milestone form that saves in this browser).
+  pin-your-own-milestone form that saves in this browser),
+  `negotiate.js` (negotiate bills — call scripts built from the
+  household's own bills and cover policies, a log-a-win form that
+  writes the new price into the bill and the cover policy at once,
+  and a sort by biggest saving or soonest renewal).
   The members' monthly report cards live in `members.js` (top category
   and biggest spend per person, counted from their own tagged
   transactions).
@@ -868,9 +912,9 @@ to the output directory and writes `dossier.json` with the vendored
 ## Screenshots
 
 - `screenshots/1-dashboard.png` — Dashboard, incl. the new money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×800)
-- `screenshots/2-timeline.png` — Money timeline: saved $30,177.76 in 2026, net worth $20,077.76, 11 of 11 months inside the budget, emergency fund 73%, and the story from "the year opens $7,438.00 under water" to net worth turning positive in April 2026 (desktop, 1280×800)
-- `screenshots/3-cover.png` — Cover check: $345,000 of cover, $1,956 a year in premiums, car renewal in 24 days and home in 58, renewal checklists per policy, and the life / income-protection gaps named (desktop, 1280×800)
-- `screenshots/4-when-phone.png` — When we spend on a phone (390×844): spending by weekday, weekend vs weekday, the heaviest week and the priciest day — no horizontal overflow
+- `screenshots/2-negotiate.png` — Negotiate bills: $469.20 a year on the table across six bills, $120.00 a year already won, the car-insurance script asking last year's $88.00 back before its 22 December renewal, and the log-a-win form (desktop, 1280×800)
+- `screenshots/3-timeline.png` — Money timeline: saved $30,177.76 in 2026, net worth $20,077.76, 11 of 11 months inside the budget, emergency fund 73%, and the story from "the year opens $7,438.00 under water" to net worth turning positive in April 2026 (desktop, 1280×800)
+- `screenshots/4-score-phone.png` — Money score on a phone (390×844): 77 / 100 with its six factors and the biggest lever — no horizontal overflow
 
 ## License
 

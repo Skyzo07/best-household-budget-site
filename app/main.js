@@ -14,7 +14,7 @@ const app = $('#app');
 function currentRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const base = h.split('/')[0];
-  return ['score', 'cover', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
+  return ['score', 'cover', 'negotiate', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
 }
 
 // Person id from a #/members/<id> hash, or '' on the members overview.
@@ -25,7 +25,7 @@ function currentMemberId() {
 }
 
 async function showView(route) {
-  for (const name of ['dashboard', 'score', 'cover', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
+  for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -56,6 +56,7 @@ async function showView(route) {
   if (route === 'envelope-review') (await import('./envelopereview.js')).renderEnvelopeReview(state, root);
   if (route === 'score') (await import('./score.js')).renderScore(state, root);
   if (route === 'cover') (await import('./cover.js')).renderCover(state, root);
+  if (route === 'negotiate') (await import('./negotiate.js')).renderNegotiate(state, root);
   if (route === 'timeline') (await import('./timeline.js')).renderTimeline(state, root);
   if (route === 'subscriptions') (await import('./subscriptions.js')).renderSubscriptions(state, root);
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
@@ -145,6 +146,13 @@ async function renderCoverLive() {
 async function renderTimelineLive() {
   if (currentRoute() !== 'timeline') return;
   (await import('./timeline.js')).renderTimeline(state, $('#view-timeline'));
+}
+
+// Re-render just the Negotiate bills view (used after changing the
+// sort, logging a win, or removing one).
+async function renderNegotiateLive() {
+  if (currentRoute() !== 'negotiate') return;
+  (await import('./negotiate.js')).renderNegotiate(state, $('#view-negotiate'));
 }
 
 // Re-render just the Money calendar view (used after picking a day,
@@ -1420,6 +1428,81 @@ app.addEventListener('click', async (e) => {
     persist();
     renderTimelineLive();
     window.alert('Pinned: ' + added.text + ' — ' + added.date + '. It now sits on the line in date order.');
+    return;
+  }
+  // ---- Negotiate bills (v28): sort the cards, copy a script,
+  // log a win (which moves the bill and the cover policy at once),
+  // or remove a win (which puts the old price back). ----
+  const negSortBtn = t.closest('[data-neg-sort]');
+  if (negSortBtn) {
+    const neg = await import('./negotiate.js');
+    neg.setNegotiateSort(negSortBtn.dataset.negSort);
+    renderNegotiateLive();
+    return;
+  }
+  const negCopyBtn = t.closest('[data-neg-copy]');
+  if (negCopyBtn) {
+    const neg = await import('./negotiate.js');
+    const text = neg.negotiateScriptText(state, negCopyBtn.dataset.negCopy);
+    const b = state.bills.find((x) => x.id === negCopyBtn.dataset.negCopy);
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); copied = true; }
+    } catch { /* fall through to the textarea way */ }
+    if (!copied) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { copied = document.execCommand('copy'); } catch { copied = false; }
+      ta.remove();
+    }
+    window.alert(copied ? 'Script copied — paste it into the call notes, or read it straight off the page.' : 'Copy didn\u2019t work in this browser — the script is on the page, read it straight from there.');
+    return;
+  }
+  if (t.closest('[data-neg-save]')) {
+    const neg = await import('./negotiate.js');
+    const billId = t.closest('[data-neg-save]').dataset.negSave;
+    const b = state.bills.find((x) => x.id === billId);
+    const err = document.querySelector('#neg-err-' + billId);
+    const res = neg.logNegotiateWin(state, billId, (document.querySelector('#neg-new-' + billId) || {}).value, (document.querySelector('#neg-date-' + billId) || {}).value);
+    if (!res.win) {
+      if (err) {
+        err.textContent = res.reason === 'not-lower'
+          ? 'That price is not lower than the ' + money(b ? b.amount : 0) + ' a month the household pays now — a win has to move the price down.'
+          : res.reason === 'date'
+            ? 'Give the call a real date, and not one in the future — a win is something that already happened.'
+            : 'Give the win a new price above $0 first.';
+        err.hidden = false;
+      }
+      return;
+    }
+    persist();
+    renderNegotiateLive();
+    const savedMo = Math.round((res.win.oldAmount - res.win.newAmount) * 100) / 100;
+    window.alert('Logged: ' + (b ? b.name : 'that bill') + ' is now ' + money(res.win.newAmount) + ' a month — ' + money(savedMo) + ' a month less, ' + money(Math.round(savedMo * 12 * 100) / 100) + ' a year. The Bills page' + (neg.negotiateTargets(state).find((x) => x.bill.id === billId && x.isInsurance) ? ' and the Cover check' : '') + ' already show the new price.');
+    return;
+  }
+  const negWinDelBtn = t.closest('[data-neg-win-del]');
+  if (negWinDelBtn) {
+    const neg = await import('./negotiate.js');
+    const w = (state.negotiate && state.negotiate.wins || []).find((x) => x.id === negWinDelBtn.dataset.negWinDel);
+    if (w && window.confirm('Remove this win (' + money(w.oldAmount) + ' → ' + money(w.newAmount) + ' a month)? The bill goes back to the price it had before the win.')) {
+      neg.deleteNegotiateWin(state, w.id);
+      persist();
+      renderNegotiateLive();
+    }
+    return;
+  }
+  // ---- Where we shop (v28): the staple comparison table shows the
+  // saving per week or per month. ----
+  const storeSaveBtn = t.closest('[data-store-savemode]');
+  if (storeSaveBtn) {
+    const stores = await import('./stores.js');
+    stores.setStoreSaveMode(storeSaveBtn.dataset.storeSavemode);
+    renderStoresLive();
     return;
   }
   const priceAdd = t.closest('[data-price-add]');

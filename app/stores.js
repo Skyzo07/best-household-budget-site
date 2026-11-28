@@ -166,6 +166,31 @@ export function storeSwitchSaving(state) {
 
 let storeSortMode = 'spend';
 let storeExpandedId = '';
+// The comparison table's saving column (v28): a week, or a month
+// of weeks — 4.33 of them, the average weeks in a month.
+let storeSaveMode = 'month';
+
+export function setStoreSaveMode(mode) {
+  if (['week', 'month'].includes(mode)) storeSaveMode = mode;
+}
+
+// One staple's price at one shop (v28). Only the cheapest price is
+// a recorded price — the price history on the Groceries page names
+// the cheapest shop for each staple. A price at any other shop is
+// estimated at about 4% over the cheapest — the same rough rate the
+// switch estimate above uses — so the saving a staple shows against
+// the usual shop always agrees with that estimate to the cent. The
+// exact figure is kept here and rounded only for display, so a row
+// of rounded savings still adds up to the total underneath.
+function storeStaplePrice(p, storeName) {
+  return p.store === storeName ? p.nov : p.nov * 1.04;
+}
+
+function storeStapleCell(p, storeName) {
+  const exact = p.store === storeName;
+  const price = storeStaplePrice(p, storeName);
+  return '<td class="amount' + (exact ? ' best' : '') + '">' + (exact ? money(price) : '<span class="approx">~' + money(price) + '</span>') + '</td>';
+}
 
 export function setStoreSort(mode) {
   if (['spend', 'trips', 'name'].includes(mode)) storeSortMode = mode;
@@ -217,12 +242,30 @@ export function renderStores(state, root) {
       + detail + '</div>';
   }).join('');
 
+  // The comparison table (v28): every staple priced at each of the
+  // three general grocery shops, the cheapest highlighted, and what
+  // buying that staple at its cheapest shop instead of the usual one
+  // is worth — a week, or a month of weeks. The basket totals
+  // underneath are the same eight staples added up shop by shop, so
+  // the cheapest basket is the $65.85 the Groceries page already
+  // quotes for November.
+  const SHOP_COLS = ['SuperMart', 'Market Hall', 'Bakery Corner'];
+  const saveWeeks = storeSaveMode === 'month' ? 4.33 : 1;
+  const saveLabel = storeSaveMode === 'month' ? 'Save a month' : 'Save a week';
   const stapleRows = PRICE_HISTORY.map((p) => {
     const rise = ((p.nov - p.sep) / p.sep) * 100;
-    const isPref = p.store === prefMeta.name;
+    const usualPrice = storeStaplePrice(p, prefMeta.name);
+    const save = Math.max(0, Math.round((usualPrice - p.nov) * saveWeeks * 100) / 100);
     const onList = ((state.grocery && state.grocery.list) || []).some((i) => i.name === p.name && !i.checked);
-    return '<tr><td><b>' + esc(p.name) + '</b></td><td class="amount">' + money(p.nov) + '</td><td>' + esc(p.store) + (isPref ? ' <span class="pill">your usual shop</span>' : '') + '</td><td class="amount"><span class="' + (rise > 8 ? 'neg' : 'pos') + '">+' + rise.toFixed(1) + '%</span></td><td><button class="icon-btn" data-price-add="' + esc(p.name) + '"' + (onList ? ' disabled' : '') + '>' + (onList ? 'On the list ✓' : 'Add at ' + money(p.nov)) + '</button></td></tr>';
+    return '<tr><td><b>' + esc(p.name) + '</b></td>'
+      + SHOP_COLS.map((s) => storeStapleCell(p, s)).join('')
+      + '<td><b>' + esc(p.store) + '</b> · ' + money(p.nov) + (p.store === prefMeta.name ? ' <span class="pill">your usual shop</span>' : '') + '</td>'
+      + '<td class="amount"><span class="' + (rise > 8 ? 'neg' : 'pos') + '">+' + rise.toFixed(1) + '%</span></td>'
+      + '<td class="amount">' + (save > 0 ? money(save) : '$0.00') + '</td>'
+      + '<td><button class="icon-btn" data-price-add="' + esc(p.name) + '"' + (onList ? ' disabled' : '') + '>' + (onList ? 'On the list ✓' : 'Add at ' + money(p.nov)) + '</button></td></tr>';
   }).join('');
+  const shopBasket = (shopName) => Math.round(PRICE_HISTORY.reduce((a, p) => a + storeStaplePrice(p, shopName), 0) * 100) / 100;
+  const totalSave = Math.round(PRICE_HISTORY.reduce((a, p) => a + Math.max(0, storeStaplePrice(p, prefMeta.name) - p.nov), 0) * saveWeeks * 100) / 100;
 
   root.innerHTML = '<div class="page-head"><div><h1>Where we shop</h1><p class="muted">Every dollar of ' + monthLabel(key) + ' grouped by the shop or payee it went to — read off the transactions themselves, so the figures always agree with the Transactions page.</p></div></div>'
     + '<div class="grid kpis">'
@@ -242,8 +285,11 @@ export function renderStores(state, root) {
     + '<p class="muted small" style="margin-top:0">Sort: ' + sortBtn('spend', 'Most spent') + ' ' + sortBtn('trips', 'Most trips') + ' ' + sortBtn('name', 'A–Z') + '</p>'
     + '<p class="muted small">Press “Show the purchases” on any shop to see the month’s receipts there, one by one. The rent is the landlord, the bills are the utilities — every payee the household pays counts, not just the shops with a till.</p></div>'
     + '<div class="goal-grid">' + cards + '</div>'
-    + '<div class="card" style="margin-top:16px"><h2>Staple prices — which shop has each one cheapest</h2>'
-    + '<p class="muted small" style="margin-top:0">The eight staples this household buys every week, priced September → November 2026. “Add at $…” puts the staple on the grocery list at this month’s price — the same button the Groceries page uses, so the list never disagrees between pages.</p>'
-    + '<div class="table-scroll"><table><thead><tr><th>Staple</th><th class="amount">Nov price</th><th>Cheapest shop</th><th class="amount">Since Sep</th><th></th></tr></thead><tbody>' + stapleRows + '</tbody></table></div>'
-    + '<p class="muted small">How a shop is decided: the transaction’s own words — the note on the weekly shop, the description otherwise (“Pizza night”, “Fuel — family car”, “School fees — term 4”) — with the category as the fallback when a description names no shop. Edit a description on the Transactions page and the shop moves.</p></div>';
+    + '<div class="card" style="margin-top:16px"><h2>Staple prices — every staple at every shop</h2>'
+    + '<p class="muted small" style="margin-top:0">The eight staples this household buys every week, priced September → November 2026 at each of the three general grocery shops. The green price is the recorded one — the cheapest shop, from the price history on the Groceries page. A price with a ~ is estimated at about 4% over the cheapest, the same rough rate the switch estimate above uses; only the green price is a till price. Salmon\u2019s cheapest shop is the Fish Market, which sells fish only — it is named in the Cheapest column, not in the three shops. “Add at $…” puts the staple on the grocery list at its cheapest price — the same button the Groceries page uses, so the list never disagrees between pages.</p>'
+    + '<p class="muted small">Saving shown: <button type="button" class="btn small' + (storeSaveMode === 'week' ? ' primary' : ' ghost') + '" data-store-savemode="week"' + (storeSaveMode === 'week' ? ' aria-pressed="true"' : '') + '>Per week</button> <button type="button" class="btn small' + (storeSaveMode === 'month' ? ' primary' : ' ghost') + '" data-store-savemode="month"' + (storeSaveMode === 'month' ? ' aria-pressed="true"' : '') + '>Per month (× 4.33 weeks)</button> — against ' + esc(prefMeta.name) + ', the usual shop. Pick another usual shop above and the whole column re-measures.</p>'
+    + '<div class="table-scroll"><table><thead><tr><th>Staple</th><th class="amount">SuperMart</th><th class="amount">Market Hall</th><th class="amount">Bakery Corner</th><th>Cheapest</th><th class="amount">Since Sep</th><th class="amount">' + saveLabel + ' vs ' + esc(prefMeta.name) + '</th><th></th></tr></thead><tbody>' + stapleRows
+    + '<tr><td><b>The basket — all 8 staples</b></td>' + SHOP_COLS.map((s) => '<td class="amount"><b>' + money(shopBasket(s)) + '</b></td>').join('') + '<td><b>' + money(basketNov) + '</b></td><td></td><td class="amount"><b>' + money(totalSave) + '</b></td><td></td></tr>'
+    + '</tbody></table></div>'
+    + '<p class="muted small">The basket at ' + esc(prefMeta.name) + ' runs ' + money(Math.round((shopBasket(prefMeta.name) - basketNov) * 100) / 100) + ' more than the cheapest basket every week' + (storeSaveMode === 'month' ? ' — ' + money(totalSave) + ' a month, which is the saving in the column above, added up' : ' — the saving in the column above, added up') + '. How a shop is decided: the transaction\u2019s own words — the note on the weekly shop, the description otherwise (“Pizza night”, “Fuel — family car”, “School fees — term 4”) — with the category as the fallback when a description names no shop. Edit a description on the Transactions page and the shop moves.</p></div>';
 }

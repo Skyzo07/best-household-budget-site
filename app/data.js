@@ -640,6 +640,30 @@ export function houseRulesStore(state) {
   return state.houseRules;
 }
 
+// Fill v23 fields into an older saved state so v1–v22 saves keep working.
+// v23 adds the bill-negotiation log (empty = no win logged yet — the
+// page starts from the bills and cover policies alone). The version
+// bump records that the save has been seen by v23 code.
+export function ensureV23(state) {
+  if (!state) return sampleState();
+  ensureV22(state);
+  negotiateStore(state);
+  state.version = 23;
+  return state;
+}
+
+// The negotiation log (v28): every win the household has logged —
+// which bill, what it cost before, what it costs now, and when the
+// call landed. Older saves start with none.
+export function negotiateStore(state) {
+  if (!state.negotiate || typeof state.negotiate !== 'object') state.negotiate = { wins: [], originals: {} };
+  if (!Array.isArray(state.negotiate.wins)) state.negotiate.wins = [];
+  if (!state.negotiate.originals || typeof state.negotiate.originals !== 'object') state.negotiate.originals = {};
+  state.negotiate.wins = state.negotiate.wins.filter((w) => w && typeof w.billId === 'string' && Number(w.oldAmount) > 0 && Number(w.newAmount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(w.date || '')));
+  for (const w of state.negotiate.wins) if (typeof w.id !== 'string' || !w.id) w.id = uid('win');
+  return state.negotiate;
+}
+
 // Fill v20 fields into an older saved state so v1–v19 saves keep working.
 // v20 adds the household's usual grocery shop (SuperMart until the
 // household picks another one on the Where we shop page). The version
@@ -764,7 +788,7 @@ export function sampleState() {
   const budgets = {};
   for (const c of CATEGORIES) if (c.budget > 0) budgets[c.id] = c.budget;
   return {
-    version: 22,
+    version: 23,
     sample: true,
     currentMonth: '2026-11',
     forecast: { method: 'trend', extra: 0 },
@@ -812,6 +836,16 @@ export function sampleState() {
     // Money timeline (v27): the household's own pinned milestones —
     // none yet, so the line starts from the records alone.
     timelineMarks: [],
+    // Bill negotiation (v28): the wins already logged. The internet
+    // was $89 a month until the household called in October and got
+    // it down to $79 — $10 a month, $120 a year, already won — so
+    // the Negotiate page opens with a real win on the board, not an
+    // empty log. The bill itself already charges $79; the win is the
+    // record of how it got there.
+    negotiate: {
+      wins: [{ id: 'win-internet-1', billId: 'bill-internet', oldAmount: 89, newAmount: 79, date: '2026-10-15' }],
+      originals: { 'bill-internet': 89 },
+    },
     // Banked unspent allowance (v15): what each person already moved
     // into savings — Maya $145, Daniel $40, Sofia $15, Liam $10, $210
     // between them, all into the emergency fund. The emergency fund's
@@ -835,7 +869,7 @@ export function loadState() {
     if (!raw) return sampleState();
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.transactions)) return sampleState();
-    return ensureV22(parsed);
+    return ensureV23(parsed);
   } catch {
     return sampleState();
   }

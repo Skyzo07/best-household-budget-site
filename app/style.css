@@ -455,3 +455,15 @@ month-by-month rows open in place. */
 @media (max-width: 560px) {
   .tl-month-head { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
+
+/* Negotiate bills (v28): the call script reads like a letter, not a
+table — indented, on a soft background, so it is easy to read aloud
+from a phone while on the call. */
+.neg-script { background: var(--green-soft); border-left: 3px solid var(--green); border-radius: 0 10px 10px 0; padding: 12px 14px; margin: 10px 0; }
+.neg-script p:last-child { margin-bottom: 0; }
+
+/* Where we shop (v28): the cheapest price in a staple row stands out
+in green, and an estimated price — worked out from the cheapest one —
+carries a ~ so it is never mistaken for a till receipt. */
+td.best { background: var(--green-soft); font-weight: 700; }
+td .approx { color: var(--muted); }

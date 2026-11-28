@@ -39,6 +39,10 @@
 // v13 lazy files: bills.js, annual.js, reports.js, debt.js, grocery.js,
 // members.js, savings.js, envelopes.js, subscriptions.js, forecast.js,
 // review.js, networth.js, whatif.js and checkin.js.
+// v28 lazy files add negotiate.js to that list: negotiate bills —
+// call scripts from the household's own numbers, a log-a-win form
+// that moves the bill and the cover policy together, and a sort by
+// biggest saving or soonest renewal.
 // v10 lazy files: bills.js, annual.js, reports.js, debt.js, grocery.js,
 // members.js, savings.js, envelopes.js, subscriptions.js, forecast.js
 // and review.js. v11 adds networth.js (lazy too): what the household
@@ -283,6 +287,28 @@
 // files, 737,135 bytes. Verified: /tmp/bhb-v27-verify.mjs, 91/91
 // checks PASS, 0 JS errors, 0 external requests; phone scrollWidth
 // 390 on Dashboard, Timeline, When, Cover, Forecast and Stores.
+// v28 adds negotiate.js (lazy too): negotiate bills — call scripts
+// built from the household's own numbers for the six bills a phone
+// call can move (car and home insurance ask for last year's price
+// back, $84 and $72 a year; fibre, phones, streaming and gym ask
+// for a 10% loyalty discount), with a Copy button per script and a
+// log-a-win form that writes the new price into the bill and the
+// cover policy at once (and puts the old price back when a win is
+// removed), a sort by biggest saving or soonest renewal, and the
+// internet's October win ($89 → $79) already on the board; plus a
+// staple price-comparison table on the Where we shop page — every
+// staple priced at SuperMart, Market Hall and Bakery Corner, the
+// recorded cheapest highlighted, the rest estimated at about 4%
+// over cheapest, with a per-week / per-month saving column measured
+// against the usual shop ($7.89 a month against SuperMart, the same
+// figure the switch estimate quotes) and basket totals under each
+// shop. Screenshots re-shot fresh for v28: dashboard, negotiate
+// bills, money timeline, and Money score at phone size. First load
+// 6 files, target ≤ ~78 KB; later by import() 29 files
+// (negotiate.js lazy); whole app 36 files. Verified:
+// /tmp/bhb-v28-verify.mjs, 0 JS errors, 0 external requests; phone
+// scrollWidth 390 on Dashboard, Negotiate, Timeline, Score, Cover
+// and Stores.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
