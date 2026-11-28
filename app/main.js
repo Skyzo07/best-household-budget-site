@@ -14,7 +14,7 @@ const app = $('#app');
 function currentRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const base = h.split('/')[0];
-  return ['score', 'cover', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
+  return ['score', 'cover', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
 }
 
 // Person id from a #/members/<id> hash, or '' on the members overview.
@@ -25,7 +25,7 @@ function currentMemberId() {
 }
 
 async function showView(route) {
-  for (const name of ['dashboard', 'score', 'cover', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
+  for (const name of ['dashboard', 'score', 'cover', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -56,6 +56,7 @@ async function showView(route) {
   if (route === 'envelope-review') (await import('./envelopereview.js')).renderEnvelopeReview(state, root);
   if (route === 'score') (await import('./score.js')).renderScore(state, root);
   if (route === 'cover') (await import('./cover.js')).renderCover(state, root);
+  if (route === 'timeline') (await import('./timeline.js')).renderTimeline(state, root);
   if (route === 'subscriptions') (await import('./subscriptions.js')).renderSubscriptions(state, root);
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
@@ -137,6 +138,13 @@ async function renderScoreLive() {
 async function renderCoverLive() {
   if (currentRoute() !== 'cover') return;
   (await import('./cover.js')).renderCover(state, $('#view-cover'));
+}
+
+// Re-render just the Money timeline view (used after changing the
+// filter, opening a month, or pinning or removing a milestone).
+async function renderTimelineLive() {
+  if (currentRoute() !== 'timeline') return;
+  (await import('./timeline.js')).renderTimeline(state, $('#view-timeline'));
 }
 
 // Re-render just the Money calendar view (used after picking a day,
@@ -1372,6 +1380,46 @@ app.addEventListener('click', async (e) => {
     persist();
     renderCoverLive();
     window.alert('Added: ' + added.name + ' — ' + money(added.premium) + ' a month, renewing ' + added.renewal + '.');
+    return;
+  }
+  // ---- Money timeline (v27, loaded on demand) ----
+  // Filter the line, open a month's detail, pin a milestone of the
+  // household's own, or take a pinned one off the line again.
+  const tlFilterBtn = t.closest('[data-tl-filter]');
+  if (tlFilterBtn) {
+    const tl = await import('./timeline.js');
+    tl.setTimelineFilter(tlFilterBtn.dataset.tlFilter);
+    renderTimelineLive();
+    return;
+  }
+  const tlMonthBtn = t.closest('[data-tl-month]');
+  if (tlMonthBtn) {
+    const tl = await import('./timeline.js');
+    tl.toggleTimelineMonth(tlMonthBtn.dataset.tlMonth);
+    renderTimelineLive();
+    return;
+  }
+  const tlMarkDel = t.closest('[data-tl-mark-del]');
+  if (tlMarkDel) {
+    const tl = await import('./timeline.js');
+    if (window.confirm('Remove this milestone from the timeline?')) {
+      tl.deleteTimelineMark(state, tlMarkDel.dataset.tlMarkDel);
+      persist();
+      renderTimelineLive();
+    }
+    return;
+  }
+  if (t.closest('[data-tl-mark-add]')) {
+    const tl = await import('./timeline.js');
+    const err = $('#tl-mark-error');
+    const added = tl.addTimelineMark(state, $('#tl-mark-date').value, $('#tl-mark-text').value, $('#tl-mark-kind').value);
+    if (!added) {
+      if (err) { err.textContent = 'Give the milestone a date and a line of text first.'; err.hidden = false; }
+      return;
+    }
+    persist();
+    renderTimelineLive();
+    window.alert('Pinned: ' + added.text + ' — ' + added.date + '. It now sits on the line in date order.');
     return;
   }
   const priceAdd = t.closest('[data-price-add]');

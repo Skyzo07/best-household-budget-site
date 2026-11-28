@@ -63,7 +63,13 @@ export function forecastRows(state) {
     else if (cv < 0.15) { conf = 'Steady — high confidence'; confCls = 'pos'; }
     else if (cv < 0.35) { conf = 'Fairly steady'; confCls = ''; }
     else { conf = 'Variable — rough guide only'; confCls = 'neg'; }
-    return { cat: c, vals, avg: Math.round(avg * 100) / 100, projected, conf, confCls, budget: state.budgets[c.id] || 0 };
+    return { cat: c, vals, avg: Math.round(avg * 100) / 100, projected, conf, confCls, budget: state.budgets[c.id] || 0,
+      // Best / worst case: the projection moved one standard deviation
+      // of the last six months either way — a steady category barely
+      // moves, a jumpy one swings wide, and the page says which is which.
+      sd: Math.round(sd * 100) / 100,
+      best: Math.max(0, Math.round((projected - sd) * 100) / 100),
+      worst: Math.round((projected + sd) * 100) / 100 };
   });
 }
 
@@ -80,6 +86,13 @@ export function forecastSummary(state) {
   const projectedSpend = rows.reduce((a, r) => a + r.projected, 0);
   const projectedIncome = Math.round(incomeAvg * 100) / 100;
   const projectedSaved = Math.round((projectedIncome - projectedSpend) * 100) / 100;
+  // The range, added up the same way: if every category lands one
+  // standard deviation under its projection the month is the best
+  // case, one over and it is the worst — the month-end moves with it.
+  const bestSpend = Math.round(rows.reduce((a, r) => a + r.best, 0) * 100) / 100;
+  const worstSpend = Math.round(rows.reduce((a, r) => a + r.worst, 0) * 100) / 100;
+  const bestSaved = Math.round((projectedIncome - bestSpend) * 100) / 100;
+  const worstSaved = Math.round((projectedIncome - worstSpend) * 100) / 100;
   const extra = forecastStore(state).extra;
   const pace = Math.round((projectedSaved + extra) * 100) / 100;
   const yearlyPace = Math.round(pace * 12 * 100) / 100;
@@ -101,7 +114,8 @@ export function forecastSummary(state) {
     const rise = r.projected - r.avg;
     if (!riser || rise > riser.rise) riser = { label: r.cat.label, rise: Math.round(rise * 100) / 100, projected: r.projected, avg: r.avg };
   }
-  return { rows, nextKey, projectedIncome, projectedSpend: Math.round(projectedSpend * 100) / 100, projectedSaved, pace, yearlyPace, fundLine, riser, method: forecastStore(state).method };
+  return { rows, nextKey, projectedIncome, projectedSpend: Math.round(projectedSpend * 100) / 100, projectedSaved, pace, yearlyPace, fundLine, riser, method: forecastStore(state).method,
+    bestSpend, worstSpend, bestSaved, worstSaved };
 }
 
 export function renderForecast(state, root) {
@@ -114,6 +128,7 @@ export function renderForecast(state, root) {
     return '<tr><td><span class="cat-dot" style="background:' + r.cat.color + '"></span><b>' + esc(r.cat.label) + '</b></td>'
       + '<td class="amount">' + money(r.avg) + '</td>'
       + '<td class="amount"><b>' + money(r.projected) + '</b></td>'
+      + '<td class="amount">' + money(r.best) + ' – ' + money(r.worst) + '</td>'
       + '<td class="amount">' + money(r.budget) + (over ? ' <span class="pill warn">over plan</span>' : '') + '</td>'
       + '<td class="' + r.confCls + '">' + esc(r.conf) + '</td></tr>';
   }).join('');
@@ -131,6 +146,12 @@ export function renderForecast(state, root) {
     + '<div class="card kpi ' + (s.projectedSaved < 0 ? 'warn' : 'good') + '"><div class="kpi-label">Projected month-end</div><div class="kpi-value num">' + money(s.projectedSaved) + '</div><div class="kpi-sub">' + (s.projectedSaved >= 0 ? 'Left over at the end of ' + monthLabel(s.nextKey) : 'More going out than coming in — the plan needs a trim') + '</div></div>'
     + '<div class="card kpi good"><div class="kpi-label">If you keep this pace · 2027</div><div class="kpi-value num">' + money(s.yearlyPace) + '</div><div class="kpi-sub">Saved across a full year at ' + money(s.pace) + ' a month</div></div>'
     + '</div>'
+    + '<div class="card" style="margin-top:16px"><h2>Best case / worst case — ' + monthLabel(s.nextKey) + '</h2>'
+    + '<p style="margin-top:0">The projection is the middle of the road. Move every category one standard deviation of its last six months either way and the month lands somewhere between <b>' + money(s.bestSaved) + '</b> and <b>' + money(s.worstSaved) + '</b> left over — spending between ' + money(s.bestSpend) + ' and ' + money(s.worstSpend) + ' against ' + money(s.projectedIncome) + ' coming in.</p>'
+    + '<div class="grid three"><div><p class="muted small" style="margin:0">Best case — every category a standard deviation under</p><p style="font-size:1.15rem;margin:0"><b class="pos">' + money(s.bestSaved) + ' left</b></p><p class="muted small">Spending ' + money(s.bestSpend) + '</p></div>'
+    + '<div><p class="muted small" style="margin:0">Central projection</p><p style="font-size:1.15rem;margin:0"><b>' + money(s.projectedSaved) + ' left</b></p><p class="muted small">Spending ' + money(s.projectedSpend) + '</p></div>'
+    + '<div><p class="muted small" style="margin:0">Worst case — every category a standard deviation over</p><p style="font-size:1.15rem;margin:0"><b class="' + (s.worstSaved < 0 ? 'neg' : '') + '">' + money(s.worstSaved) + ' left</b></p><p class="muted small">Spending ' + money(s.worstSpend) + '</p></div></div>'
+    + '<p class="muted small">The range is honest about what it is: the jumpiness of the last six months, measured per category. A steady category like Housing barely moves the range; a jumpy one like Kids &amp; school swings it. The table below shows the range category by category — plan the month on the worst case and the best case is a bonus.</p></div>'
     + '<div class="grid two" style="margin-top:16px">'
     + '<div class="card"><h2>Projected spending by category</h2><div class="chart-wrap"><canvas id="chart-forecast" class="chart" height="220"></canvas></div>'
     + '<p class="muted small">Housing is fixed — the bars that can actually move are the ones after it.</p></div>'
@@ -140,8 +161,8 @@ export function renderForecast(state, root) {
     + (s.riser && s.riser.rise > 10 ? '<div class="tip"><strong>Watch ' + esc(s.riser.label) + '.</strong> It is projected at ' + money(s.riser.projected) + ' against a six-month average of ' + money(s.riser.avg) + ' — up ' + money(s.riser.rise) + '. If that rise is a one-off (a bill, a repair), ignore it; if it is a habit, set a tighter limit on the Budgets page.</div>' : '<div class="tip good"><strong>No category is running away.</strong> Every projection sits close to its own six-month average — next month looks like the last six.</div>')
     + '</div></div>'
     + '<div class="card" style="margin-top:16px"><h2>Category by category — ' + monthLabel(s.nextKey) + '</h2>'
-    + '<p class="muted small" style="margin-top:0">Six-month average, the projection, and the budget limit side by side. “Steady” means the last six months barely moved, so the projection is worth trusting; “Variable” means the months jumped around, so treat it as a rough guide.</p>'
-    + '<div class="table-scroll"><table><thead><tr><th>Category</th><th class="amount">6-mo average</th><th class="amount">Projected</th><th class="amount">Budget</th><th>Confidence</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+    + '<p class="muted small" style="margin-top:0">Six-month average, the projection, the range it could land in, and the budget limit side by side. “Steady” means the last six months barely moved, so the projection is worth trusting; “Variable” means the months jumped around, so treat it as a rough guide.</p>'
+    + '<div class="table-scroll"><table><thead><tr><th>Category</th><th class="amount">6-mo average</th><th class="amount">Projected</th><th class="amount">Range — best to worst</th><th class="amount">Budget</th><th>Confidence</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
     + '<p class="muted small">Projected spending ' + money(s.projectedSpend) + ' · projected income ' + money(s.projectedIncome) + ' · projected month-end ' + money(s.projectedSaved) + '. Method: ' + esc(METHOD_LABELS[s.method]) + '. Add a transaction, change a budget, or switch the method above — the whole page recomputes from your own figures.</p></div>';
   const fcCanvas = root.querySelector('#chart-forecast');
   if (fcCanvas && bars.length) drawBars(fcCanvas, bars, { valueLabel: (v) => money0(v) });

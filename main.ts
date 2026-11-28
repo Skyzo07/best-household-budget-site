@@ -264,6 +264,25 @@
 // re-shot fresh for v26: dashboard, cover check, money score, and
 // Where we shop at phone size. First load 6 files, target ≤ ~74 KB;
 // later by import() 27 files (cover.js lazy); whole app 34 files.
+// v27 adds timeline.js (lazy too): a money timeline — the household's
+// money story in date order, every milestone computed live from its
+// own records (net worth crossing zero in April 2026, the best and
+// tightest months, the biggest single purchase, the 11-months-inside-
+// budget run, the auto-save and 52-week totals, the emergency fund
+// at 72.5%) plus what is already booked (Dec 1 payday, the Dec 6
+// money meeting, the car and home insurance renewals, the school
+// fees, the $25,000 net-worth date), with filters, expandable months
+// and a pin-your-own-milestone form; and a best case / worst case
+// range on the Forecast page — each category's projection moved one
+// standard deviation either way, with the month-end range beside
+// the central projection. Screenshots re-shot fresh for v27:
+// dashboard, money timeline, cover check, and When we spend at phone
+// size. First load 6 files, 58,245 bytes gzip-9 (v26: 57,422, +823,
+// target ≤ ~76 KB ✓); later by import() 28 files, 155,237 bytes
+// gzip-9 (timeline.js 7,327 lazy; forecast.js 4,822); whole app 35
+// files, 737,135 bytes. Verified: /tmp/bhb-v27-verify.mjs, 91/91
+// checks PASS, 0 JS errors, 0 external requests; phone scrollWidth
+// 390 on Dashboard, Timeline, When, Cover, Forecast and Stores.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

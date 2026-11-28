@@ -436,3 +436,22 @@ points reads as the page's job, not just another factor. */
 @media (max-width: 560px) {
   .score-hero { flex-direction: column; align-items: flex-start; }
 }
+
+/* Money timeline (v27): the story as a line down the page — a green
+rail, one dot per milestone, future milestones in gold; the
+month-by-month rows open in place. */
+.tl-list { list-style: none; margin: 8px 0 0; padding: 0 0 0 22px; border-left: 3px solid var(--green); }
+.tl-item { position: relative; padding: 0 0 18px 14px; min-width: 0; }
+.tl-item:last-child { padding-bottom: 2px; }
+.tl-dot { position: absolute; left: -31px; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: var(--green); border: 3px solid #fff; box-shadow: 0 0 0 2px var(--green); }
+.tl-dot.future { background: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.tl-item.tl-future .tl-title { color: var(--ink); }
+.tl-date { font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tl-title { font-weight: 700; font-size: 1.05rem; margin-top: 2px; }
+.tl-month { border-top: 1px solid var(--line); }
+.tl-month-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 12px 2px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; min-width: 0; }
+.tl-month-head span { min-width: 0; }
+.tl-month-detail { padding: 0 2px 14px; }
+@media (max-width: 560px) {
+  .tl-month-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+}

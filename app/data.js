@@ -644,6 +644,16 @@ export function houseRulesStore(state) {
 // v20 adds the household's usual grocery shop (SuperMart until the
 // household picks another one on the Where we shop page). The version
 // bump records that the save has been seen by v20 code.
+export function ensureV22(state) {
+  if (!state) return sampleState();
+  ensureV21(state);
+  // Money timeline (v27): the household's own pinned milestones —
+  // a date and a line of text each. Older saves start with none.
+  if (!Array.isArray(state.timelineMarks)) state.timelineMarks = [];
+  state.version = 22;
+  return state;
+}
+
 export function ensureV21(state) {
   if (!state) return sampleState();
   ensureV20(state);
@@ -754,7 +764,7 @@ export function sampleState() {
   const budgets = {};
   for (const c of CATEGORIES) if (c.budget > 0) budgets[c.id] = c.budget;
   return {
-    version: 21,
+    version: 22,
     sample: true,
     currentMonth: '2026-11',
     forecast: { method: 'trend', extra: 0 },
@@ -799,6 +809,9 @@ export function sampleState() {
     // computed live in rules.js, so the records here are only the
     // rule, its kind and its number.
     houseRules: sampleHouseRules(),
+    // Money timeline (v27): the household's own pinned milestones —
+    // none yet, so the line starts from the records alone.
+    timelineMarks: [],
     // Banked unspent allowance (v15): what each person already moved
     // into savings — Maya $145, Daniel $40, Sofia $15, Liam $10, $210
     // between them, all into the emergency fund. The emergency fund's
@@ -822,7 +835,7 @@ export function loadState() {
     if (!raw) return sampleState();
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.transactions)) return sampleState();
-    return ensureV21(parsed);
+    return ensureV22(parsed);
   } catch {
     return sampleState();
   }

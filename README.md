@@ -296,6 +296,31 @@ account, no server, nothing leaves your browser. Built for the make.fun
   An add-policy form joins the totals at once. The Dashboard now shows
   the same **77 / 100** score and biggest lever at a glance, and the
   Bills page carries a renewal-coming strip for both policies.
+- **Money timeline (v27)** — the household's money story, in date
+  order, every milestone computed live from its own records and nothing
+  typed in by hand. **The story so far:** the year opens **$7,438.00
+  under water** (January kept $2,662.00, the car loan outweighed it),
+  **best month February 2026 ($2,857.00 saved)**, **net worth turns
+  positive in April 2026 (+$886.00)**, **tightest month July 2026
+  ($2,660.00)**, **biggest single purchase School uniforms $210.00**
+  (16 September — rent aside, and the early months' monthly totals
+  aside, exactly as the Year in review page judges it), **auto-save
+  has moved $1,894.60** in 2026, **52-week challenge week 20 paid
+  ($210.00)**, **emergency fund at 73% ($4,350.00 of $6,000.00)** and
+  **11 of 11 months inside the $3,800 budget**. **What's next, already
+  booked:** payday Dec 1 (**$5,650.00 in**, $230.00 of auto-save the
+  same day), the next money meeting **Dec 6, 2026**, **car insurance
+  renews in 24 days** and **home in 58 days**, **school fees $540.00
+  due 31 January 2027** ($300.00 set aside), and **net worth reaches
+  $25,000.00 in January 2027**. Each milestone links to the page that
+  proves it. **Filters** — All (15), Saving (9), Spending (4), Cover
+  (2), What's next (6) — and **every month of 2026 opens in place**
+  (September: income $5,650.00, spent $2,942.40, Groceries $676.45,
+  School uniforms $210.00). **Pin your own milestone** — a date and a
+  line of text, saved in this browser, on the same line with a "Your
+  note" tag, deletable. The top strip says the year in four numbers:
+  saved **$30,177.76 (48.3%)**, net worth **$20,077.76**, **11 of 11**
+  months inside the budget, emergency fund **73%**.
 - **Envelope review (v24)** — November, envelope by envelope: what was
   filled, what was actually spent, what is left, what rolled in from
   October and what rolls out to December, the three-month average spend
@@ -549,6 +574,14 @@ account, no server, nothing leaves your browser. Built for the make.fun
   category whose projection sits furthest above its own average — is
   called out in plain words. Add a transaction anywhere and the
   forecast moves with it. The Dashboard shows next month at a glance.
+  **Best case / worst case (v27):** every category's projection now
+  carries a range — the projection moved one standard deviation of its
+  last six months either way — beside the central figure, and the card
+  above the chart totals it up: **best case $3,085.69 left over**,
+  central **$2,657.00**, **worst case $2,218.43**. Groceries, the
+  jumpiest everyday category, runs **$643.36 – $710.72** around a
+  $677.04 projection (six-month average $639.31). Plan the month on
+  the worst case and the best case is a bonus.
 - **Groceries & meals** — a weekly dinner plan for four (two rotating
   weeks; edit any dish or its cost and the week total updates), a priced
   grocery list with a running total checked against the weekly grocery
@@ -700,6 +733,9 @@ account, no server, nothing leaves your browser. Built for the make.fun
   on the Where we shop page), defaulted for older saves. v21 adds the
   debt-free calendar's one-off extra payment ($0 until the household
   books one on the Debt-free calendar page), defaulted for older saves.
+  v22 adds the money timeline's pinned milestones (none yet for older
+  saves — the line starts from the records alone), defaulted for older
+  saves.
 
 ## Tech
 
@@ -707,7 +743,7 @@ account, no server, nothing leaves your browser. Built for the make.fun
   split by job: `data.js` (categories, sample data, month maths, storage,
   cash-envelope maths), `charts.js` (hand-drawn canvas donut / bars / trend),
   `views.js` (dashboard, transactions, budgets, goals, insights), `main.js`
-  (routing, dialogs, CRUD, export). The twenty-three newer sections are one-job
+  (routing, dialogs, CRUD, export). The twenty-eight newer sections are one-job
   files loaded only when opened, so they stay out of the first load:
   `bills.js` (bills, recurring rules, allowances, bill calendar, year-at-a-
   glance bill grid), `annual.js` (year overview), `reports.js` (printable
@@ -721,7 +757,9 @@ account, no server, nothing leaves your browser. Built for the make.fun
   (subscription audit — keep / downgrade / cancel verdicts, totals and
   savings, add / cancel / restore / downgrade, usage log), `forecast.js` (spending
   forecast — per-category projections from the six-month trend, confidence
-  notes, projected month-end, yearly pace, emergency-fund date),
+  notes, a best case / worst case range one standard deviation either
+  way with the month-end range beside the central projection,
+  projected month-end, yearly pace, emergency-fund date),
   `review.js` (year in review — best/tightest months, biggest single
   purchase, top categories, months inside budget, editable 2027 targets
   measured against this year's pace), `networth.js` (net worth — what the
@@ -782,7 +820,20 @@ account, no server, nothing leaves your browser. Built for the make.fun
   whole page), `envelopereview.js` (envelope review — fills vs spends
   per envelope, over/under flags, rollovers, the three-month average
   spend and a suggested next-month fill per envelope, with Apply and
-  Undo that write the suggestions into the real envelope fills).
+  Undo that write the suggestions into the real envelope fills),
+  `score.js` (money score — 0–100 from the household's own records:
+  save rate, inside the budget, emergency cover, debt load, house
+  rules kept and savings momentum, with the biggest lever priced in
+  points and a pay-the-next-weeks button that moves the momentum
+  factor for real; plus the dashboard score strip), `cover.js` (cover
+  check — the household's insurance reviewed from its own bills:
+  premiums, renewal countdowns, cover amounts, excesses, last year's
+  premiums and the rises, the bill cross-check, tickable renewal
+  checklists, a Renewed button and an add-policy form, plus the
+  renewal strip on the Bills page), `timeline.js` (money timeline —
+  the household's money story in date order, every milestone computed
+  live from its own records, with filters, expandable months and a
+  pin-your-own-milestone form that saves in this browser).
   The members' monthly report cards live in `members.js` (top category
   and biggest spend per person, counted from their own tagged
   transactions).
@@ -817,9 +868,9 @@ to the output directory and writes `dossier.json` with the vendored
 ## Screenshots
 
 - `screenshots/1-dashboard.png` — Dashboard, incl. the new money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×800)
-- `screenshots/2-cover.png` — Cover check: $345,000 of cover, $1,956 a year in premiums, car renewal in 24 days and home in 58, renewal checklists per policy, and the life / income-protection gaps named (desktop, 1280×800)
-- `screenshots/3-score.png` — Money score, November 2026: 77 / 100 ("Getting there"), six factors with their points, biggest lever +2.1 (the idle subscriptions, $19.98 a month), pay-weeks button for weeks 21–24 ($90.00) (desktop, 1280×800)
-- `screenshots/4-stores-phone.png` — Where we shop on a phone (390×844): November spending grouped by shop, with trips, average trip and the usual-shop picker — no horizontal overflow
+- `screenshots/2-timeline.png` — Money timeline: saved $30,177.76 in 2026, net worth $20,077.76, 11 of 11 months inside the budget, emergency fund 73%, and the story from "the year opens $7,438.00 under water" to net worth turning positive in April 2026 (desktop, 1280×800)
+- `screenshots/3-cover.png` — Cover check: $345,000 of cover, $1,956 a year in premiums, car renewal in 24 days and home in 58, renewal checklists per policy, and the life / income-protection gaps named (desktop, 1280×800)
+- `screenshots/4-when-phone.png` — When we spend on a phone (390×844): spending by weekday, weekend vs weekday, the heaviest week and the priciest day — no horizontal overflow
 
 ## License
 
