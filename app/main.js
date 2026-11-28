@@ -1,12 +1,16 @@
 // Hearth & Home Budget — app shell: routing, dialogs, add/edit/delete,
 // CSV export and reset. State lives in data.js and persists to localStorage.
-import { loadState, saveState, sampleState, CATEGORIES, categoryById, meetingForMonth, money, monthLabel, networthSummary, todayISO, uid, monthTransactions, memberChallengeStore, shiftMonth, backupStore } from './data.js';
-import { renderDashboard, renderTransactions, renderBudgets, renderGoals, renderInsights, setInsightCat } from './views.js';
+import { loadState, saveState, sampleState, CATEGORIES, categoryById, meetingForMonth, money, monthLabel, networthSummary, todayISO, uid, memberChallengeStore, shiftMonth, backupStore } from './data.js';
+import { renderDashboard, renderTransactions, renderBudgets, renderGoals, renderInsights, setInsightCat, visibleTransactions } from './views.js';
 
 let state = loadState();
-let txFilter = { q: '', cat: 'all', kind: 'all', who: 'all', from: '', to: '' };
+let txFilter = { q: '', cat: 'all', kind: 'all', who: 'all', from: '', to: '', notes: 'all', noteQ: '' };
 let editingTxId = null;
 let editingGoalId = null;
+// The transaction whose note is being edited inline (v32). Null
+// when no editor is open; the editor lives in the table row itself,
+// so this is the only extra state the notes feature needs.
+let editingNoteTxId = null;
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const app = $('#app');
@@ -45,7 +49,7 @@ async function showView(route) {
     const yeStrip = $('#dash-yearend-strip', root);
     if (yeStrip) yeStrip.innerHTML = ye.yearendStripHTML(state);
   }
-  if (route === 'transactions') renderTransactions(state, root, txFilter);
+  if (route === 'transactions') renderTransactions(state, root, txFilter, editingNoteTxId);
   if (route === 'budgets') renderBudgets(state, root);
   if (route === 'goals') renderGoals(state, root);
   if (route === 'insights') renderInsights(state, root);
@@ -84,6 +88,14 @@ async function showView(route) {
 }
 
 function rerender() { showView(currentRoute()); }
+
+// Re-render just the Transactions view (used after opening,
+// saving or cancelling a note editor, and while typing in the
+// filters — so the list never jumps back to the top of the page).
+function renderTransactionsLive() {
+  if (currentRoute() !== 'transactions') return;
+  renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
+}
 
 // Re-render just the Meeting view (used after changing the next date).
 async function renderMeetingLive() {
@@ -223,21 +235,16 @@ function persist() { saveState(state); }
 
 // ---- CSV export ----
 // From the Transactions page the export follows the filters on
-// screen — search, category, type, person and date range — so a
-// filtered list exports exactly the rows it shows. From anywhere
+// screen — search, category, type, person, date range, notes — so
+// a filtered list exports exactly the rows it shows. From anywhere
 // else it exports the whole month. The file names the month and says
 // "filtered" when a filter narrowed it, and the Spent-by column names
-// who each row belongs to.
+// who each row belongs to. The rows come from views.js's
+// visibleTransactions, the same list the page shows, so the file
+// and the screen can never disagree.
 function filteredTransactions(filter) {
   const f = filter || { q: '', cat: 'all', kind: 'all', who: 'all', from: '', to: '' };
-  let list = monthTransactions(state, state.currentMonth).slice().sort((a, b) => a.date.localeCompare(b.date));
-  if (f.cat !== 'all') list = list.filter((t) => t.category === f.cat);
-  if (f.kind !== 'all') list = list.filter((t) => t.kind === f.kind);
-  if (f.q) { const q = f.q.toLowerCase(); list = list.filter((t) => (t.description + ' ' + (t.note || '')).toLowerCase().includes(q)); }
-  if (typeof f.who === 'string' && f.who !== 'all') list = list.filter((t) => (t.who || '') === f.who);
-  if (typeof f.from === 'string' && f.from) list = list.filter((t) => t.date >= f.from);
-  if (typeof f.to === 'string' && f.to) list = list.filter((t) => t.date <= f.to);
-  return list;
+  return visibleTransactions(state, f).slice().sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function exportCSV(filter) {
@@ -527,6 +534,50 @@ app.addEventListener('click', async (e) => {
       state.sample = false;
       persist();
       rerender();
+    }
+    return;
+  }
+  // ---- 2027 scenarios (v32): Apply trim / side income / both, Undo.
+  // Apply writes real changes — lower budgets, or a recurring
+  // income rule — and Undo puts each one back exactly, so the
+  // alert names the figures that moved and where they show.
+  const scApplyBtn = t.closest('[data-sc-apply]');
+  if (scApplyBtn) {
+    const sc = await import('./scenarios2027.js');
+    const which = scApplyBtn.dataset.scApply;
+    let trimLines = null;
+    let sideRule = null;
+    if (which === 'trim' || which === 'both') trimLines = sc.applyTrim(state);
+    if (which === 'side' || which === 'both') sideRule = sc.applySideIncome(state);
+    if (trimLines || sideRule) {
+      persist();
+      renderForecastLive();
+      const trimMsg = trimLines ? 'Trim applied: ' + trimLines.map((l) => l.label + ' ' + money(l.from) + ' → ' + money(l.to)).join(', ') + ' — budgets down $200.00 a month. The Budgets page already shows it.' : '';
+      const sideMsg = sideRule ? 'Side income applied: the “Extra side income — 2027 plan” rule (+$300.00 a month) is now on Bills & recurring — post it each month and the extra lands in Transactions.' : '';
+      window.alert([trimMsg, sideMsg].filter(Boolean).join(' ') + ' Undo is on the 2027 scenarios card if you change your mind.');
+    }
+    return;
+  }
+  const scUndoBtn = t.closest('[data-sc-undo]');
+  if (scUndoBtn) {
+    const sc = await import('./scenarios2027.js');
+    const which = scUndoBtn.dataset.scUndo;
+    // Read the pre-trim budgets before Undo restores them, so the
+    // alert names the figures that actually came back — not the
+    // sample defaults, in case the household had changed a limit
+    // before applying the trim.
+    const prevBudgets = (which === 'trim' || which === 'both') && state.scenarios2027 && state.scenarios2027.trimPrev
+      ? state.scenarios2027.trimPrev : null;
+    let undidTrim = false;
+    let undidSide = false;
+    if (which === 'trim' || which === 'both') undidTrim = sc.undoTrim(state);
+    if (which === 'side' || which === 'both') undidSide = sc.undoSideIncome(state);
+    if (undidTrim || undidSide) {
+      persist();
+      renderForecastLive();
+      const trimMsg = undidTrim ? 'The three budgets are back where they were' + (prevBudgets ? ' (Dining out ' + money(prevBudgets.dining) + ', Groceries ' + money(prevBudgets.groceries) + ', Fun & family ' + money(prevBudgets.fun) + ').' : '.') : '';
+      const sideMsg = undidSide ? 'The side-income rule is gone from Bills & recurring.' : '';
+      window.alert('Undone — ' + [trimMsg, sideMsg].filter(Boolean).join(' '));
     }
     return;
   }
@@ -1120,7 +1171,7 @@ app.addEventListener('click', async (e) => {
     // an untouched filter bar exports the whole file, not a
     // "filtered" one with the same rows in it.
     const filterActive = currentRoute() === 'transactions'
-      && (txFilter.q || txFilter.cat !== 'all' || txFilter.kind !== 'all' || txFilter.who !== 'all' || txFilter.from || txFilter.to);
+      && (txFilter.q || txFilter.cat !== 'all' || txFilter.kind !== 'all' || txFilter.who !== 'all' || txFilter.from || txFilter.to || txFilter.notes !== 'all' || txFilter.noteQ);
     exportCSV(filterActive ? txFilter : null);
     return;
   }
@@ -1130,6 +1181,38 @@ app.addEventListener('click', async (e) => {
       persist();
       rerender();
     }
+    return;
+  }
+  // ---- Transaction notes (v32): open the inline editor, save the
+  // note onto the transaction, or cancel. Saving persists at once,
+  // so the Transactions header count and the Year-end receipts item
+  // move together — and the note rides the backup file, because it
+  // lives on the transaction itself. The list re-renders in place,
+  // never jumping back to the top of the page.
+  const noteEditBtn = t.closest('[data-note-edit]');
+  if (noteEditBtn) {
+    const tx = state.transactions.find((x) => x.id === noteEditBtn.dataset.noteEdit);
+    if (tx) {
+      editingNoteTxId = tx.id;
+      renderTransactionsLive();
+      const input = document.querySelector('#tx-note-input');
+      if (input) { input.focus(); try { input.setSelectionRange(input.value.length, input.value.length); } catch { /* text inputs only */ } }
+    }
+    return;
+  }
+  const noteSaveBtn = t.closest('[data-note-save]');
+  if (noteSaveBtn) {
+    const notes = await import('./txnotes.js');
+    const input = document.querySelector('#tx-note-input');
+    const saved = notes.setTxNote(state, noteSaveBtn.dataset.noteSave, input ? input.value : '');
+    editingNoteTxId = null;
+    if (saved !== null) persist();
+    renderTransactionsLive();
+    return;
+  }
+  if (t.closest('[data-note-cancel]')) {
+    editingNoteTxId = null;
+    renderTransactionsLive();
     return;
   }
   const editBtn = t.closest('[data-edit]');
@@ -1749,14 +1832,16 @@ app.addEventListener('input', (e) => {
     return;
   }
   if (t.id === 'f-q') { txFilter.q = t.value; }
+  if (t.id === 'f-note-q') { txFilter.noteQ = t.value; }
   if (t.id === 'f-cat') { txFilter.cat = t.value; }
   if (t.id === 'f-kind') { txFilter.kind = t.value; }
   if (t.id === 'f-who') { txFilter.who = t.value; }
-  if (t.id === 'f-q' || t.id === 'f-cat' || t.id === 'f-kind' || t.id === 'f-who') {
+  if (t.id === 'f-notes') { txFilter.notes = t.value; }
+  if (t.id === 'f-q' || t.id === 'f-note-q' || t.id === 'f-cat' || t.id === 'f-kind' || t.id === 'f-who' || t.id === 'f-notes') {
     const keepFocus = t.id;
-    renderTransactions(state, $('#view-transactions'), txFilter);
+    renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
     const el = document.getElementById(keepFocus);
-    if (el && keepFocus === 'f-q') { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    if (el && (keepFocus === 'f-q' || keepFocus === 'f-note-q')) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     return;
   }
   if (t.dataset && t.dataset.budget) {
@@ -2021,7 +2106,7 @@ app.addEventListener('change', (e) => {
     }
     return;
   }
-  if (e.target.id === 'f-cat' || e.target.id === 'f-kind' || e.target.id === 'f-who') rerender();
+  if (e.target.id === 'f-cat' || e.target.id === 'f-kind' || e.target.id === 'f-who' || e.target.id === 'f-notes') rerender();
   // Transactions date range (v23): a date only counts when it is a
   // real date; an empty box means "no limit on that side".
   if (e.target.id === 'f-from' || e.target.id === 'f-to') {

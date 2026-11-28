@@ -36,10 +36,26 @@ account, no server, nothing leaves your browser. Built for the make.fun
   Liam), so the file answers "whose money was this" without going back
   to the page. With no filter active the export is the whole file —
   all 113 transactions, 2026-11 in the name, no "filtered".
+  **Notes & receipts (v32):** every transaction carries a note — the
+  receipt when the paper one is gone — and the header counts them live:
+  **9 of 113 noted in 2026, 104 missing**. Press **Add note** on any row
+  to write one in place (up to 140 characters), Edit note to change it,
+  Save to keep it — notes survive reloads and ride the backup file.
+  **Missing a note** lists the year's 104 untagged transactions, newest
+  first, so the household can work through them before the tax return;
+  **Has a note** lists the 9 that carry one, and **Search notes** searches
+  the notes alone. The other filters still work on top — category, type,
+  person and date range narrow the missing-notes list the same way they
+  narrow the month — and the CSV export follows the notes filter too.
+  Adding a note moves the Year-end checklist's receipts count at once.
 - **Budgets** — a monthly limit per category with live progress bars and
   over-budget / almost-there alerts; limits save as you type. Every
   category also carries a six-month spending sparkline against its
   six-month average, so a one-off spike reads differently from a habit.
+  When the Forecast page's **2027 trim (v32)** is applied, the three cut
+  limits show it here with the figures (Dining out $240.00 → $160.00,
+  Groceries $620.00 → $560.00, Fun & family $200.00 → $140.00) and a
+  note that Undo on the Forecast page puts them back exactly.
 - **Year in review** — the household's 2026 told back as a story from
   its own figures: saved $30,177.76 in 11 months (48.3% of income),
   best month February ($2,857.00 saved), tightest July ($2,660.00),
@@ -389,7 +405,10 @@ account, no server, nothing leaves your browser. Built for the make.fun
   the ticks persist, the Dashboard carries the same "X of 10 done"
   count with a progress bar — and the backup tick stays locked until
   a backup really exists, so the list can never claim the household
-  is backed up when it is not. **Cover gaps plan (v30)** — the Cover
+  is backed up when it is not. The receipts item reads the live note
+  count — **9 of 113 noted in 2026, 104 without a note** — and the
+  Transactions page's "Missing a note" filter lists the untagged ones;
+  adding a note there moves this item at once. **Cover gaps plan (v30)** — the Cover
   check now closes its two gaps with a concrete plan: term life,
   about $25.00 a month for $250,000 of cover over 20 years, and
   income protection, about $38.00 a month paying about $4,100.00 a
@@ -590,7 +609,11 @@ account, no server, nothing leaves your browser. Built for the make.fun
   second press finds nothing left and says so, and the button disables
   itself once everything is paid. A bill calendar lays the whole month out as a grid,
   one pressable chip per bill on its due day — press a chip to mark that
-  bill paid. **Year at a glance:** a twelve-month grid under the calendar —
+  bill paid. **2027 side income (v32):** the Forecast page's scenarios can
+  add a recurring income rule here — **"Extra side income — 2027 plan",
+  +$300.00 a month**, wearing a "2027 plan" pill — active and ready to
+  post like any other rule; Undo on the Forecast page removes exactly
+  that rule and no other. **Year at a glance:** a twelve-month grid under the calendar —
   green is every bill paid, gold still has money to pay, grey is not
   tracked (bill records start in September 2026) or not yet due —
   and every cell is a button that jumps the month switcher straight to
@@ -664,6 +687,22 @@ account, no server, nothing leaves your browser. Built for the make.fun
   jumpiest everyday category, runs **$643.36 – $710.72** around a
   $677.04 projection (six-month average $639.31). Plan the month on
   the worst case and the best case is a bonus.
+  **2027 scenarios (v32):** three ways next year could go, side by side
+  on the December trend projection held flat — income **$69,200.04**,
+  spending **$37,316.04**, saving **$31,884.00 (46.1%)**. **Stay the
+  course** saves $31,884.00; **Trim $200 a month** spends $34,916.04 and
+  saves **$34,284.00** (+$2,400.00); **Side income +$300 a month** earns
+  $72,800.04 and saves **$35,484.00** (+$3,600.00); **Both** saves
+  **$37,884.00** (+$6,000.00). Every row shows the monthly saving, the
+  month the $25,000 net-worth target lands — January 2027 for all four,
+  because the target is only $4,922.24 away, and the card says so plainly
+  instead of inventing different dates — and net worth at the end of
+  2027 ($51,961.76 staying the course, $57,961.76 with both changes).
+  **Apply trim** writes the cut into the Budgets page (Dining out
+  $240.00 → $160.00, Groceries $620.00 → $560.00, Fun & family $200.00 →
+  $140.00) with Undo restoring all three exactly; **Apply side income**
+  adds the +$300.00 recurring rule to Bills & recurring, also with Undo;
+  **Apply both** does both at once.
 - **Groceries & meals** — a weekly dinner plan for four (two rotating
   weeks; edit any dish or its cost and the week total updates), a priced
   grocery list with a running total checked against the weekly grocery
@@ -955,10 +994,10 @@ to the output directory and writes `dossier.json` with the vendored
 
 ## Screenshots
 
-- `screenshots/1-dashboard.png` — Dashboard, incl. the new year-end checklist strip (0 of 10 done, car insurance renews first), the money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×1000)
-- `screenshots/2-yearend.png` — Year-end checklist: 0 of 10 done, the first-renewal / money-on-the-table / emergency-fund KPIs, and the ten items with their live figures — the backup box locked until a backup really exists (desktop, 1280×1000)
-- `screenshots/3-cover.png` — Cover check: the "Close the gaps" plan — term life about $25.00 a month for $250,000 over 20 years, income protection about $38.00 a month paying about $4,100.00 a month — beside the $345,000 in force and the $1,956.00 a year in premiums (desktop, 1280×1000)
-- `screenshots/4-yearend-phone.png` — Year-end checklist on a phone (390×844): the progress bar and the checklist rows — no horizontal overflow
+- `screenshots/1-dashboard.png` — Dashboard, incl. the year-end checklist strip (0 of 10 done, car insurance renews first), the money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×1000)
+- `screenshots/2-transactions-notes.png` — Transactions with the "Missing a note" filter on: the year's 104 untagged transactions, the header's "9 of 113 noted" count, the note search box, and Add note buttons on every row (desktop, 1280×1000)
+- `screenshots/3-forecast-scenarios.png` — Forecast: the 2027 scenarios — stay the course $31,884.00, trim $34,284.00, side income $35,484.00, both $37,884.00 — with the January 2027 target date, net worth at the end of 2027, and the Apply trim / Apply side income buttons (desktop, 1280×1000)
+- `screenshots/4-transactions-phone.png` — Transactions with notes on a phone (390×844): the notes count, the Missing-a-note filter and the Add note buttons — no horizontal overflow
 
 ## License
 

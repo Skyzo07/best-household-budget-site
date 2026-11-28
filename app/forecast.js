@@ -10,6 +10,7 @@
 // first load.
 import { CATEGORIES, categoryById, categorySpend, lastMonths, money, money0, monthLabel, monthTotals, shiftMonth } from './data.js';
 import { drawBars } from './charts.js';
+import { buildScenarios2027, scenariosStore, trimLines, SIDE_AMOUNT, TRIM_TOTAL } from './scenarios2027.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -34,9 +35,12 @@ const METHOD_LABELS = {
 // the projection for next month, and a confidence note from how jumpy
 // the six months were (coefficient of variation). A flat line through
 // steady months is worth trusting; a wild one is a rough guide only.
-export function forecastRows(state) {
+// methodOverride pins the method — the 2027 scenarios card calls
+// with 'trend' so its base is always the verified trend projection,
+// whatever method the page itself is showing.
+export function forecastRows(state, methodOverride) {
   const keys = lastMonths(state.currentMonth, 6);
-  const method = forecastStore(state).method;
+  const method = methodOverride || forecastStore(state).method;
   return CATEGORIES.filter((c) => c.budget > 0).map((c) => {
     const vals = keys.map((k) => categorySpend(state, k)[c.id] || 0);
     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -78,8 +82,8 @@ export function forecastRows(state) {
 // around, so three months is enough), the projected month-end, the
 // yearly pace, and when the emergency fund reaches its target at that
 // pace plus any extra saving the household types in.
-export function forecastSummary(state) {
-  const rows = forecastRows(state);
+export function forecastSummary(state, methodOverride) {
+  const rows = forecastRows(state, methodOverride);
   const nextKey = shiftMonth(state.currentMonth, 1);
   const keys3 = lastMonths(state.currentMonth, 3);
   const incomeAvg = keys3.reduce((a, k) => a + monthTotals(state, k).income, 0) / keys3.length;
@@ -114,8 +118,63 @@ export function forecastSummary(state) {
     const rise = r.projected - r.avg;
     if (!riser || rise > riser.rise) riser = { label: r.cat.label, rise: Math.round(rise * 100) / 100, projected: r.projected, avg: r.avg };
   }
-  return { rows, nextKey, projectedIncome, projectedSpend: Math.round(projectedSpend * 100) / 100, projectedSaved, pace, yearlyPace, fundLine, riser, method: forecastStore(state).method,
+  return { rows, nextKey, projectedIncome, projectedSpend: Math.round(projectedSpend * 100) / 100, projectedSaved, pace, yearlyPace, fundLine, riser, method: methodOverride || forecastStore(state).method,
     bestSpend, worstSpend, bestSaved, worstSaved };
+}
+
+// ---- 2027 scenarios (v32) ----
+// Four ways 2027 could go, on the December trend projection held
+// flat: stay the course, trim $200 a month, add $300 a month of
+// side income, or both. The base is always the trend projection —
+// income $5,766.67, spending $3,109.67, saving $2,657.00 a month —
+// so the card reads the same whatever method the page above is
+// showing, and the Annual page's 2027 projection (which uses the
+// same trend by default) agrees with it.
+function scenariosCardHTML(state) {
+  const trend = forecastSummary(state, 'trend');
+  const sc = buildScenarios2027(state, { income: trend.projectedIncome, spend: trend.projectedSpend, saved: trend.projectedSaved });
+  const store = scenariosStore(state);
+  const cuts = trimLines(state);
+  const cutLine = cuts.map((c) => esc(c.label) + ' −' + money(c.cut)).join(', ');
+  const bothRow = sc.rows.find((r) => r.id === 'both');
+  const rows = sc.rows.map((r) => {
+    let action = '<span class="muted small">This is the plan as it stands.</span>';
+    if (r.id === 'trim') {
+      action = store.trimApplied
+        ? '<span class="pill">Applied ✓</span> <button class="btn small ghost" data-sc-undo="trim">Undo trim</button>'
+        : '<button class="btn small" data-sc-apply="trim">Apply trim</button>';
+    } else if (r.id === 'side') {
+      action = store.sideApplied
+        ? '<span class="pill">Applied ✓</span> <button class="btn small ghost" data-sc-undo="side">Undo side income</button>'
+        : '<button class="btn small" data-sc-apply="side">Apply side income</button>';
+    } else if (r.id === 'both') {
+      const bothApplied = store.trimApplied && store.sideApplied;
+      action = bothApplied
+        ? '<span class="pill">Both applied ✓</span> <button class="btn small ghost" data-sc-undo="both">Undo both</button>'
+        : '<button class="btn small" data-sc-apply="both">Apply both</button>';
+    }
+    const hit = r.monthsTo > 0
+      ? esc(monthLabel(r.targetKey)) + ' · ' + r.monthsTo + ' mo'
+      : (r.monthsTo === 0 ? 'Already there ✓' : 'No date yet');
+    return '<tr><td><b>' + esc(r.label) + '</b></td>'
+      + '<td class="amount">' + money(r.incomeYr) + '</td>'
+      + '<td class="amount">' + money(r.spendYr) + '</td>'
+      + '<td class="amount"><b>' + money(r.savedYr) + '</b></td>'
+      + '<td class="amount">' + (r.extraYr > 0 ? '<span class="pos">+' + money(r.extraYr) + '</span>' : '—') + '</td>'
+      + '<td class="amount">' + money(r.savedMo) + '</td>'
+      + '<td>' + hit + '</td>'
+      + '<td class="amount">' + money(r.netWorthEnd) + '</td>'
+      + '<td>' + action + '</td></tr>';
+  }).join('');
+  return '<div class="card" style="margin-top:16px"><h2>2027 scenarios — three ways next year could go</h2>'
+    + '<p style="margin-top:0">Built on the December trend projection — income ' + money(trend.projectedIncome) + ' a month, spending ' + money(trend.projectedSpend) + ', saving ' + money(trend.projectedSaved) + ' — held flat for twelve months: <b>' + money(trend.projectedIncome * 12) + '</b> in, <b>' + money(trend.projectedSpend * 12) + '</b> out, <b>' + money(trend.projectedSaved * 12) + '</b> saved (' + (trend.projectedIncome ? (trend.projectedSaved / trend.projectedIncome * 100).toFixed(1) : '0') + '%). The trim and the side income stack: together they are <b>+' + money(bothRow.extraYr) + '</b> more saved in the year.</p>'
+    + '<div class="table-scroll"><table><thead><tr><th>Scenario</th><th class="amount">Income / yr</th><th class="amount">Spending / yr</th><th class="amount">Saving / yr</th><th class="amount">Extra vs base</th><th class="amount">Saving / mo</th><th>Hits ' + money(sc.target) + '</th><th class="amount">Net worth Dec 2027</th><th>Do it</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+    + '<p class="muted small">The ' + money(sc.target) + ' net-worth target is only ' + money(sc.gap) + ' away from today’s ' + money(sc.net) + ', so every scenario reaches it in ' + esc(monthLabel(sc.rows[0].targetKey)) + ' — what differs is where the year ends: ' + money(sc.rows[0].netWorthEnd) + ' staying the course, ' + money(bothRow.netWorthEnd) + ' with both changes.</p>'
+    + '<p style="margin-top:0"><b>The trim:</b> ' + cutLine + ' a month — Apply writes the lower limits into the <a href="#/budgets">Budgets</a> page (Dining out ' + money(cuts[0].from) + ' → ' + money(cuts[0].to) + ', Groceries ' + money(cuts[1].from) + ' → ' + money(cuts[1].to) + ', Fun &amp; family ' + money(cuts[2].from) + ' → ' + money(cuts[2].to) + '), and Undo puts all three back exactly.</p>'
+    + '<p style="margin-top:0"><b>The side income:</b> +' + money(SIDE_AMOUNT) + ' a month — Apply adds a recurring income rule, “Extra side income — 2027 plan”, to <a href="#/bills">Bills &amp; recurring</a>, active and ready to post; Undo removes that rule and no other.</p>'
+    + (store.trimApplied ? '<div class="tip"><strong>Trim applied.</strong> The budgets are ' + money(TRIM_TOTAL) + ' a month lower in total — see the Budgets page. The 2027 table above still shows the plan, so the “what-if” stays comparable; Undo restores the three limits exactly.</div>' : '')
+    + (store.sideApplied ? '<div class="tip"><strong>Side income applied.</strong> The “Extra side income — 2027 plan” rule is on Bills &amp; recurring at +' + money(SIDE_AMOUNT) + ' a month — post it each month and the extra lands in Transactions. Undo removes the rule.</div>' : '')
+    + '</div>';
 }
 
 export function renderForecast(state, root) {
@@ -163,7 +222,8 @@ export function renderForecast(state, root) {
     + '<div class="card" style="margin-top:16px"><h2>Category by category — ' + monthLabel(s.nextKey) + '</h2>'
     + '<p class="muted small" style="margin-top:0">Six-month average, the projection, the range it could land in, and the budget limit side by side. “Steady” means the last six months barely moved, so the projection is worth trusting; “Variable” means the months jumped around, so treat it as a rough guide.</p>'
     + '<div class="table-scroll"><table><thead><tr><th>Category</th><th class="amount">6-mo average</th><th class="amount">Projected</th><th class="amount">Range — best to worst</th><th class="amount">Budget</th><th>Confidence</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-    + '<p class="muted small">Projected spending ' + money(s.projectedSpend) + ' · projected income ' + money(s.projectedIncome) + ' · projected month-end ' + money(s.projectedSaved) + '. Method: ' + esc(METHOD_LABELS[s.method]) + '. Add a transaction, change a budget, or switch the method above — the whole page recomputes from your own figures.</p></div>';
+    + '<p class="muted small">Projected spending ' + money(s.projectedSpend) + ' · projected income ' + money(s.projectedIncome) + ' · projected month-end ' + money(s.projectedSaved) + '. Method: ' + esc(METHOD_LABELS[s.method]) + '. Add a transaction, change a budget, or switch the method above — the whole page recomputes from your own figures.</p></div>'
+    + scenariosCardHTML(state);
   const fcCanvas = root.querySelector('#chart-forecast');
   if (fcCanvas && bars.length) drawBars(fcCanvas, bars, { valueLabel: (v) => money0(v) });
 }

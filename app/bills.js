@@ -264,8 +264,13 @@ export function renderBills(state, root) {
   const ruleRows = rules.map((r) => {
     const cat = categoryById(r.category);
     const posted = rulePostedIn(r, key);
+    // 2027 plan (v32): the side-income rule the Forecast page's
+    // scenarios added wears a pill, so the household can see at a
+    // glance which rule the plan put here — and Undo on the
+    // Forecast page removes exactly this rule, by id.
+    const isPlan = !!(state.scenarios2027 && state.scenarios2027.sideApplied && state.scenarios2027.sideRuleId === r.id);
     return '<li><span class="tx-ico" style="background:' + cat.color + '22;color:' + cat.color + '">' + cat.icon + '</span>'
-      + '<span class="tx-main"><b>' + esc(r.name) + '</b><span>' + (r.kind === 'income' ? 'Income' : 'Expense') + ' · ' + esc(cat.label) + ' · every month, day ' + r.day + ' · ' + (r.active ? 'active' : 'paused') + '</span></span>'
+      + '<span class="tx-main"><b>' + esc(r.name) + '</b>' + (isPlan ? ' <span class="pill">2027 plan</span>' : '') + '<span>' + (r.kind === 'income' ? 'Income' : 'Expense') + ' · ' + esc(cat.label) + ' · every month, day ' + r.day + ' · ' + (r.active ? 'active' : 'paused') + (isPlan ? ' · added by the 2027 scenarios on the Forecast page' : '') + '</span></span>'
       + '<span class="tx-amt ' + (r.kind === 'income' ? 'in' : 'out') + '">' + (r.kind === 'income' ? '+' : '−') + money(r.amount) + '</span>'
       + '<span class="rule-actions"><button class="icon-btn" data-rule-post="' + r.id + '"' + (posted || !r.active ? ' disabled' : '') + '>' + (posted ? 'Posted ✓' : 'Post now') + '</button> '
       + '<button class="icon-btn" data-rule-toggle="' + r.id + '">' + (r.active ? 'Pause' : 'Resume') + '</button> '

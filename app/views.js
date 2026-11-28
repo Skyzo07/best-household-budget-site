@@ -237,19 +237,10 @@ export function renderDashboard(state, root) {
   drawDonut(root.querySelector('#chart-donut'), slices, 'spent', money0(t.expense));
 }
 
-export function renderTransactions(state, root, filter) {
+export function renderTransactions(state, root, filter, editingNoteId) {
   const key = state.currentMonth;
   const f = filter || { q: '', cat: 'all', kind: 'all' };
-  let list = monthTransactions(state, key).slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  if (f.cat !== 'all') list = list.filter((t) => t.category === f.cat);
-  if (f.kind !== 'all') list = list.filter((t) => t.kind === f.kind);
-  if (f.q) { const q = f.q.toLowerCase(); list = list.filter((t) => (t.description + ' ' + (t.note || '')).toLowerCase().includes(q)); }
-  if (typeof f.who === 'string' && f.who !== 'all') list = list.filter((t) => (t.who || '') === f.who);
-  // Date range (v23): from and to are inclusive, and each side only
-  // limits when it is set — a from with no to means "from that day
-  // on", a to with no from means "up to that day".
-  if (typeof f.from === 'string' && f.from) list = list.filter((t) => t.date >= f.from);
-  if (typeof f.to === 'string' && f.to) list = list.filter((t) => t.date <= f.to);
+  const list = visibleTransactions(state, f);
   const t = monthTotals(state, key);
   // What the filters leave behind, added up — so a search for one
   // person or one category answers its own question in dollars.
@@ -258,27 +249,90 @@ export function renderTransactions(state, root, filter) {
   const catOptions = ['<option value="all">All categories</option>'].concat(CATEGORIES.map((c) => '<option value="' + c.id + '"' + (f.cat === c.id ? ' selected' : '') + '>' + esc(c.label) + '</option>')).join('');
   const whoOptions = ['<option value="all">Everyone</option>', '<option value=""' + (f.who === '' ? ' selected' : '') + '>Household (shared)</option>'].concat((state.allowances || []).map((a) => '<option value="' + a.id + '"' + (f.who === a.id ? ' selected' : '') + '>' + esc(a.who) + '</option>')).join('');
   const monthCount = monthTransactions(state, key).length;
-  const exportLabel = list.length === monthCount ? 'Export CSV (' + list.length + ' rows)' : 'Export filtered CSV (' + list.length + ' of ' + monthCount + ')';
+  // Notes, year-wide (v32): the count the Year-end checklist
+  // reads from the same transactions — "9 of 113 noted" — so the
+  // header and the checklist can never disagree. Counted inline
+  // here (not imported) so the Transactions page stays first-load;
+  // the shared definition lives in txnotes.js.
+  const year = key.slice(0, 4);
+  const yearTx = (state.transactions || []).filter((x) => String(x.date || '').slice(0, 4) === year);
+  const notedCount = yearTx.filter((x) => String(x.note || '').trim()).length;
+  const missingCount = yearTx.length - notedCount;
+  const notesOptions = '<option value="all"' + (f.notes !== 'missing' && f.notes !== 'noted' ? ' selected' : '') + '>All notes</option>'
+    + '<option value="missing"' + (f.notes === 'missing' ? ' selected' : '') + '>Missing a note (' + missingCount + ')</option>'
+    + '<option value="noted"' + (f.notes === 'noted' ? ' selected' : '') + '>Has a note (' + notedCount + ')</option>';
+  const scopeCount = (f.notes === 'missing' || f.notes === 'noted') ? yearTx.length : monthCount;
+  const exportLabel = list.length === scopeCount ? 'Export CSV (' + list.length + ' rows)' : 'Export filtered CSV (' + list.length + ' of ' + scopeCount + ')';
+  // One row's note cell: the note itself, or "No note yet", with
+  // an Add/Edit button that opens the inline editor in place —
+  // the editor is one input plus Save and Cancel, and saving
+  // writes the note onto the transaction at once.
+  const noteCell = (tx) => {
+    if (editingNoteId === tx.id) {
+      return '<td class="hide-m"><input type="text" id="tx-note-input" maxlength="140" value="' + esc(tx.note || '') + '" aria-label="Note for ' + esc(tx.description) + '" style="width:150px"> <button class="icon-btn" data-note-save="' + tx.id + '">Save</button> <button class="icon-btn" data-note-cancel>Cancel</button></td>';
+    }
+    const has = String(tx.note || '').trim();
+    return '<td class="hide-m">' + (has ? esc(tx.note) : '<span class="muted">No note yet</span>') + ' <button class="icon-btn" data-note-edit="' + tx.id + '">' + (has ? 'Edit note' : 'Add note') + '</button></td>';
+  };
+  // When the notes filter is on, the list is the whole year, so the
+  // header must say so and total the list on screen — not November.
+  const headScope = (f.notes === 'missing' || f.notes === 'noted')
+    ? year + ' · ' + list.length + ' shown · Income ' + money(fIncome) + ' · Spent ' + money(fExpense) + ' · Saved ' + money(fIncome - fExpense)
+    : monthLabel(key) + ' · ' + list.length + ' shown · Income ' + money(t.income) + ' · Spent ' + money(t.expense) + ' · Saved ' + money(t.saved);
   root.innerHTML =
-    '<div class="page-head"><div><h1>Transactions</h1><p class="muted">' + monthLabel(key) + ' · ' + list.length + ' shown · Income ' + money(t.income) + ' · Spent ' + money(t.expense) + ' · Saved ' + money(t.saved) + '</p></div>'
+    '<div class="page-head"><div><h1>Transactions</h1><p class="muted">' + headScope + ' · Notes in ' + year + ': <b>' + notedCount + ' of ' + yearTx.length + ' noted</b> · ' + missingCount + ' missing</p></div>'
     + '<div><button class="btn primary" id="btn-add-tx">+ Add transaction</button> <button class="btn ghost" id="btn-export">' + exportLabel + '</button></div></div>'
     + '<div class="card"><div class="toolbar"><input type="search" id="f-q" placeholder="Search transactions…" value="' + esc(f.q) + '" aria-label="Search transactions">'
     + '<select id="f-cat" aria-label="Filter by category">' + catOptions + '</select>'
     + '<select id="f-kind" aria-label="Filter by type"><option value="all"' + (f.kind === 'all' ? ' selected' : '') + '>Income + expenses</option><option value="income"' + (f.kind === 'income' ? ' selected' : '') + '>Income only</option><option value="expense"' + (f.kind === 'expense' ? ' selected' : '') + '>Expenses only</option></select>'
     + '<select id="f-who" aria-label="Filter by household member">' + whoOptions + '</select>'
+    + '<select id="f-notes" aria-label="Filter by note">' + notesOptions + '</select>'
+    + '<input type="search" id="f-note-q" placeholder="Search notes…" value="' + esc(typeof f.noteQ === 'string' ? f.noteQ : '') + '" aria-label="Search transaction notes">'
     + '<label class="date-filter">From <input type="date" id="f-from" value="' + esc(typeof f.from === 'string' ? f.from : '') + '" aria-label="Show transactions from this date"></label>'
     + '<label class="date-filter">To <input type="date" id="f-to" value="' + esc(typeof f.to === 'string' ? f.to : '') + '" aria-label="Show transactions up to this date"></label>'
     + ((f.from || f.to) ? '<button class="btn small ghost" id="btn-clear-dates" type="button">Clear dates</button>' : '') + '</div>'
-    + '<p class="muted small" style="margin:8px 0 0">Filtered: <b>' + list.length + ' transaction' + (list.length === 1 ? '' : 's') + '</b> · income ' + money(fIncome) + ' · spent ' + money(fExpense) + ((f.from || f.to) ? ' · ' + (f.from ? 'from ' + esc(fmtDate(f.from)) : 'from the start') + ' to ' + (f.to ? esc(fmtDate(f.to)) : 'the end of the month') : '') + (f.who === '' ? ' · household (shared) spending — nobody’s pocket money' : (f.who && f.who !== 'all' ? ' · ' + esc((state.allowances || []).find((a) => a.id === f.who)?.who || '') + '’s spending this month' : '')) + '</p>'
+    + '<p class="muted small" style="margin:8px 0 0">Filtered: <b>' + list.length + ' transaction' + (list.length === 1 ? '' : 's') + '</b> · income ' + money(fIncome) + ' · spent ' + money(fExpense) + ((f.notes === 'missing' || f.notes === 'noted') ? ' · ' + year + ' — ' + (f.notes === 'missing' ? 'only the transactions with no note, newest first' : 'only the transactions that carry a note') : '') + ((f.from || f.to) ? ' · ' + (f.from ? 'from ' + esc(fmtDate(f.from)) : 'from the start') + ' to ' + (f.to ? esc(fmtDate(f.to)) : 'the end of the month') : '') + (f.who === '' ? ' · household (shared) spending — nobody’s pocket money' : (f.who && f.who !== 'all' ? ' · ' + esc((state.allowances || []).find((a) => a.id === f.who)?.who || '') + '’s spending this month' : '')) + '</p>'
+    + (missingCount > 0 ? '<p class="muted small" style="margin:8px 0 0">' + missingCount + ' of the year’s ' + yearTx.length + ' transactions still carry no note — a note is the receipt when the paper one is gone. Pick “Missing a note” above to work through them, or open the <a href="#/yearend">Year-end checklist</a> to see the count there.</p>' : '')
     + (list.length ? '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="hide-m">Note</th><th class="amount">Amount</th><th></th></tr></thead><tbody>'
       + list.map((tx) => {
           const cat = categoryById(tx.category);
-          return '<tr><td class="num">' + fmtDate(tx.date) + '</td><td><b>' + esc(tx.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="hide-m muted">' + esc(tx.note || '—') + '</td>'
+          return '<tr><td class="num">' + fmtDate(tx.date) + '</td><td><b>' + esc(tx.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td>' + noteCell(tx)
             + '<td class="amount"><span class="' + (tx.kind === 'income' ? 'pos' : 'neg') + '">' + (tx.kind === 'income' ? '+' : '−') + money(tx.amount) + '</span></td>'
             + '<td><button class="icon-btn" data-edit="' + tx.id + '">Edit</button> <button class="icon-btn" data-del="' + tx.id + '">Delete</button></td></tr>';
         }).join('') + '</tbody></table></div>'
       : '<p class="empty">No transactions match. Try clearing the search, or add the first one for this month.</p>')
     + '</div>';
+}
+
+// ---- Transactions filtering (v32) ----
+// One shared list-builder for the Transactions page and the CSV
+// export, so the rows on screen and the rows in the file are
+// always the same rows. The list starts as this month's
+// transactions — except when the notes filter asks for the year's
+// missing or noted ones, because tidying receipts is a year-end
+// job: "Missing a note" shows the year's untagged transactions,
+// newest first, and the other filters (category, type, person,
+// date range, both searches) narrow that list the same way they
+// narrow the month.
+export function visibleTransactions(state, f) {
+  const filter = f || { q: '', cat: 'all', kind: 'all' };
+  const year = state.currentMonth.slice(0, 4);
+  let list;
+  if (filter.notes === 'missing') {
+    list = state.transactions.filter((t) => String(t.date || '').slice(0, 4) === year && !String(t.note || '').trim()).slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  } else if (filter.notes === 'noted') {
+    list = state.transactions.filter((t) => String(t.date || '').slice(0, 4) === year && String(t.note || '').trim()).slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  } else {
+    list = monthTransactions(state, state.currentMonth).slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  }
+  if (filter.cat !== 'all') list = list.filter((t) => t.category === filter.cat);
+  if (filter.kind !== 'all') list = list.filter((t) => t.kind === filter.kind);
+  if (filter.q) { const q = filter.q.toLowerCase(); list = list.filter((t) => (t.description + ' ' + (t.note || '')).toLowerCase().includes(q)); }
+  if (filter.noteQ) { const q = filter.noteQ.toLowerCase(); list = list.filter((t) => String(t.note || '').toLowerCase().includes(q)); }
+  if (typeof filter.who === 'string' && filter.who !== 'all') list = list.filter((t) => (t.who || '') === filter.who);
+  if (typeof filter.from === 'string' && filter.from) list = list.filter((t) => t.date >= filter.from);
+  if (typeof filter.to === 'string' && filter.to) list = list.filter((t) => t.date <= filter.to);
+  return list;
 }
 
 export function renderBudgets(state, root) {
@@ -292,6 +346,17 @@ export function renderBudgets(state, root) {
     + '<div class="grid two-even"><div class="card"><h2>Budget vs actual</h2>' + budgetBars(state, key)
     + '<p class="muted small">Total budgeted ' + money(totalBudget) + ' · actually spent ' + money(t.expense) + ' · ' + (totalBudget - t.expense >= 0 ? money(totalBudget - t.expense) + ' still inside the plan' : money(t.expense - totalBudget) + ' over the plan') + '.</p></div>'
     + '<div class="card"><h2>Edit limits</h2><p class="muted small">A good starting rule: housing under 30% of income, food under 15%, and at least 20% to savings before anything else.</p>'
+    + (() => {
+        // 2027 trim (v32): when the Forecast page's trim is applied,
+        // the three cut budgets carry it — say so here, with the
+        // figures, so the lower limits never look like a typo.
+        const sc = state.scenarios2027;
+        if (!sc || !sc.trimApplied || !sc.trimPrev) return '';
+        const cuts = { dining: 80, groceries: 60, fun: 60 };
+        const names = { dining: 'Dining out', groceries: 'Groceries', fun: 'Fun & family' };
+        const lines = Object.keys(cuts).map((id) => esc(names[id]) + ' ' + money(sc.trimPrev[id]) + ' → ' + money(state.budgets[id] || 0)).join(', ');
+        return '<div class="tip"><strong>2027 trim applied — $200 a month lower in total.</strong> ' + lines + '. The Forecast page’s 2027 scenarios count the saving; Undo is there too, and it puts the three limits back exactly.</div>';
+      })()
     + CATEGORIES.filter((c) => c.budget > 0 || (state.budgets[c.id] || 0) > 0).map((c) => {
         const b = state.budgets[c.id] || 0;
         const spent = spend[c.id] || 0;

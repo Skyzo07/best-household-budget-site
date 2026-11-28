@@ -364,6 +364,19 @@
 // errors, 0 external requests; phone scrollWidth 390 on Dashboard,
 // Score, Debt-free, Year-end, Cover, Backup, Negotiate, Calendar,
 // Timeline and Stores.
+// v32 adds txnotes.js and scenarios2027.js (both lazy): transaction
+// notes & receipts — an inline note editor on every Transactions
+// row, a "Missing a note" filter listing the year's 104 untagged
+// transactions (9 of 113 noted), a note-only search, and the live
+// count on the Transactions header and the Year-end receipts item —
+// plus 2027 scenarios on the Forecast page: stay the course
+// $31,884.00, trim $200/mo $34,284.00, side income +$300/mo
+// $35,484.00, both $37,884.00, each with the month the $25,000
+// net-worth target lands and net worth at the end of 2027, and
+// Apply/Undo that writes the trim into the Budgets page and the side
+// income into Bills & recurring as a real rule. First load 6 files,
+// target ≤ ~86 KB; later by import() 34 files (txnotes.js and
+// scenarios2027.js lazy); whole app 41 files.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

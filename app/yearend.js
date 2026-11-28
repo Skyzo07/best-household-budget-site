@@ -19,6 +19,7 @@ import { daysUntil } from './cover.js';
 import { negotiateTargets, negotiateWon } from './negotiate.js';
 import { decisionDefs } from './meeting.js';
 import { effectiveSaved } from './bigbuys.js';
+import { noteStats } from './txnotes.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -94,8 +95,12 @@ export function yearendItems(state) {
   const meeting = meetingForMonth(state, key);
   const decided = defs.filter((d) => meeting.decisions[d.id]).length;
   const year = key.slice(0, 4);
-  const yearTx = (state.transactions || []).filter((t) => String(t.date || '').slice(0, 4) === year);
-  const noNote = yearTx.filter((t) => !String(t.note || '').trim()).length;
+  // Receipts (v32): the note count comes from txnotes.js — the same
+  // count the Transactions page header shows — so adding a note
+  // there moves this item at once: "9 of 113 noted" becomes
+  // "10 of 113 noted" the moment the tenth note is saved.
+  const notes = noteStats(state, year);
+  const noNote = notes.missing;
   const backupOk = backupEligible(state);
   const last = lastBackup(state);
 
@@ -172,7 +177,7 @@ export function yearendItems(state) {
     {
       id: 'receipts',
       title: 'Tax-prep — tidy the year’s receipts',
-      detail: yearTx.length + ' transactions in ' + year + '; ' + noNote + ' of them carry no note at all. A note is the receipt when the paper one is gone — give the untagged ones a line each before the year’s figures go to the tax return.',
+      detail: notes.noted + ' of ' + notes.total + ' noted in ' + year + '; ' + noNote + ' of them carry no note at all. A note is the receipt when the paper one is gone — give the untagged ones a line each before the year’s figures go to the tax return. The Transactions page has a “Missing a note” filter that lists them all.',
       link: '#/transactions', linkLabel: 'Transactions →',
     },
   ];
