@@ -206,6 +206,46 @@ export function sampleBills() {
   ];
 }
 
+export function sampleCover() {
+  // The household's insurance cover (v26): the two policies behind
+  // the insurance bills — home ($68 a month, due day 25) and car
+  // ($95 a month, due day 22). Premiums match the bills exactly, so
+  // the Cover page and the Bills page can never disagree. Renewal is
+  // the next annual date from today (29 Nov 2026): the car renews
+  // 22 Dec 2026, the house 25 Jan 2027. lastYearPremium is what the
+  // same cover cost a year ago, so the page can say how much the
+  // premium rose. checks is the renewal checklist — what to verify
+  // before signing again — with what is already done ticked.
+  return [
+    {
+      id: 'cover-car', name: 'Car insurance', kind: 'car', billId: 'bill-car-ins',
+      premium: 95, lastYearPremium: 88, renewal: '2026-12-22', lastRenewed: '2025-12-22',
+      coverAmount: 25000, coverLabel: 'Comprehensive — market value up to $25,000',
+      excess: 600,
+      covers: ['Comprehensive — accident, theft and fire', 'Windscreen cover with no excess', 'Roadside assistance included', 'Courtesy car while yours is repaired'],
+      checks: [
+        { text: 'Check the agreed value — the car is a year older and worth less than last year', done: false },
+        { text: 'Confirm who is listed to drive — Daniel was added in June', done: false },
+        { text: 'Compare the premium against last year — up 8.0% to $95 a month', done: true },
+        { text: 'Check the no-claim bonus is still 40% after a claim-free year', done: false },
+      ],
+    },
+    {
+      id: 'cover-home', name: 'Home insurance', kind: 'home', billId: 'bill-home-ins',
+      premium: 68, lastYearPremium: 62, renewal: '2027-01-25', lastRenewed: '2026-01-25',
+      coverAmount: 320000, coverLabel: 'Buildings + contents up to $320,000',
+      excess: 500,
+      covers: ['Fire, storm and flood damage to the house', 'Contents up to $60,000', 'Temporary accommodation up to $10,000', 'Accidental damage to the TV and laptop'],
+      checks: [
+        { text: 'Check the rebuild cost still matches the house value', done: true },
+        { text: 'List any new valuables over $2,000 — the new laptop is not listed yet', done: false },
+        { text: 'Compare the premium against last year — up 9.7% to $68 a month', done: false },
+        { text: 'Check the flood excess is still $500', done: false },
+      ],
+    },
+  ];
+}
+
 export function sampleRecurring() {
   // lastPosted records the last month a rule posted a transaction in.
   return [
@@ -609,6 +649,9 @@ export function ensureV21(state) {
   ensureV20(state);
   if (!state.debtfree || typeof state.debtfree !== 'object') state.debtfree = { oneOff: 0 };
   if (typeof state.debtfree.oneOff !== 'number' || state.debtfree.oneOff < 0) state.debtfree.oneOff = 0;
+  // Insurance cover (v26): a save from before v26 has no cover
+  // list — give it the sample policies so the Cover page works.
+  if (!Array.isArray(state.cover)) state.cover = sampleCover();
   state.version = 21;
   return state;
 }
@@ -726,6 +769,9 @@ export function sampleState() {
     ],
     transactions: sampleTransactions(),
     bills: sampleBills(),
+    // Insurance cover (v26): the two policies behind the insurance
+    // bills — see sampleCover for the figures.
+    cover: sampleCover(),
     recurring: sampleRecurring(),
     allowances: sampleAllowances(),
     debts: sampleDebts(),

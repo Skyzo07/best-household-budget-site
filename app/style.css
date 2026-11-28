@@ -426,6 +426,13 @@ points reads as the page's job, not just another factor. */
 .score-num { display: block; font-size: 2.1rem; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
 .score-of { display: block; font-size: .8rem; color: var(--muted); font-weight: 600; }
 .score-lever { background: var(--gold-soft); border: 1px solid #ecd9a8; }
+
+/* Cover check (v26): the renewal checklist on each policy card. */
+.cover-checks { display: grid; gap: 6px; margin: 8px 0; }
+.cover-checks label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; min-width: 0; }
+.cover-checks input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--green); cursor: pointer; }
+.cover-checks label span { min-width: 0; }
+.cover-checks label:has(input:checked) span { color: var(--muted); text-decoration: line-through; }
 @media (max-width: 560px) {
   .score-hero { flex-direction: column; align-items: flex-start; }
 }

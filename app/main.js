@@ -14,7 +14,7 @@ const app = $('#app');
 function currentRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const base = h.split('/')[0];
-  return ['score', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
+  return ['score', 'cover', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
 }
 
 // Person id from a #/members/<id> hash, or '' on the members overview.
@@ -25,7 +25,7 @@ function currentMemberId() {
 }
 
 async function showView(route) {
-  for (const name of ['dashboard', 'score', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
+  for (const name of ['dashboard', 'score', 'cover', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -33,7 +33,15 @@ async function showView(route) {
   }
   $('#month-label').textContent = monthLabel(state.currentMonth);
   const root = $('#view-' + route);
-  if (route === 'dashboard') renderDashboard(state, root);
+  // Dashboard (v26): the score strip is filled in on demand — the
+  // Dashboard stays first-load, and the strip is the same live score
+  // the Money score page shows, dropped into its empty slot.
+  if (route === 'dashboard') {
+    renderDashboard(state, root);
+    const sc = await import('./score.js');
+    const strip = $('#dash-score-strip', root);
+    if (strip) strip.innerHTML = sc.scoreStripHTML(state);
+  }
   if (route === 'transactions') renderTransactions(state, root, txFilter);
   if (route === 'budgets') renderBudgets(state, root);
   if (route === 'goals') renderGoals(state, root);
@@ -47,6 +55,7 @@ async function showView(route) {
   if (route === 'envelopes') (await import('./envelopes.js')).renderEnvelopes(state, root);
   if (route === 'envelope-review') (await import('./envelopereview.js')).renderEnvelopeReview(state, root);
   if (route === 'score') (await import('./score.js')).renderScore(state, root);
+  if (route === 'cover') (await import('./cover.js')).renderCover(state, root);
   if (route === 'subscriptions') (await import('./subscriptions.js')).renderSubscriptions(state, root);
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
@@ -121,6 +130,13 @@ async function renderEnvelopeReviewLive() {
 async function renderScoreLive() {
   if (currentRoute() !== 'score') return;
   (await import('./score.js')).renderScore(state, $('#view-score'));
+}
+
+// Re-render just the Cover check view (used after ticking a renewal
+// check, renewing a policy, or adding or removing one).
+async function renderCoverLive() {
+  if (currentRoute() !== 'cover') return;
+  (await import('./cover.js')).renderCover(state, $('#view-cover'));
 }
 
 // Re-render just the Money calendar view (used after picking a day,
@@ -1301,6 +1317,61 @@ app.addEventListener('click', async (e) => {
     let paid = 0;
     for (let i = 0; i < n; i++) if (streaks.payNextWeek(state)) paid++;
     if (paid) { persist(); renderScoreLive(); }
+    return;
+  }
+  // ---- Cover check (v26, loaded on demand) ----
+  // Tick a renewal check: it stays ticked, and the "done of total"
+  // count on the card moves at once.
+  const coverCheck = t.closest('[data-cover-check]');
+  if (coverCheck) {
+    const cover = await import('./cover.js');
+    const [pid, idx] = coverCheck.dataset.coverCheck.split('|');
+    cover.toggleCoverCheck(state, pid, Number(idx));
+    persist();
+    renderCoverLive();
+    return;
+  }
+  // Renewed: the renewal date moves a year on and the checklist
+  // starts fresh for the new year.
+  const coverRenew = t.closest('[data-cover-renew]');
+  if (coverRenew) {
+    const cover = await import('./cover.js');
+    const p = cover.renewPolicy(state, coverRenew.dataset.coverRenew);
+    persist();
+    renderCoverLive();
+    if (p) window.alert(p.name + ' renewed — the next renewal is now ' + p.renewal + '. The checklist starts fresh for the new year.');
+    return;
+  }
+  const coverDel = t.closest('[data-cover-del]');
+  if (coverDel) {
+    const p = (state.cover || []).find((x) => x.id === coverDel.dataset.coverDel);
+    if (p && window.confirm('Remove the policy "' + p.name + '" (' + money(p.premium) + ' a month)?')) {
+      state.cover = (state.cover || []).filter((x) => x.id !== p.id);
+      state.sample = false;
+      persist();
+      renderCoverLive();
+    }
+    return;
+  }
+  const coverAdd = t.closest('[data-cover-add]');
+  if (coverAdd) {
+    const cover = await import('./cover.js');
+    const err = $('#cv-error');
+    const added = cover.addCoverPolicy(state, {
+      name: $('#cv-name').value,
+      kind: $('#cv-kind').value,
+      premium: $('#cv-premium').value,
+      renewal: $('#cv-renewal').value,
+      coverAmount: $('#cv-cover').value,
+      excess: $('#cv-excess').value,
+    });
+    if (!added) {
+      if (err) { err.textContent = 'Fill in a policy name, a premium above $0, a renewal date, a cover amount and an excess.'; err.hidden = false; }
+      return;
+    }
+    persist();
+    renderCoverLive();
+    window.alert('Added: ' + added.name + ' — ' + money(added.premium) + ' a month, renewing ' + added.renewal + '.');
     return;
   }
   const priceAdd = t.closest('[data-price-add]');

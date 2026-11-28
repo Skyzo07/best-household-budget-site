@@ -13,7 +13,8 @@ account, no server, nothing leaves your browser. Built for the make.fun
 - **Dashboard** — income, spending, savings rate and "safe to spend" for the
   month at a glance, with a spending-by-category donut chart, budget-vs-actual
   bars, recent transactions and savings-goal progress — plus a bills-due-soon
-  strip, a year-so-far strip and per-person pocket-money allowances.
+  strip, a year-so-far strip, per-person pocket-money allowances, and (v26)
+  a money-score strip showing the live 77 / 100 and its biggest lever.
 - **Transactions** — add, edit and delete income and expenses; search and
   filter by category and type; switch months to see any month's figures.
   **Filter by who spent it** — Everyone, Household (shared), or one person
@@ -277,6 +278,24 @@ account, no server, nothing leaves your browser. Built for the make.fun
   (January–November) shows each month's save rate and budget
   discipline, and the score follows the month switcher (October scores
   73: only 3 of 7 rules kept there).
+- **Cover check (v26)** — the household's insurance reviewed from its
+  own bills: **home insurance $68 a month** and **car insurance $95 a
+  month**, each with its renewal date and a live countdown (car renews
+  **22 December 2026 — 24 days**; home **25 January 2027 — 58 days**),
+  cover amount ($320,000 buildings + contents; $25,000 market value,
+  comprehensive), excess ($500 home, $600 car), last year's premium and
+  the rise (car up 8.0%, home up 9.7%), and a bill cross-check — the
+  Bills page charges exactly the same premiums, so the two pages agree.
+  Each policy carries a tickable **renewal checklist** (check the agreed
+  value, confirm who is listed to drive, compare the premium) and a
+  **Renewed** button that moves the renewal a year on and starts the
+  checklist fresh. Premiums total **$1,956 a year — 2.8% of the year's
+  income** — protecting $345,000 of cover. The gaps are named honestly:
+  **no life insurance and no income protection** — if an earner could
+  not work for three months the household would lose about $17,550.
+  An add-policy form joins the totals at once. The Dashboard now shows
+  the same **77 / 100** score and biggest lever at a glance, and the
+  Bills page carries a renewal-coming strip for both policies.
 - **Envelope review (v24)** — November, envelope by envelope: what was
   filled, what was actually spent, what is left, what rolled in from
   October and what rolls out to December, the three-month average spend
@@ -797,10 +816,10 @@ to the output directory and writes `dossier.json` with the vendored
 
 ## Screenshots
 
-- `screenshots/1-dashboard.png` — Dashboard, incl. the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the new net-worth strip (desktop, 1280×800)
-- `screenshots/2-score.png` — Money score, November 2026: 77 / 100 ("Getting there"), six factors with their points, biggest lever +2.1 (the idle subscriptions, $19.98 a month), pay-weeks button for weeks 21–24 ($90.00) (desktop, 1280×800)
-- `screenshots/3-envelope-review.png` — Envelope review, November 2026: Groceries $619.35 of $620.00, Transport $349.00 left, suggested December fills $1,310.00 in total, Apply + Undo (desktop, 1280×800)
-- `screenshots/4-calendar-phone.png` — Money calendar on a phone (390×844): the November grid with its day chips (salary, Disney+ renews, no-spend days, water bill) below the phone navigation — no horizontal overflow
+- `screenshots/1-dashboard.png` — Dashboard, incl. the new money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×800)
+- `screenshots/2-cover.png` — Cover check: $345,000 of cover, $1,956 a year in premiums, car renewal in 24 days and home in 58, renewal checklists per policy, and the life / income-protection gaps named (desktop, 1280×800)
+- `screenshots/3-score.png` — Money score, November 2026: 77 / 100 ("Getting there"), six factors with their points, biggest lever +2.1 (the idle subscriptions, $19.98 a month), pay-weeks button for weeks 21–24 ($90.00) (desktop, 1280×800)
+- `screenshots/4-stores-phone.png` — Where we shop on a phone (390×844): November spending grouped by shop, with trips, average trip and the usual-shop picker — no horizontal overflow
 
 ## License
 

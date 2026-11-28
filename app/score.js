@@ -253,3 +253,22 @@ export function renderScore(state, root) {
     + '<div class="table-scroll"><table><thead><tr><th>Month</th><th class="amount">Save rate</th><th class="amount">Spent</th><th class="amount">Against the budget</th></tr></thead><tbody>' + monthRows + '</tbody></table></div></div>'
     + '<p class="muted small" style="margin-top:12px">How the points work: save rate 25 (full points at 40% saved), inside the budget 20 (every month of the year inside), emergency cover 15 (full points at three months of spending), debt load 15 (full points owing a month of income or less), house rules kept 15 (each rule worth the same), savings momentum 10 (challenge weeks paid against weeks elapsed this year). Debt and emergency figures are today’s balances; monthly factors use that month’s own records.</p>';
 }
+
+// ---- Dashboard strip (v26): the score at a glance on the Dashboard.
+// The Dashboard itself stays first-load — main.js loads this file on
+// demand and drops the strip into the #dash-score-strip slot the
+// Dashboard renders empty. The ring, the word and the biggest lever
+// are the same live figures the Money score page shows, so the two
+// pages can never disagree.
+export function scoreStripHTML(state) {
+  const score = moneyScore(state);
+  const lever = leverCandidates(state, score)[0] || null;
+  const pct = Math.round(score.total);
+  return '<div class="card score-hero"><div class="score-ring" style="--p:' + pct + '"><span class="score-num">' + score.rounded + '</span><span class="score-of">/ 100</span></div>'
+    + '<div><h2 style="margin-top:0">Money score · ' + esc(score.grade.word) + ' <a href="#/score">Full score →</a></h2>'
+    + '<p class="muted" style="margin:0">' + esc(score.grade.line) + ' In ' + monthLabel(score.key) + ' the household saved ' + money(score.t.saved) + ' of ' + money(score.t.income) + ' and kept ' + score.rules.kept + ' of ' + score.rules.total + ' house rules.</p>'
+    + (lever
+      ? '<p style="margin:8px 0 0">Biggest lever · <b>+' + round1(lever.gain) + ' points</b> — ' + esc(lever.title) + ' <a href="' + (lever.href || '#/score') + '">Do it →</a></p>'
+      : '<p style="margin:8px 0 0">Every factor is at its full points — holding the run is the work now.</p>')
+    + '</div></div>';
+}

@@ -2,6 +2,7 @@
 // toggles, recurring rules that post real transactions, and pocket-money
 // allowances per person. All figures come from state; nothing is faked.
 import { categoryById, money, money0, monthLabel, monthTransactions, shiftMonth, uid, todayISO } from './data.js';
+import { coverSummary } from './cover.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -286,9 +287,21 @@ export function renderBills(state, root) {
   const autoPayCovered = Math.round(autoPayBills.reduce((a, b) => a + b.amount, 0) * 100) / 100;
   const nextAuto = autoPayBills.map((b) => ({ b, date: nextAutoPayDate(b, key) })).filter((x) => x.date).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
 
+  // ---- Renewal coming (v26): the insurance renewals due within
+  // 60 days, read off the Cover page's own figures — the same
+  // countdown, so the two pages can never disagree. ----
+  const cover = coverSummary(state);
+  const renewalStrip = cover.soon.length || cover.overdue.length
+    ? '<div class="card" style="margin-bottom:16px"><h2>Insurance renewal coming <a href="#/cover">Cover check →</a></h2><div class="savings-strip"><p style="margin:0">'
+      + (cover.overdue.length ? '<b>' + cover.overdue.map((x) => esc(x.p.name)).join(', ') + '</b> ' + (cover.overdue.length > 1 ? 'are' : 'is') + ' overdue — renew now or the household is uncovered.' : '')
+      + (cover.soon.length ? (cover.overdue.length ? ' ' : '') + '<b>' + cover.soon.map((x) => esc(x.p.name) + ' in ' + x.days + ' days').join(', ') + '</b> — work through the renewal checklist before the date.' : '')
+      + '</p><p style="margin:0">Premiums ' + money(cover.monthly) + ' a month · ' + money(cover.annual) + ' a year</p><p style="margin:0"><a class="btn small ghost" href="#/cover">Open the cover check</a></p></div></div>'
+    : '';
+
   root.innerHTML =
     '<div class="page-head"><div><h1>Bills &amp; recurring</h1><p class="muted">Every regular bill for ' + monthLabel(key) + ', with its due date — plus the rules that post themselves so nothing is forgotten.</p></div>'
     + '<div><button class="btn primary" id="btn-add-bill">+ Add bill</button> <button class="btn ghost" id="btn-add-rule">+ Add recurring rule</button></div></div>'
+    + renewalStrip
     + '<div class="grid kpis" style="margin-bottom:16px">'
     + '<div class="card kpi"><div class="kpi-label">Due this month</div><div class="kpi-value num">' + money(totals.due) + '</div><div class="kpi-sub">' + totals.count + ' bills</div></div>'
     + '<div class="card kpi good"><div class="kpi-label">Already paid</div><div class="kpi-value num">' + money(totals.paid) + '</div><div class="kpi-sub">' + totals.paidCount + ' of ' + totals.count + ' bills</div></div>'

@@ -30,7 +30,11 @@
 // subscriptions.js, forecast.js and review.js are fetched only when their nav link
 // is opened, so they do not count in the first load. v23 adds when.js
 // to that lazy list: when we spend, the spending rhythms page. v24 adds
-// envelopereview.js to that lazy list: the envelope review page. Deterministic:
+// envelopereview.js to that lazy list: the envelope review page. v25
+// adds score.js to that lazy list: the money score page. v26 adds
+// cover.js to that lazy list: the cover check page (plus a score strip
+// on the Dashboard and a renewal strip on the Bills page, both filled
+// in from the same lazy modules). Deterministic:
 // the same input files always produce the same output bytes.
 // v13 lazy files: bills.js, annual.js, reports.js, debt.js, grocery.js,
 // members.js, savings.js, envelopes.js, subscriptions.js, forecast.js,
@@ -236,6 +240,30 @@
 // later by import() 25 files (envelopereview.js lazy); whole app 32
 // files. Verified: /tmp/bhb-v24-verify.mjs, 98/98 checks PASS, 0 JS errors, 0 external
 // requests; phone scrollWidth 390 on Envelope review and Stores.
+// v25 adds score.js (lazy too): a money score, 0–100, worked out live
+// from the household's own records for the month on screen — save
+// rate, inside the budget, emergency cover, debt load, house rules
+// kept and savings momentum — with the single biggest lever priced
+// in points and linked to the page that makes it happen, a pay-the-
+// next-weeks button that moves the momentum factor for real, and a
+// month-by-month table; plus a filtered CSV export on Transactions
+// whose button counts the rows it will download. First load 6 files,
+// 55,645 bytes gzip-9. Verified: /tmp/bhb-v25-verify.mjs, 72/72
+// checks PASS, 0 JS errors, 0 external requests.
+// v26 adds cover.js (lazy too): a cover check — the household's
+// insurance reviewed from its own bills: home ($68 a month) and car
+// ($95 a month) with premium, renewal date and a live countdown,
+// cover amount, excess, last year's premium and the rise, a bill
+// cross-check that the Bills page charges the same premium, a
+// tickable renewal checklist per policy, a Renewed button that moves
+// the renewal a year on, an add-policy form, and the gaps named
+// honestly (no life insurance, no income protection); plus a money-
+// score strip on the Dashboard (the same live 77/100 and biggest
+// lever the Money score page shows, loaded on demand into an empty
+// slot) and a renewal-coming strip on the Bills page. Screenshots
+// re-shot fresh for v26: dashboard, cover check, money score, and
+// Where we shop at phone size. First load 6 files, target ≤ ~74 KB;
+// later by import() 27 files (cover.js lazy); whole app 34 files.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
