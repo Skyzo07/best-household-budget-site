@@ -4,6 +4,7 @@
 import { CATEGORIES, categoryById, money, money0, monthLabel, monthTotals, categorySpend, shiftMonth } from './data.js';
 import { drawBars } from './charts.js';
 import { simulatePayoff, comparePayoff, compareVerdict } from './debt.js';
+import { annualStatementHTML } from './annualstatement.js';
 import { buildSchedule } from './debtfree.js';
 
 function esc(s) {
@@ -94,7 +95,7 @@ export function renderReports(state, root) {
 
   root.innerHTML =
     '<div class="page-head"><div><h1>Reports</h1><p class="muted">A plain-language summary of ' + monthName(key) + ' you can print, and a payoff plan for what the household owes.</p></div>'
-    + '<div><button class="btn primary" id="btn-print">Print monthly summary</button> <button class="btn" id="btn-print-statement">Print the statement</button></div></div>'
+    + '<div><button class="btn primary" id="btn-print">Print monthly summary</button> <button class="btn" id="btn-print-statement">Print the statement</button> <button class="btn" id="btn-print-annual">Print annual statement</button></div></div>'
     + '<div id="print-summary"><div class="card"><h2>Monthly summary — ' + monthName(key) + '</h2>'
     + '<p><strong>Income ' + money(t.income) + '</strong> · <strong>Spent ' + money(t.expense) + '</strong> · <strong>Saved ' + money(t.saved) + '</strong> (' + (t.income ? (t.saved / t.income * 100).toFixed(1) : '0') + '% of income). '
     + 'Spending moved ' + (prev.expense ? ((t.expense - prev.expense) / prev.expense * 100).toFixed(1) : '0') + '% vs ' + monthLabel(shiftMonth(key, -1)) + '. '
@@ -109,11 +110,12 @@ export function renderReports(state, root) {
     + '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="amount">In</th><th class="amount">Out</th><th class="amount">Balance</th></tr></thead><tbody>' + stmtRows + '<tr><td></td><td><b>Month total</b></td><td></td><td class="amount"><b>' + money(t.income) + '</b></td><td class="amount"><b>' + money(t.expense) + '</b></td><td class="amount"><b>' + money(t.saved) + '</b></td></tr></tbody></table></div>'
     + '<div class="grid two-even" style="margin-top:14px"><div><h3>Spending by category</h3><table><thead><tr><th>Category</th><th class="amount">Spent</th></tr></thead><tbody>' + stmtCatRows + '<tr><td><b>Total</b></td><td class="amount"><b>' + money(t.expense) + '</b></td></tr></tbody></table></div>'
     + '<div><h3>Sign-off</h3><p>Checked by ____________________ on ' + printedOn + '.</p><p>The totals above agree with the monthly summary: income ' + money(t.income) + ', spent ' + money(t.expense) + ', saved ' + money(t.saved) + ' (' + (t.income ? (t.saved / t.income * 100).toFixed(1) : '0') + '% of income). ' + overCats.length + ' categor' + (overCats.length === 1 ? 'y' : 'ies') + ' over budget (' + (overCats.map((c) => esc(c.label)).join(', ') || 'none') + '), ' + billsPaid + ' of ' + billsTotal + ' bills paid.</p><p class="muted small">Hearth &amp; Home Budget · Hartono household · ' + monthTx.length + ' transactions in ' + monthName(key) + '.</p></div></div></div>'
+    + annualStatementHTML(state)
     + '<div class="card" style="margin-top:16px"><h2>Debt payoff planner — ' + method + ' method</h2>'
     + '<p class="muted">Total owed: <b>' + money(totalDebt) + '</b> across ' + debts.length + ' debts · minimums add up to <b>' + money(minTotal) + ' a month</b>. The plan pays the minimum on everything, then throws every spare dollar at one target debt until it clears. Pick the method — the comparison below shows what the other one would cost.</p>'
     + '<p><button class="btn small' + (method === 'avalanche' ? ' primary' : ' ghost') + '" data-payoff-method="avalanche">Avalanche — highest APR first</button> <button class="btn small' + (method === 'snowball' ? ' primary' : ' ghost') + '" data-payoff-method="snowball">Snowball — smallest balance first</button></p>'
     + '<p><label class="inline-label">Extra payment each month: $<input type="number" min="0" step="10" value="' + extra + '" data-extra="1" style="width:110px"> <span class="muted small">on top of the minimums</span></label></p>'
-    + (debts.length ? '<table><thead><tr><th>Debt</th><th>Balance ($)</th><th>APR</th><th>Min / mo ($)</th><th class="amount">Clears in</th><th class="amount">Interest</th></tr></thead><tbody>' + debtRows + '</tbody></table>' : '<p class="empty">No debts recorded — add one below to plan a payoff.</p>')
+    + (debts.length ? '<div class="table-scroll"><table><thead><tr><th>Debt</th><th>Balance ($)</th><th>APR</th><th>Min / mo ($)</th><th class="amount">Clears in</th><th class="amount">Interest</th></tr></thead><tbody>' + debtRows + '</tbody></table></div>' : '<p class="empty">No debts recorded — add one below to plan a payoff.</p>')
     + '<div class="grid two-even" style="margin-top:14px"><div class="tip ' + (withExtra.months > 0 ? 'good' : 'bad') + '">'
     + (withExtra.months > 0
         ? '<strong>Debt-free by ' + monthLabel(withExtra.payoffKey) + '</strong> — ' + withExtra.months + ' months, ' + money(withExtra.interest) + ' total interest.'
@@ -129,7 +131,7 @@ export function renderReports(state, root) {
     + '<p style="margin-top:12px"><button class="btn" id="btn-add-debt">+ Add a debt</button> <span class="muted small">Edit any balance, APR or minimum above — the plan recalculates as you type.</span></p></div>'
     + '<div class="card" style="margin-top:16px"><h2>Snowball vs avalanche — which clears this household first?</h2>'
     + '<p class="muted" style="margin-top:0">Same debts, same extra payment of <b>' + money(extra) + ' a month</b> — two different orders.' + (cmp.avalanche.order.length && cmp.snowball.order.length ? ' Avalanche starts with <b>' + esc(cmp.avalanche.order[0]) + '</b>; snowball starts with <b>' + esc(cmp.snowball.order[0]) + '</b>.' : '') + ' Here is what each order actually costs this household.</p>'
-    + (debts.length ? '<table><thead><tr><th>Method</th><th>Payoff order</th><th class="amount">Months</th><th class="amount">Debt-free</th><th class="amount">Total interest</th></tr></thead><tbody>' + cmpRows + '</tbody></table>' : '<p class="empty">Add a debt above to compare the two methods.</p>')
+    + (debts.length ? '<div class="table-scroll"><table><thead><tr><th>Method</th><th>Payoff order</th><th class="amount">Months</th><th class="amount">Debt-free</th><th class="amount">Total interest</th></tr></thead><tbody>' + cmpRows + '</tbody></table></div>' : '<p class="empty">Add a debt above to compare the two methods.</p>')
     + '<div class="tip ' + (cmp.winner === 'tie' ? '' : 'good') + '" style="margin-top:14px"><strong>Our recommendation: </strong>' + esc(compareVerdict(cmp)) + '</div>'
     + '<p class="muted small">Try it: raise the extra payment to $100 above and watch both totals fall — or add a debt with a low APR and a small balance and see the two methods trade places. The recommendation above is recomputed from your own debts every time.</p></div>';
   const chart = root.querySelector('#chart-report');

@@ -1057,6 +1057,22 @@ app.addEventListener('click', async (e) => {
     window.print();
     return;
   }
+  if (t.id === 'btn-print-annual') {
+    document.body.classList.add('print-annual-only');
+    window.print();
+    return;
+  }
+  // ---- Annual statement (v36): jump to a month ----
+  const annJump = t.closest('[data-annstmt-jump]');
+  if (annJump) {
+    const el = document.getElementById('annstmt-' + annJump.dataset.annstmtJump);
+    if (el) {
+      el.scrollIntoView({ block: 'start' });
+      const tb = document.querySelector('.topbar');
+      window.scrollBy(0, -((tb ? tb.getBoundingClientRect().height : 64) + 12));
+    }
+    return;
+  }
   if (t.id === 'btn-post-due') {
     const bills = await import('./bills.js');
     const posted = bills.postAllDue(state, state.currentMonth);
@@ -1476,6 +1492,13 @@ app.addEventListener('click', async (e) => {
   if (envRoll) {
     envelopes.toggleEnvRollover(state, envRoll.dataset.envRoll);
     persist();
+    rerender();
+    return;
+  }
+  // ---- Envelope history (v36): pick an envelope ----
+  const envHist = t.closest('[data-envhist-env]');
+  if (envHist) {
+    envelopes.setEnvelopeHistoryEnv(envHist.dataset.envhistEnv);
     rerender();
     return;
   }
@@ -2213,6 +2236,6 @@ $('#month-next').addEventListener('click', () => {
 });
 
 window.addEventListener('hashchange', () => showView(currentRoute()));
-// After printing only the statement, drop the print-only class again.
-window.addEventListener('afterprint', () => document.body.classList.remove('print-statement-only'));
+// After printing only a statement, drop the print-only class again.
+window.addEventListener('afterprint', () => document.body.classList.remove('print-statement-only', 'print-annual-only'));
 showView(currentRoute());

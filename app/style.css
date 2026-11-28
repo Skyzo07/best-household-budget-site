@@ -544,3 +544,24 @@ separated by a rule. */
 .hist-detail h3 { font-size: 1rem; }
 .yc-table td, .yc-table th { white-space: nowrap; }
 .yc-table tr.yc-total td { border-top: 2px solid var(--border); }
+
+/* ---- v36: envelope history bars + annual statement print ---- */
+.envhist-bars { margin: 10px 0 4px; }
+.envhist-bar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+.envhist-bar-mo { width: 32px; flex: none; font-size: .8rem; color: var(--muted, #5d6d64); }
+.envhist-bar-track { position: relative; flex: 1; height: 12px; background: #e8ede8; border-radius: 999px; }
+.envhist-bar-track i { display: block; height: 100%; border-radius: 999px; background: var(--green); }
+.envhist-bar-track i.over { background: var(--red); }
+.envhist-bar-track em { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--gold); }
+.envhist-bar-val { width: 64px; flex: none; text-align: right; font-variant-numeric: tabular-nums; font-size: .85rem; }
+.annstmt-month h3 { margin-top: 18px; }
+/* v36 — print only the annual statement: the "Print annual
+statement" button adds print-annual-only to the body, and
+afterprint takes it off again, so the monthly summary, the payoff
+planner and the chrome all stay off the paper. */
+@media print {
+  body.print-annual-only header, body.print-annual-only footer, body.print-annual-only .page-head { display: none !important; }
+  body.print-annual-only #app .card:not(#annual-statement-card) { display: none !important; }
+  body.print-annual-only #annual-statement-card { border: none; }
+  body.print-annual-only .table-scroll { overflow: visible; }
+}
