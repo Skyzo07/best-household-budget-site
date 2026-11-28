@@ -134,3 +134,63 @@ export function ringSVG(pct, color) {
     + '<circle cx="66" cy="66" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 66 66)"/>'
     + '</svg>';
 }
+
+// A 0–100 line chart for the money-score history: one dot per month,
+// the score printed above it, a faint band at 70 (where "Getting
+// there" starts) and a red ring on any month a milestone names.
+// Same hand-drawn Canvas 2D style as the other helpers here — no
+// library, no network.
+export function drawScoreLine(canvas, points, opts) {
+  const o = Object.assign({ milestones: {} }, opts || {});
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 600;
+  const h = canvas.clientHeight || 260;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+  const padL = 34, padR = 12, padT = 26, padB = 28;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const y = (v) => padT + plotH - (v / 100) * plotH;
+  const step = plotW / Math.max(points.length - 1, 1);
+  // gridlines at 0/25/50/100 (75 is left out: the December dot at
+  // 67 sits close under it and the two labels collide), and the 70
+  // line where "Getting there" starts
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  for (const g of [0, 25, 50, 100]) {
+    ctx.strokeStyle = '#e8ede8'; ctx.beginPath();
+    ctx.moveTo(padL, y(g)); ctx.lineTo(w - padR, y(g)); ctx.stroke();
+    ctx.fillStyle = '#5d6d64'; ctx.fillText(String(g), padL - 6, y(g) + 4);
+  }
+  ctx.strokeStyle = '#b3382e'; ctx.setLineDash([4, 4]); ctx.beginPath();
+  ctx.moveTo(padL, y(70)); ctx.lineTo(w - padR, y(70)); ctx.stroke();
+  ctx.setLineDash([]);
+  // The "Getting there" tag only fits on a wide canvas — on a phone
+  // it lands on top of the line's own dots. It sits below the line
+  // at the left, clear of the December dot above the line.
+  if (w >= 500) {
+    ctx.fillStyle = '#b3382e'; ctx.textAlign = 'left';
+    ctx.fillText('Getting there · 70', padL + 4, y(70) + 16);
+  }
+  // the line itself, with a dot and the score above every month
+  const pts = points.map((p, i) => ({ x: padL + i * step, y: y(p.value), v: p.value, key: p.key }));
+  ctx.strokeStyle = '#1d6b4f'; ctx.lineWidth = 2.5; ctx.beginPath();
+  pts.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+  ctx.stroke();
+  ctx.lineWidth = 1;
+  pts.forEach((pt) => {
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = o.milestones[pt.key] ? '#b3382e' : '#1d6b4f';
+    ctx.lineWidth = o.milestones[pt.key] ? 3 : 2; ctx.stroke(); ctx.lineWidth = 1;
+    ctx.fillStyle = '#1e2a24'; ctx.textAlign = 'center';
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillText(String(pt.v), pt.x, pt.y - 10);
+    ctx.fillStyle = '#5d6d64'; ctx.font = '600 11px system-ui, sans-serif';
+    ctx.fillText(points[pts.indexOf(pt)].label, pt.x, h - 8);
+  });
+  ctx.strokeStyle = '#dde5de'; ctx.beginPath();
+  ctx.moveTo(padL, padT + plotH); ctx.lineTo(w - padR, padT + plotH); ctx.stroke();
+}

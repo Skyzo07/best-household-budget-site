@@ -11,6 +11,8 @@
 import { lastMonths, money, monthLabel, monthTotals } from './data.js';
 import { budgetStreak } from './streaks.js';
 import { houseRulesScore } from './rules.js';
+import { drawScoreLine } from './charts.js';
+import { scoreHistory, scoreHistoryHTML, scoreMilestones, selectedScoreMonth } from './scorehistory.js';
 import { challengeSaved, currentWeekOfYear, nextUnpaidWeek, weekAmount } from './savings.js';
 
 function esc(s) {
@@ -204,6 +206,8 @@ export function renderScore(state, root) {
   const score = moneyScore(state);
   const lever = leverCandidates(state, score)[0] || null;
   const next4 = nextFourWeeks(state);
+  const history = scoreHistory(state, score);
+  const historyHTML = scoreHistoryHTML(history, selectedScoreMonth());
   const pct = Math.round(score.total);
   // The two factors furthest from their full points, named in the
   // hero line so the summary always matches the numbers below.
@@ -251,7 +255,10 @@ export function renderScore(state, root) {
     + '<div class="card" style="margin-top:16px"><h2>Month by month in 2026</h2>'
     + '<p class="muted small" style="margin-top:0">Save rate and budget discipline for every month of the year so far — the two factors that change month to month. The emergency fund, the debts and the rules are scored on the month on screen.</p>'
     + '<div class="table-scroll"><table><thead><tr><th>Month</th><th class="amount">Save rate</th><th class="amount">Spent</th><th class="amount">Against the budget</th></tr></thead><tbody>' + monthRows + '</tbody></table></div></div>'
+    + historyHTML
     + '<p class="muted small" style="margin-top:12px">How the points work: save rate 25 (full points at 40% saved), inside the budget 20 (every month of the year inside), emergency cover 15 (full points at three months of spending), debt load 15 (full points owing a month of income or less), house rules kept 15 (each rule worth the same), savings momentum 10 (challenge weeks paid against weeks elapsed this year). Debt and emergency figures are today’s balances; monthly factors use that month’s own records.</p>';
+  const chart = root.querySelector('#chart-score-history');
+  if (chart) drawScoreLine(chart, history.map((m) => ({ key: m.key, label: m.short, value: m.rounded })), { milestones: scoreMilestones() });
 }
 
 // ---- Dashboard strip (v26): the score at a glance on the Dashboard.

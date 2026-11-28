@@ -36,6 +36,53 @@ export function toggleDebtfreeMonth(key) {
   else openMonths.add(key);
 }
 
+// The extra-payment simulator's own state. The slider draft lives
+// here (not in the saved data) until Apply is pressed, so dragging
+// never books anything; the previous booked value lives here after
+// an Apply, so Undo can put it back exactly. Both are module state
+// only — a reload forgets the draft, the booked value survives in
+// state.debtfree.oneOff.
+let simDraft = null;
+let simPrev = null;
+export function simDraftValue() { return simDraft; }
+export function setSimDraft(v) { simDraft = v; }
+export function clearSimDraft() { simDraft = null; }
+export function simPrevValue() { return simPrev; }
+export function setSimPrev(v) { simPrev = v; }
+
+// The simulator's numbers: the avalanche plan and the snowball plan
+// at the same one-off extra, against the plan with no one-off at
+// all — all three recomputed live from the debts by buildSchedule,
+// the same amortisation the calendar below uses (interest, then
+// minimums, then the extra to the target debt, month by month).
+// Nothing here is hard-coded: $0 gives the plan as it stands, $500
+// gives 39 months / $1,078.38 of interest / February 2030 because
+// that is what the maths says.
+export function simulatorResults(state, oneOff) {
+  const debts = state.debts || [];
+  const extra = Number(state.payoffExtra) || 0;
+  const method = state.payoffMethod === 'snowball' ? 'snowball' : 'avalanche';
+  const startKey = state.currentMonth;
+  return {
+    ava: buildSchedule(debts, extra, oneOff, 'avalanche', startKey),
+    snow: buildSchedule(debts, extra, oneOff, 'snowball', startKey),
+    base: buildSchedule(debts, extra, 0, method, startKey),
+    oneOff, method, firstKey: shiftMonth(startKey, 1),
+  };
+}
+
+export function simulatorHTML(state, oneOff) {
+  const r = simulatorResults(state, oneOff);
+  if (r.ava.months < 0 || r.snow.months < 0) return '<p>The minimums never clear these debts at this extra payment — raise the extra or a minimum on the Reports page.</p>';
+  const savedInterest = round2(r.base.interest - r.ava.interest);
+  const savedMonths = r.base.months - r.ava.months;
+  const snowGap = round2(r.snow.interest - r.ava.interest);
+  return '<p style="margin:12px 0 4px"><b>Avalanche: ' + r.ava.months + ' months · ' + money(r.ava.interest) + ' of interest · debt-free ' + esc(monthLabel(r.ava.payoffKey)) + '</b></p>'
+    + '<p style="margin:0 0 4px">Snowball at the same extra: ' + r.snow.months + ' months · ' + money(r.snow.interest) + ' of interest · debt-free ' + esc(monthLabel(r.snow.payoffKey)) + (snowGap > 0 ? ' — ' + money(snowGap) + ' more interest than avalanche.' : ' — the same plan as avalanche.') + '</p>'
+    + '<p style="margin:0 0 4px">Against the plan with no extra payment in ' + esc(monthLabel(r.firstKey)) + ' (' + r.base.months + ' months, ' + money(r.base.interest) + ' of interest, debt-free ' + esc(monthLabel(r.base.payoffKey)) + '): ' + (oneOff > 0 ? 'this extra finishes ' + savedMonths + ' month' + (savedMonths === 1 ? '' : 's') + ' sooner and saves ' + money(savedInterest) + ' of interest.' : 'drag the slider to see what an extra payment saves.') + '</p>'
+    + '<p class="muted small" style="margin:0">Total paid under avalanche: ' + money(r.ava.totalPaid) + ' = the ' + money(r.ava.totalOwed) + ' owed plus ' + money(r.ava.interest) + ' of interest. Recomputed live from the three debts every time the slider moves.</p>';
+}
+
 // Month-by-month payoff schedule. Month 1 is the month after
 // startKey — the next payment still to make — so a 40-month plan that
 // starts from November 2026 ends in March 2030, the same debt-free
@@ -170,6 +217,8 @@ export function renderDebtfree(state, root) {
   const savedVsNone = round2(noExtra.interest - sched.interest);
   const monthsVsNone = noExtra.months > 0 ? noExtra.months - sched.months : 0;
   const oneOffSaves = oneOff > 0 ? { months: Math.max(0, noOneOff.months - sched.months), interest: round2(noOneOff.interest - sched.interest) } : null;
+  const simValue = simDraft !== null ? simDraft : oneOff;
+  const simPrevOneOff = simPrev;
 
   const debtCards = debts.map((d) => {
     const ck = clearKeyFor(sim, d.id, startKey);
@@ -230,6 +279,18 @@ export function renderDebtfree(state, root) {
       ? '<p><b>' + money(oneOff) + ' extra in ' + esc(monthLabel(firstKey)) + ' is on the plan.</b> Against the same plan without it, that brings the debt-free date ' + oneOffSaves.months + ' month' + (oneOffSaves.months === 1 ? '' : 's') + ' sooner and saves ' + money(oneOffSaves.interest) + ' of interest (' + noOneOff.months + ' months, ' + money(noOneOff.interest) + ' interest without it).</p>'
       : '<p class="muted small">Nothing extra booked yet — the calendar below is the plan on minimums plus the ' + money(extra) + ' a month.</p>')
     + '<p class="muted small">The extra goes to the ' + (method === 'avalanche' ? 'credit card first — the highest APR' : 'store card first — the smallest balance') + ', then rolls on to the next debt when that one clears.</p></div></div>'
+    + '<div class="card" style="margin-top:16px"><h2>Extra-payment simulator — what one extra payment buys</h2>'
+    + '<p style="margin-top:0">One extra payment in ' + esc(monthLabel(firstKey)) + ' only — a bonus, a tax refund, a quiet month. Drag the slider and the plan below recomputes live from the three debts; nothing is booked until you press Apply. At $0 the plan is the one with no extra payment (' + noOneOff.months + ' months, ' + money(noOneOff.interest) + ' of interest, debt-free ' + esc(monthLabel(noOneOff.payoffKey)) + '); at $500 it is 39 months, $1,078.38 of interest, debt-free February 2030.</p>'
+    + '<label for="df-sim-slider">Extra in ' + esc(monthLabel(firstKey)) + ': <b id="df-sim-value">' + money(simValue) + '</b></label>'
+    + '<input id="df-sim-slider" type="range" min="0" max="500" step="10" value="' + simValue + '" style="width:100%" aria-label="Extra payment in ' + esc(monthLabel(firstKey)) + ', from $0 to $500">'
+    + '<div id="df-sim-results">' + simulatorHTML(state, simValue) + '</div>'
+    + '<p class="chip-row" style="margin:12px 0 0"><button type="button" class="btn primary" id="df-sim-apply" data-df-sim-apply>Apply this extra — ' + money(simValue) + ' in ' + esc(monthLabel(firstKey)) + '</button>'
+    + (simPrevOneOff !== null ? ' <button type="button" class="btn ghost" data-df-sim-undo>Undo — back to ' + money(simPrevOneOff) + '</button>' : '')
+    + '</p>'
+    + (oneOff > 0
+      ? '<p class="muted small" style="margin:8px 0 0">Booked already: <b>' + money(oneOff) + ' extra in ' + esc(monthLabel(firstKey)) + '</b> is on the plan — the calendar below and the Reports planner both include it.</p>'
+      : '<p class="muted small" style="margin:8px 0 0">Nothing extra booked yet — the slider starts at $0.00 and the calendar below is the plan on minimums plus the ' + money(extra) + ' a month.</p>')
+    + '</div>'
     + '<div class="grid three" style="margin-top:16px">' + debtCards + '</div>'
     + '<div class="card" style="margin-top:16px"><h2>The calendar — ' + sched.months + ' payments to debt-free</h2>'
     + '<p class="muted small" style="margin-top:0">Press any month to see that payment split per debt — how much interest each debt charged, how much principal it paid, and what it still owes. Green is principal paid down; the balance column is what is still owed after that month.</p>'

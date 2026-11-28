@@ -4,6 +4,7 @@
 import { CATEGORIES, categoryById, money, money0, monthLabel, monthTotals, categorySpend, shiftMonth } from './data.js';
 import { drawBars } from './charts.js';
 import { simulatePayoff, comparePayoff, compareVerdict } from './debt.js';
+import { buildSchedule } from './debtfree.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -46,6 +47,11 @@ export function renderReports(state, root) {
   const minTotal = debts.reduce((a, d) => a + (Number(d.minPayment) || 0), 0);
   const withExtra = simulatePayoff(debts, extra, method, key);
   const minOnly = simulatePayoff(debts, 0, method, key);
+  // A one-off extra booked on the Debt-free calendar (v31 simulator)
+  // is part of the plan too — the planner shows what it buys, worked
+  // out by the calendar's own schedule so the two pages agree.
+  const oneOff = (state.debtfree && typeof state.debtfree.oneOff === 'number') ? state.debtfree.oneOff : 0;
+  const withOneOff = oneOff > 0 ? buildSchedule(debts, extra, oneOff, method, key) : null;
   const savedInterest = Math.max(0, minOnly.interest - withExtra.interest);
   const monthsSaved = minOnly.months > 0 && withExtra.months > 0 ? minOnly.months - withExtra.months : 0;
   const cmp = comparePayoff(debts, extra, key);
@@ -117,6 +123,9 @@ export function renderReports(state, root) {
         ? '<strong>Paying $' + extra + ' extra saves ' + money(savedInterest) + ' of interest</strong> and finishes ' + monthsSaved + ' months sooner than minimums only (' + minOnly.months + ' months, ' + money(minOnly.interest) + ' interest).'
         : 'Paying only the minimums takes ' + (minOnly.months > 0 ? minOnly.months + ' months and costs ' + money(minOnly.interest) + ' in interest.' : '—') + ' Try an extra amount above to see what it saves.')
     + '</div></div>'
+    + (withOneOff && withOneOff.months > 0
+      ? '<p class="tip good" style="margin-top:12px">Plus <b>' + money(oneOff) + ' extra in ' + monthLabel(shiftMonth(key, 1)) + '</b>, booked on the <a href="#/debtfree">Debt-free calendar</a> — with it the plan ends <b>' + monthLabel(withOneOff.payoffKey) + '</b>, ' + withOneOff.months + ' months, ' + money(withOneOff.interest) + ' of interest.</p>'
+      : '')
     + '<p style="margin-top:12px"><button class="btn" id="btn-add-debt">+ Add a debt</button> <span class="muted small">Edit any balance, APR or minimum above — the plan recalculates as you type.</span></p></div>'
     + '<div class="card" style="margin-top:16px"><h2>Snowball vs avalanche — which clears this household first?</h2>'
     + '<p class="muted" style="margin-top:0">Same debts, same extra payment of <b>' + money(extra) + ' a month</b> — two different orders.' + (cmp.avalanche.order.length && cmp.snowball.order.length ? ' Avalanche starts with <b>' + esc(cmp.avalanche.order[0]) + '</b>; snowball starts with <b>' + esc(cmp.snowball.order[0]) + '</b>.' : '') + ' Here is what each order actually costs this household.</p>'

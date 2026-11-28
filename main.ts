@@ -347,6 +347,23 @@
 // 38 files. Verified: /tmp/bhb-v30-verify.mjs, 0 JS errors, 0
 // external requests; phone scrollWidth 390 on Dashboard, Year-end,
 // Cover, Backup, Negotiate, Calendar, Timeline, Score and Stores.
+// v31 adds scorehistory.js (lazy too, loaded with the Money score
+// page): a 12-month score history, December 2025 to November 2026 —
+// a hand-drawn trend chart, the milestones that moved it (auto-save
+// from January, the debt plan from February, net worth turning
+// positive in April, the stalled 52-week challenge since May), and a
+// month picker showing that month's six-factor breakdown, November
+// 2026 taken verbatim from the live score; plus a live extra-payment
+// simulator on the Debt-free calendar — a $0–$500 slider that
+// recomputes the avalanche plan (and snowball alongside) from the
+// three debts as it is dragged, with Apply booking the extra into
+// the plan (visible on the calendar and in the Reports planner) and
+// Undo putting the previous value back exactly. First load 6 files,
+// target ≤ ~84 KB; later by import() 32 files (scorehistory.js lazy);
+// whole app 39 files. Verified: /tmp/bhb-v31-verify.mjs, 0 JS
+// errors, 0 external requests; phone scrollWidth 390 on Dashboard,
+// Score, Debt-free, Year-end, Cover, Backup, Negotiate, Calendar,
+// Timeline and Stores.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

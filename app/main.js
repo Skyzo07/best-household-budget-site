@@ -833,6 +833,47 @@ app.addEventListener('click', async (e) => {
     renderDebtfreeLive();
     return;
   }
+  // ---- Debt-free simulator (v31): Apply the slider's extra, Undo
+  // it. Apply books the slider value as the one-off extra in the
+  // first month (the same slot the "Pay extra this month" card
+  // edits, so the calendar and the Reports planner agree at once)
+  // and remembers the value it replaced, so Undo puts that exact
+  // value back. Both persist and re-render the calendar.
+  if (t.closest('[data-df-sim-apply]')) {
+    const df = await import('./debtfree.js');
+    const slider = $('#df-sim-slider');
+    const value = slider ? Math.max(0, Math.min(500, Math.round(Number(slider.value) / 10) * 10)) : (df.simDraftValue() || 0);
+    const store = df.debtfreeStore(state);
+    const before = df.simulatorResults(state, 0);
+    const prevOneOff = Number(store.oneOff) || 0;
+    df.setSimPrev(prevOneOff);
+    store.oneOff = value;
+    df.clearSimDraft();
+    state.sample = false;
+    persist();
+    renderDebtfreeLive();
+    const after = df.simulatorResults(state, value);
+    const monthsSaved = Math.max(0, before.ava.months - after.ava.months);
+    const interestSaved = Math.max(0, Math.round((before.ava.interest - after.ava.interest) * 100) / 100);
+    window.alert(value > 0
+      ? 'Booked: ' + money(value) + ' extra in ' + monthLabel(after.firstKey) + ' — the plan now ends ' + monthLabel(after.ava.payoffKey) + ', ' + after.ava.months + ' months, ' + money(after.ava.interest) + ' of interest' + (monthsSaved ? ' (' + monthsSaved + ' month' + (monthsSaved === 1 ? '' : 's') + ' sooner, ' + money(interestSaved) + ' saved)' : '') + '. Undo is on the simulator if you change your mind.'
+      : 'Extra cleared — the plan is back to minimums plus the ' + money(Number(state.payoffExtra) || 0) + ' a month (' + after.ava.months + ' months, ' + money(after.ava.interest) + ' of interest).');
+    return;
+  }
+  if (t.closest('[data-df-sim-undo]')) {
+    const df = await import('./debtfree.js');
+    const prev = df.simPrevValue();
+    if (prev === null || prev === undefined) return;
+    df.debtfreeStore(state).oneOff = prev;
+    df.setSimPrev(null);
+    df.clearSimDraft();
+    state.sample = false;
+    persist();
+    renderDebtfreeLive();
+    const after = df.simulatorResults(state, prev);
+    window.alert('Undone — the extra payment is back to ' + money(prev) + ' in ' + monthLabel(after.firstKey) + ' (' + after.ava.months + ' months, ' + money(after.ava.interest) + ' of interest).');
+    return;
+  }
   // ---- Money calendar (v22): open a day, filter the grid by kind,
   // step between months, jump back to this month, add a transaction
   // already dated to the open day. ----
@@ -1355,6 +1396,17 @@ app.addEventListener('click', async (e) => {
     if (paid) { persist(); renderScoreLive(); }
     return;
   }
+  // ---- Money-score history (v31) ----
+  // Pick a month: the history's breakdown below the chart switches
+  // to that month's six factors. Module state only — nothing is
+  // saved, the picker just changes what the page shows.
+  const scoreMonth = t.closest('[data-score-month]');
+  if (scoreMonth) {
+    const sh = await import('./scorehistory.js');
+    sh.setSelectedScoreMonth(scoreMonth.dataset.scoreMonth);
+    renderScoreLive();
+    return;
+  }
   // ---- Cover check (v26, loaded on demand) ----
   // Tick a renewal check: it stays ticked, and the "done of total"
   // count on the card moves at once.
@@ -1792,6 +1844,22 @@ app.addEventListener('input', (e) => {
       const el = document.querySelector('[data-df-extra]');
       if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch { /* number inputs have no selection */ } }
     }
+  }
+  // Debt-free simulator slider (v31): recompute the plan live as it
+  // is dragged — no re-render, so the drag never breaks. The draft
+  // is kept in the module; only Apply books it into the saved data.
+  if (t.id === 'df-sim-slider') {
+    const v = Math.max(0, Math.min(500, Math.round(Number(t.value) / 10) * 10));
+    import('./debtfree.js').then((df) => {
+      df.setSimDraft(v);
+      const box = document.querySelector('#df-sim-results');
+      if (box) box.innerHTML = df.simulatorHTML(state, v);
+      const val = document.querySelector('#df-sim-value');
+      if (val) val.textContent = money(v);
+      const apply = document.querySelector('#df-sim-apply');
+      if (apply) apply.textContent = 'Apply this extra — ' + money(v) + ' in ' + monthLabel(shiftMonth(state.currentMonth, 1));
+    });
+    return;
   }
   if (t.dataset && t.dataset.fcExtra !== undefined) {
     const v = Number(t.value);
