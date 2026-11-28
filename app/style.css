@@ -528,3 +528,19 @@ ingredient is flagged in red. Top 10 rows carry a rank number. */
 .top10-rank { flex: 0 0 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); font-weight: 700; font-size: .85rem; }
 @media (max-width: 900px) { .meal-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .meal-grid { grid-template-columns: 1fr; } }
+
+/* Bill history (v35): the picker wraps, the month grid is narrow
+cells inside a horizontal scroll, changed months are green-tinted,
+the picked bill's row is gold-tinted, and the detail panel sits
+below the table. 2026 vs 2027 (v35): the scenario picker wraps,
+the comparison table scrolls on a phone, and the totals rows are
+separated by a rule. */
+.hist-picks, .yc-picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.hist-table td, .hist-table th { font-size: .8rem; padding: 3px 4px; white-space: nowrap; }
+.hist-table td.hist-changed { background: var(--green-soft); font-weight: 700; }
+.hist-table tr.hist-selected td { background: var(--gold-soft); }
+.hist-table tr.hist-total td { border-top: 2px solid var(--border); }
+.hist-detail { background: var(--green-soft); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+.hist-detail h3 { font-size: 1rem; }
+.yc-table td, .yc-table th { white-space: nowrap; }
+.yc-table tr.yc-total td { border-top: 2px solid var(--border); }

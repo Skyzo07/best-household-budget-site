@@ -4,6 +4,13 @@
 import { CATEGORIES, categoryById, money, money0, monthLabel, monthTotals, categorySpend, lastMonths } from './data.js';
 import { drawTrend, drawBars } from './charts.js';
 import { forecastSummary } from './forecast.js';
+import { yearCompareHTML } from './yearcompare.js';
+
+// The scenario the 2026-vs-2027 card is showing — kept in the
+// module so the picker survives a trip to another page and back
+// within the session (the card itself is re-rendered, not the
+// whole page, so the charts above it are never redrawn).
+let ycScenario = 'base';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -109,7 +116,8 @@ export function renderAnnual(state, root) {
         + '<p>' + paceLine + '</p>'
         + (proj.riser ? '<p><b>Watch ' + esc(proj.riser.label) + ':</b> December is projected at ' + money(proj.riser.projected) + ' against a ' + money(proj.riser.avg) + ' six-month average — ' + money(proj.riser.rise) + ' above its own average, the biggest riser. If that month is a one-off (school costs land in lumps), the year saves more than this.</p>' : '')
         + '<p class="muted small">' + esc(proj.fundLine) + ' <a href="#/forecast">Open the forecast →</a></p></div>';
-    })();
+    })()
+    + '<div class="card" id="year-compare-card" style="margin-top:16px">' + yearCompareHTML(state, ycScenario) + '</div>';
   drawTrend(root.querySelector('#chart-annual'), points);
   const catCanvas = root.querySelector('#chart-annual-cats');
   if (catCanvas) drawBars(catCanvas, topCats, { valueLabel: (v) => money0(v) });
@@ -117,6 +125,15 @@ export function renderAnnual(state, root) {
   if (!root.dataset.annualBound) {
     root.dataset.annualBound = '1';
     root.addEventListener('click', (e) => {
+      // 2026-vs-2027 scenario picker (v35): re-render just the
+      // comparison card, so the charts above it are never redrawn.
+      const ycBtn = e.target.closest('[data-yc-scenario]');
+      if (ycBtn) {
+        ycScenario = ycBtn.dataset.ycScenario;
+        const card = root.querySelector('#year-compare-card');
+        if (card) card.innerHTML = yearCompareHTML(state, ycScenario);
+        return;
+      }
       const row = e.target.closest('[data-annual-month]');
       if (!row) return;
       const next = row.nextElementSibling;

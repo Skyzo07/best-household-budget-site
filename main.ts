@@ -418,6 +418,26 @@
 // v34-verify.mjs, 90 PASS, 0 FAIL, 1,217 controls clicked,
 // 0 JS errors, 0 external requests; phone scrollWidth 390 on
 // Dashboard, Grocery, Insights, Streaks, Members, Transactions.
+// v35 adds billhistory.js and yearcompare.js (both lazy): a bill
+// history on the Bills page — every bill's price month by month,
+// January to November 2026, from the records only (internet $89
+// → $79 from the October win; car $88 → $95 and home $62 → $68
+// at renewal, so 2026 is flat at the new prices; the other seven
+// bills have no earlier price on file and show today's price flat
+// with that said plainly), with a bill picker, per-bill 2026
+// totals and a $24,835.49 year total — plus a 2026-vs-2027
+// comparison on the Annual page: eleven months of actuals
+// ($62,500.00 in / $32,322.24 out / $30,177.76 saved, 48.3%)
+// against the twelve-month trend plan ($69,200.04 / $37,316.04 /
+// $31,884.00, 46.1%), per category with change in $ and %, and a
+// scenario picker switching the 2027 column between Stay $31,884.00,
+// Trim $34,284.00, Side $35,484.00 and Both $37,884.00 — the same
+// figures the Forecast scenarios card publishes. First load 6 files,
+// target ≤ ~92 KB; later by import() 40 files (billhistory.js and
+// yearcompare.js lazy); whole app 47 files. Verified:
+// ~/workspace/makefun/best-household-budget-site-20261126-1457/
+// v35-verify.mjs; phone scrollWidth 390 on Dashboard, Bills,
+// Annual, Grocery, Insights, Streaks, Members, Transactions.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -3,6 +3,7 @@
 // allowances per person. All figures come from state; nothing is faked.
 import { categoryById, money, money0, monthLabel, monthTransactions, shiftMonth, uid, todayISO } from './data.js';
 import { coverSummary } from './cover.js';
+import { billHistoryHTML, billHistoryDetailHTML } from './billhistory.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -315,6 +316,7 @@ export function renderBills(state, root) {
     + '</div>'
     + billCalendar(state, key)
     + billYearGrid(state, key)
+    + '<div class="card" id="bill-history-card" style="margin-top:16px">' + billHistoryHTML(state) + '</div>'
     + '<div class="card" style="margin-top:16px"><h2>Bills due in ' + monthLabel(key) + '</h2>'
     + (bills.length ? '<div class="table-scroll"><table><thead><tr><th>Bill</th><th>Due</th><th class="amount">Amount</th><th>Status</th><th>Auto-pay</th><th></th></tr></thead><tbody>' + billRows + '</tbody></table></div>'
       : '<p class="empty">No bills yet — add the first one above.</p>')
@@ -330,4 +332,25 @@ export function renderBills(state, root) {
     + '<div class="card"><h2>Pocket money &amp; allowances <a href="#/members">Everyone’s page →</a></h2><p class="muted small">Each person gets a monthly amount to spend freely — no questions asked, no category to justify. Spent is counted from transactions tagged with that person.</p>'
     + allowanceRows
     + '<p class="muted small">Amounts save as you type. Kids learn the limit by seeing what is left; parents keep their own fun money separate from the household plan.</p></div></div>';
+
+  // Bill history picker (v35): bound once on the view root, so
+  // re-renders keep it. Picking a bill highlights its row and fills
+  // the detail panel below the table — no reload, no state change.
+  if (!root.dataset.billHistoryBound) {
+    root.dataset.billHistoryBound = '1';
+    root.addEventListener('click', (e) => {
+      const pick = e.target.closest('[data-bill-history]');
+      if (!pick) return;
+      const id = pick.dataset.billHistory;
+      for (const b of root.querySelectorAll('.hist-pick')) {
+        const on = b.dataset.billHistory === id;
+        b.classList.toggle('primary', on);
+        b.classList.toggle('ghost', !on);
+        if (on) b.setAttribute('aria-pressed', 'true'); else b.removeAttribute('aria-pressed');
+      }
+      for (const row of root.querySelectorAll('[data-hist-row]')) row.classList.toggle('hist-selected', row.dataset.histRow === id);
+      const detail = root.querySelector('#bill-history-detail');
+      if (detail) detail.innerHTML = billHistoryDetailHTML(state, id);
+    });
+  }
 }
