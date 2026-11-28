@@ -9,7 +9,7 @@
 // add a policy and it joins the totals at once. Lazy-loaded: it only
 // loads when the Cover check nav link is opened, so it never touches
 // the first load.
-import { money, money0, monthTotals, shiftMonth, todayISO, uid } from './data.js';
+import { money, money0, monthTotals, shiftMonth, todayISO, uid, coverPlanStore } from './data.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -50,6 +50,49 @@ export function coverSummary(state) {
   const yearIncome = monthTotals(state, state.currentMonth).income * 12;
   const pctIncome = yearIncome > 0 ? (annual / yearIncome) * 100 : 0;
   return { policies, annual, monthly, totalCover, next, soon, overdue, yearIncome, pctIncome };
+}
+
+// ---- Closing the gaps: the plan (v30) ----
+// What each missing kind of cover would cost, as a planning
+// estimate — not a quote from any provider, because this household
+// holds none. Term life: about $25 a month buys $250,000 of cover
+// for 20 years. Income protection: about $38 a month pays about
+// $4,100 a month — roughly 70% of the household's $5,850 monthly
+// income — while an earner cannot work. A gap that is "planned" is
+// a decision, not a policy: it moves the planned totals below, and
+// unplanning it puts them back exactly, because the plan is only
+// two true/false flags and nothing else ever changes.
+export const LIFE_PLAN = { monthly: 25, cover: 250000, termYears: 20 };
+export const INCOME_PLAN = { monthly: 38, benefit: 4100 };
+
+// The cover the household would hold once the plan is bought —
+// in-force cover plus the planned life cover, in-force premiums
+// plus the planned premiums — beside the in-force figures, so the
+// two are never confused. Income protection adds no lump sum, so
+// it adds a monthly benefit instead of cover.
+export function coverPlanSummary(state) {
+  const s = coverSummary(state);
+  const plan = coverPlanStore(state);
+  const plannedMonthly = (plan.life ? LIFE_PLAN.monthly : 0) + (plan.income ? INCOME_PLAN.monthly : 0);
+  const plannedAnnual = plannedMonthly * 12;
+  const plannedCover = s.totalCover + (plan.life ? LIFE_PLAN.cover : 0);
+  const plannedPct = s.yearIncome > 0 ? ((s.annual + plannedAnnual) / s.yearIncome) * 100 : 0;
+  const kindsHeld = new Set(s.policies.map((p) => p.kind));
+  const unplanned = COVER_KINDS.filter((k) => !kindsHeld.has(k.kind) && !((k.kind === 'life' && plan.life) || (k.kind === 'income' && plan.income)));
+  return {
+    ...s, plan, plannedMonthly, plannedAnnual,
+    plannedCover, plannedPct, unplanned,
+    plannedTotalMonthly: s.monthly + plannedMonthly,
+    plannedTotalAnnual: s.annual + plannedAnnual,
+  };
+}
+
+export function setCoverPlanned(state, kind, planned) {
+  if (kind !== 'life' && kind !== 'income') return null;
+  const plan = coverPlanStore(state);
+  plan[kind] = !!planned;
+  state.sample = false;
+  return plan;
 }
 
 // What the premium buys: a year's premium for every $1,000 of cover.
@@ -115,9 +158,11 @@ export function addCoverPolicy(state, fields) {
 }
 
 export function renderCover(state, root) {
-  const s = coverSummary(state);
+  const s = coverPlanSummary(state);
   const kindsHeld = new Set(s.policies.map((p) => p.kind));
   const gaps = COVER_KINDS.filter((k) => !kindsHeld.has(k.kind));
+  const unplanned = s.unplanned;
+  const anyPlanned = s.plan.life || s.plan.income;
 
   const policyCards = s.policies.map((p) => {
     const days = daysUntil(p.renewal);
@@ -146,14 +191,39 @@ export function renderCover(state, root) {
       + '<p class="chip-row" style="margin:12px 0 0"><button type="button" class="btn primary" data-cover-renew="' + p.id + '">Renewed — move to ' + fmtDate(shiftMonth(p.renewal.slice(0, 7), 12) + '-' + p.renewal.slice(8, 10)) + '</button> <a class="btn ghost" href="#/bills">See it on the Bills page →</a> <button type="button" class="btn plain" data-cover-del="' + p.id + '">Remove policy</button></p></div>';
   }).join('');
 
+  // One missing kind of cover, with its plan: the estimate, what it
+  // would change, and the button that puts it on the plan — or takes
+  // it off again. The button is the whole mechanism: plan on, totals
+  // move; plan off, totals return exactly.
+  const planRow = (g) => {
+    if (g.kind === 'life') {
+      const planned = s.plan.life;
+      return '<div style="margin:12px 0"><div class="bar-top"><span><b>' + esc(g.label) + '</b> ' + (planned ? '<span class="pill">Planned ✓</span>' : '<span class="pill warn">Not held</span>') + '</span><span><b>about ' + money(LIFE_PLAN.monthly) + ' a month</b></span></div>'
+        + '<p style="margin:8px 0">' + esc(g.why) + '</p>'
+        + '<p class="muted small" style="margin:0 0 8px">Planning estimate, not a quote: ' + money0(LIFE_PLAN.cover) + ' of cover for a ' + LIFE_PLAN.termYears + '-year term — about ' + money(LIFE_PLAN.monthly) + ' a month, ' + money(LIFE_PLAN.monthly * 12) + ' a year. On the plan, the cover in force rises from ' + money0(s.totalCover) + ' to ' + money0(s.totalCover + LIFE_PLAN.cover) + '.</p>'
+        + (planned
+          ? '<p style="margin:0"><button type="button" class="btn small ghost" data-cover-unplan="life">Undo — take life insurance off the plan</button> <span class="muted small">The totals above already count it; undo puts them back exactly.</span></p>'
+          : '<p style="margin:0"><button type="button" class="btn small" data-cover-plan="life">Add to plan — ' + money(LIFE_PLAN.monthly) + ' a month</button></p>')
+        + '</div>';
+    }
+    const planned = s.plan.income;
+    return '<div style="margin:12px 0"><div class="bar-top"><span><b>' + esc(g.label) + '</b> ' + (planned ? '<span class="pill">Planned ✓</span>' : '<span class="pill warn">Not held</span>') + '</span><span><b>about ' + money(INCOME_PLAN.monthly) + ' a month</b></span></div>'
+      + '<p style="margin:8px 0">' + esc(g.why) + '</p>'
+      + '<p class="muted small" style="margin:0 0 8px">Planning estimate, not a quote: about ' + money(INCOME_PLAN.monthly) + ' a month (' + money(INCOME_PLAN.monthly * 12) + ' a year) pays about ' + money(INCOME_PLAN.benefit) + ' a month — roughly 70% of the household’s ' + money(s.yearIncome / 12) + ' monthly income — while an earner cannot work. On the plan, the ' + money(3 * (s.yearIncome / 12)) + ' a three-month loss would be paid by the policy instead of coming out of the emergency fund.</p>'
+      + (planned
+        ? '<p style="margin:0"><button type="button" class="btn small ghost" data-cover-unplan="income">Undo — take income protection off the plan</button> <span class="muted small">The totals above already count it; undo puts them back exactly.</span></p>'
+        : '<p style="margin:0"><button type="button" class="btn small" data-cover-plan="income">Add to plan — ' + money(INCOME_PLAN.monthly) + ' a month</button></p>')
+      + '</div>';
+  };
+
   root.innerHTML =
     '<div class="page-head"><div><h1>Cover check</h1><p class="muted">The household’s insurance, reviewed from its own bills — what is covered, what it costs, when it renews, and what is missing. Premiums match the Bills page to the cent; the countdowns are counted from today.</p></div>'
     + '<div><a class="btn ghost" href="#/bills">Bills &amp; recurring →</a></div></div>'
     + '<div class="grid kpis" style="margin-bottom:16px">'
-    + '<div class="card kpi"><div class="kpi-label">Cover in force</div><div class="kpi-value num">' + money0(s.totalCover) + '</div><div class="kpi-sub">' + s.policies.length + ' polic' + (s.policies.length === 1 ? 'y' : 'ies') + ' · home + car</div></div>'
-    + '<div class="card kpi"><div class="kpi-label">Premiums a year</div><div class="kpi-value num">' + money(s.annual) + '</div><div class="kpi-sub">' + money(s.monthly) + ' a month · ' + s.pctIncome.toFixed(1) + '% of the year’s income</div></div>'
+    + '<div class="card kpi"><div class="kpi-label">Cover in force</div><div class="kpi-value num">' + money0(s.totalCover) + '</div><div class="kpi-sub">' + s.policies.length + ' polic' + (s.policies.length === 1 ? 'y' : 'ies') + ' · home + car' + (s.plan.life ? ' · plan adds ' + money0(LIFE_PLAN.cover) + ' life cover' : '') + (s.plan.income ? ' · plan adds ' + money(INCOME_PLAN.benefit) + '/mo income benefit' : '') + '</div></div>'
+    + '<div class="card kpi"><div class="kpi-label">Premiums a year</div><div class="kpi-value num">' + money(s.plannedTotalAnnual) + '</div><div class="kpi-sub">' + money(s.plannedTotalMonthly) + ' a month' + (anyPlanned ? ' with the plan · ' + money(s.monthly) + ' a month in force' : '') + ' · ' + s.plannedPct.toFixed(1) + '% of the year’s income</div></div>'
     + '<div class="card kpi ' + (s.next && s.next.days <= 30 ? 'warn' : '') + '"><div class="kpi-label">Next renewal</div><div class="kpi-value num">' + (s.next ? s.next.days + ' days' : '—') + '</div><div class="kpi-sub">' + (s.next ? esc(s.next.p.name) + ' — ' + fmtDate(s.next.p.renewal) : 'No policies yet') + '</div></div>'
-    + '<div class="card kpi ' + (gaps.length ? 'warn' : 'good') + '"><div class="kpi-label">Cover gaps</div><div class="kpi-value num">' + gaps.length + '</div><div class="kpi-sub">' + (gaps.length ? gaps.map((g) => esc(g.label)).join(' and ') + ' not held' : 'Every usual kind of cover is held') + '</div></div>'
+    + '<div class="card kpi ' + (unplanned.length ? 'warn' : 'good') + '"><div class="kpi-label">Cover gaps</div><div class="kpi-value num">' + unplanned.length + '</div><div class="kpi-sub">' + (unplanned.length ? unplanned.map((g) => esc(g.label)).join(' and ') + ' not held' + (anyPlanned ? ' · ' + (s.plan.life ? 'life' : '') + (s.plan.life && s.plan.income ? ' and ' : '') + (s.plan.income ? 'income protection' : '') + ' planned' : '') : 'Every usual kind of cover is held' + (anyPlanned ? ' or planned' : '')) + '</div></div>'
     + '</div>'
     + (s.overdue.length
       ? '<div class="alert" role="alert"><strong>Renewal overdue:</strong> ' + s.overdue.map((x) => esc(x.p.name) + ' was due ' + fmtDate(x.p.renewal) + ' (' + Math.abs(x.days) + ' days ago)').join('; ') + ' — renew it or the household is uncovered from that date.</div>'
@@ -161,11 +231,13 @@ export function renderCover(state, root) {
         ? '<div class="alert"><strong>Renewal coming:</strong> ' + s.soon.map((x) => esc(x.p.name) + ' renews in ' + x.days + ' days (' + fmtDate(x.p.renewal) + ', ' + money(x.p.premium) + ' a month)').join('; ') + ' — work through the checklist on each card before the date, and compare the premium: the car is up 8.0% on last year, the house 9.7%.</div>'
         : '<div class="alert ok"><strong>No renewal due soon.</strong> The next one is more than two months away — nothing to chase this month.</div>')
     + '<div class="grid two-even" style="margin-top:16px">' + (policyCards || '<div class="card"><p class="empty">No policies yet — add the first one below.</p></div>') + '</div>'
-    + '<div class="card" style="margin-top:16px"><h2>What is not covered yet</h2>'
+    + '<div class="card" style="margin-top:16px"><h2>Close the gaps — a plan, not a promise</h2>'
     + (gaps.length
-      ? '<p class="muted" style="margin-top:0">Two kinds of cover the household does not hold — the gaps are priced in lost income, not in premiums, because that is what they would cost if they happened.</p>'
-        + gaps.map((g) => '<p style="margin:8px 0"><b>' + esc(g.label) + '</b> — ' + esc(g.why) + '</p>').join('')
-        + '<p class="muted small">Cover is not a bill to minimise — it is the one bill that pays the household back. When the emergency fund reaches three months of spending, the next $100 a month is better spent closing the life-insurance gap than growing the fund further.</p>'
+      ? '<p class="muted" style="margin-top:0">Two kinds of cover the household does not hold — the gaps are priced in lost income, not in premiums, because that is what they would cost if they happened. The figures below are planning estimates, not quotes from any provider: this household holds no provider’s prices, so the plan stands on round numbers it can check against a real quote before buying anything.</p>'
+        + gaps.map(planRow).join('')
+        + (anyPlanned
+          ? '<p style="margin:12px 0 0"><b>With the plan:</b> cover ' + money0(s.plannedCover) + (s.plan.income ? ', plus about ' + money(INCOME_PLAN.benefit) + ' a month of income benefit while unable to work' : '') + ' · premiums ' + money(s.plannedTotalAnnual) + ' a year (' + money(s.plannedTotalMonthly) + ' a month, ' + s.plannedPct.toFixed(1) + '% of the year’s income). The in-force figures at the top have not changed — the plan is a decision, not a policy yet.</p>'
+          : '<p class="muted small" style="margin:12px 0 0">Nothing planned yet — add a gap to the plan and the totals above move at once, and Undo puts them back exactly. Cover is not a bill to minimise — it is the one bill that pays the household back. When the emergency fund reaches three months of spending, the next $100 a month is better spent closing the life-insurance gap than growing the fund further.</p>')
       : '<p class="muted">Every usual kind of cover is held — nothing is missing.</p>')
     + '</div>'
     + '<div class="card" style="margin-top:16px" id="cover-add"><h2>Add a policy</h2><p class="muted small" style="margin-top:0">A policy added here joins the totals above at once — and its premium is what the household should also see on the Bills page.</p>'

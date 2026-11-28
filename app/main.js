@@ -14,7 +14,7 @@ const app = $('#app');
 function currentRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const base = h.split('/')[0];
-  return ['score', 'cover', 'negotiate', 'backup', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
+  return ['score', 'cover', 'negotiate', 'backup', 'yearend', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
 }
 
 // Person id from a #/members/<id> hash, or '' on the members overview.
@@ -25,7 +25,7 @@ function currentMemberId() {
 }
 
 async function showView(route) {
-  for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'backup', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
+  for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'backup', 'yearend', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -41,6 +41,9 @@ async function showView(route) {
     const sc = await import('./score.js');
     const strip = $('#dash-score-strip', root);
     if (strip) strip.innerHTML = sc.scoreStripHTML(state);
+    const ye = await import('./yearend.js');
+    const yeStrip = $('#dash-yearend-strip', root);
+    if (yeStrip) yeStrip.innerHTML = ye.yearendStripHTML(state);
   }
   if (route === 'transactions') renderTransactions(state, root, txFilter);
   if (route === 'budgets') renderBudgets(state, root);
@@ -58,6 +61,7 @@ async function showView(route) {
   if (route === 'cover') (await import('./cover.js')).renderCover(state, root);
   if (route === 'negotiate') (await import('./negotiate.js')).renderNegotiate(state, root);
   if (route === 'backup') (await import('./backup.js')).renderBackup(state, root);
+  if (route === 'yearend') (await import('./yearend.js')).renderYearend(state, root);
   if (route === 'timeline') (await import('./timeline.js')).renderTimeline(state, root);
   if (route === 'subscriptions') (await import('./subscriptions.js')).renderSubscriptions(state, root);
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
@@ -161,6 +165,14 @@ async function renderNegotiateLive() {
 async function renderBackupLive() {
   if (currentRoute() !== 'backup') return;
   (await import('./backup.js')).renderBackup(state, $('#view-backup'));
+}
+
+// Re-render just the Year-end checklist view (used after ticking
+// an item, resetting the list, or exporting a backup — the backup
+// tick unlocks the moment the export lands in the history).
+async function renderYearendLive() {
+  if (currentRoute() !== 'yearend') return;
+  (await import('./yearend.js')).renderYearend(state, $('#view-yearend'));
 }
 
 // Re-render just the Money calendar view (used after picking a day,
@@ -1398,6 +1410,37 @@ app.addEventListener('click', async (e) => {
     window.alert('Added: ' + added.name + ' — ' + money(added.premium) + ' a month, renewing ' + added.renewal + '.');
     return;
   }
+  // ---- Cover plan (v30): put a missing kind of cover on the plan,
+  // or take it off again. The totals move with the plan and come
+  // back exactly when it is undone — the plan is only two flags.
+  const coverPlanBtn = t.closest('[data-cover-plan]');
+  if (coverPlanBtn) {
+    const cover = await import('./cover.js');
+    cover.setCoverPlanned(state, coverPlanBtn.dataset.coverPlan, true);
+    persist();
+    renderCoverLive();
+    return;
+  }
+  const coverUnplanBtn = t.closest('[data-cover-unplan]');
+  if (coverUnplanBtn) {
+    const cover = await import('./cover.js');
+    cover.setCoverPlanned(state, coverUnplanBtn.dataset.coverUnplan, false);
+    persist();
+    renderCoverLive();
+    return;
+  }
+  // ---- Year-end checklist (v30): start the list again. The ticks
+  // go; the figures stay, because they are computed live.
+  if (t.closest('[data-ye-reset]')) {
+    if (window.confirm('Untick every item on the year-end checklist? The figures stay — only the ticks go.')) {
+      const { yearendStore } = await import('./data.js');
+      yearendStore(state).done = {};
+      state.sample = false;
+      persist();
+      renderYearendLive();
+    }
+    return;
+  }
   // ---- Money timeline (v27, loaded on demand) ----
   // Filter the line, open a month's detail, pin a milestone of the
   // household's own, or take a pinned one off the line again.
@@ -1525,6 +1568,7 @@ app.addEventListener('click', async (e) => {
     bk.logBackupEvent(state, 'export', counts.total, json.length, 'Exported ' + counts.total + ' records in ' + counts.rows.length + ' sections');
     persist();
     renderBackupLive();
+    renderYearendLive();
     window.alert('Backup downloaded — ' + counts.total + ' records, ' + bk.backupSize(json.length) + '. Keep the file somewhere safe; it holds every transaction, bill, goal and setting.');
     return;
   }
@@ -1917,6 +1961,21 @@ app.addEventListener('change', (e) => {
     if (e.target.id === 'f-from') txFilter.from = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
     else txFilter.to = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
     rerender();
+    return;
+  }
+  // Year-end checklist (v30): tick or untick one item. The change
+  // event carries the checkbox's new state, so the toggle reads it
+  // rather than flipping blindly — and a gated item (the backup
+  // box, locked until a backup really exists) cannot be ticked at
+  // all, so a refused toggle puts the box back how it was.
+  if (e.target.dataset && e.target.dataset.yeCheck !== undefined) {
+    const box = e.target;
+    import('./yearend.js').then((ye) => {
+      const res = ye.toggleYearendItem(state, box.dataset.yeCheck);
+      if (res === null) box.checked = false;
+      else { box.checked = res; persist(); }
+      renderYearendLive();
+    });
     return;
   }
   if (e.target.dataset && e.target.dataset.envFill) { rerender(); return; }

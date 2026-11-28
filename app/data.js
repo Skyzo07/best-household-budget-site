@@ -652,6 +652,46 @@ export function ensureV23(state) {
   return state;
 }
 
+// Fill v30 fields into an older saved state so v1–v29 saves keep working.
+// v30 adds the year-end checklist ticks (which of the ten close-out
+// items the household has done) and the cover plan (which of the two
+// missing kinds of cover the household has decided to buy — planned,
+// not yet a policy, so the Cover page can show the plan beside the
+// cover that is actually in force). The version bump records that the
+// save has been seen by v30 code.
+export function ensureV30(state) {
+  if (!state) return sampleState();
+  ensureV29(state);
+  yearendStore(state);
+  coverPlanStore(state);
+  state.version = 30;
+  return state;
+}
+
+// The year-end checklist (v30): which close-out items are done.
+// The record is only the ticks — every item's wording and figures
+// are computed live on the Year-end page from the household's own
+// records, so a tick can never disagree with the numbers it was
+// made from. An unknown id is ignored, never rendered.
+export function yearendStore(state) {
+  if (!state.yearend || typeof state.yearend !== 'object') state.yearend = { done: {} };
+  if (!state.yearend.done || typeof state.yearend.done !== 'object') state.yearend.done = {};
+  for (const k of Object.keys(state.yearend.done)) if (state.yearend.done[k] !== true) delete state.yearend.done[k];
+  return state.yearend;
+}
+
+// The cover plan (v30): the gaps the household has decided to close
+// — life insurance and income protection — held as a plan, not as
+// policies, until the household actually buys them. A planned gap
+// moves the Cover page's planned totals; unplanning it puts the
+// totals back exactly, because nothing else ever changes.
+export function coverPlanStore(state) {
+  if (!state.coverPlan || typeof state.coverPlan !== 'object') state.coverPlan = { life: false, income: false };
+  if (typeof state.coverPlan.life !== 'boolean') state.coverPlan.life = false;
+  if (typeof state.coverPlan.income !== 'boolean') state.coverPlan.income = false;
+  return state.coverPlan;
+}
+
 // Fill v29 fields into an older saved state so v1–v28 saves keep working.
 // v29 adds the backup log (empty = no backup made yet — the Backup
 // page starts from the records alone). The version bump records that
@@ -817,7 +857,7 @@ export function sampleState() {
   const budgets = {};
   for (const c of CATEGORIES) if (c.budget > 0) budgets[c.id] = c.budget;
   return {
-    version: 29,
+    version: 30,
     sample: true,
     currentMonth: '2026-11',
     forecast: { method: 'trend', extra: 0 },
@@ -835,6 +875,12 @@ export function sampleState() {
     // Insurance cover (v26): the two policies behind the insurance
     // bills — see sampleCover for the figures.
     cover: sampleCover(),
+    // Year-end checklist (v30): nothing ticked yet — December is
+    // still ahead. Cover plan (v30): neither missing kind of cover
+    // is planned yet, so the Cover page starts from the cover that
+    // is actually in force.
+    yearend: { done: {} },
+    coverPlan: { life: false, income: false },
     recurring: sampleRecurring(),
     allowances: sampleAllowances(),
     debts: sampleDebts(),
@@ -902,7 +948,7 @@ export function loadState() {
     if (!raw) return sampleState();
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.transactions)) return sampleState();
-    return ensureV29(parsed);
+    return ensureV30(parsed);
   } catch {
     return sampleState();
   }

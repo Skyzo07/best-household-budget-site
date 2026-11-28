@@ -433,6 +433,14 @@ points reads as the page's job, not just another factor. */
 .cover-checks input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--green); cursor: pointer; }
 .cover-checks label span { min-width: 0; }
 .cover-checks label:has(input:checked) span { color: var(--muted); text-decoration: line-through; }
+/* Year-end checklist rows (v30): the tick strikes only the title,
+   never the detail or the link — the numbers stay readable. */
+.ye-row { padding: 10px 0; border-top: 1px solid var(--line); }
+.ye-row:first-of-type { border-top: 0; }
+.ye-row label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin: 0; min-width: 0; }
+.ye-row input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--green); cursor: pointer; }
+.ye-row input[type="checkbox"]:disabled { cursor: not-allowed; }
+.ye-row label:has(input:checked) .ye-title { color: var(--muted); text-decoration: line-through; }
 @media (max-width: 560px) {
   .score-hero { flex-direction: column; align-items: flex-start; }
 }

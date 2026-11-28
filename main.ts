@@ -326,6 +326,27 @@
 // whole app 37 files. Verified: /tmp/bhb-v29-verify.mjs, 0 JS
 // errors, 0 external requests; phone scrollWidth 390 on Dashboard,
 // Backup, Negotiate, Calendar, Timeline, Score, Cover and Stores.
+// v30 adds yearend.js (lazy too): a December 2026 year-end checklist
+// — ten items, each read live off the household's own records (the
+// car renewal 22 Dec and the home 25 Jan with live countdowns, the
+// 52-week challenge at 20 of 52 weeks and $210 saved, the $491.34/yr
+// subscription audit, the emergency fund at 73%, $870 of $3,410 of
+// big purchases set aside, $39.10/mo still on the negotiation table,
+// the money-meeting decisions, the year's receipts), checkable ticks
+// that persist, a progress bar and "X of 10 done", a Dashboard strip
+// carrying the same count, and a backup tick that stays locked until
+// a backup really exists in the history; plus a "close the gaps"
+// plan on the Cover check — term life about $25/mo for $250,000 over
+// 20 years and income protection about $38/mo paying about $4,100/mo,
+// each with Add to plan / Undo that moves the planned totals at once
+// (cover $345,000 to $595,000, premiums $1,956 to $2,712 a year when
+// both are planned) and puts them back exactly. Screenshots re-shot
+// fresh for v30: dashboard, year-end checklist, cover gaps plan, and
+// the year-end checklist at phone size. First load 6 files, target
+// ≤ ~82 KB; later by import() 31 files (yearend.js lazy); whole app
+// 38 files. Verified: /tmp/bhb-v30-verify.mjs, 0 JS errors, 0
+// external requests; phone scrollWidth 390 on Dashboard, Year-end,
+// Cover, Backup, Negotiate, Calendar, Timeline, Score and Stores.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

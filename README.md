@@ -378,6 +378,26 @@ account, no server, nothing leaves your browser. Built for the make.fun
   and file size (the last twenty kept). The file never leaves the
   browser except as the download you keep yourself — there is no
   server, so there is nowhere else for it to go.
+- **Year-end checklist (v30)** — December 2026, closed out properly:
+  ten items, each one read off the household's own records. The car
+  insurance renews 22 December and the home 25 January, the 52-week
+  challenge sits at 20 of 52 weeks paid ($210.00 saved, 32 weeks and
+  $1,168.00 to go), the subscription audit can still save $491.34 a
+  year, the emergency fund is at 73% ($4,350.00 of $6,000.00), the
+  big purchases have $870.00 of $3,410.00 set aside, and $39.10 a
+  month is still on the negotiation table. Every item is checkable,
+  the ticks persist, the Dashboard carries the same "X of 10 done"
+  count with a progress bar — and the backup tick stays locked until
+  a backup really exists, so the list can never claim the household
+  is backed up when it is not. **Cover gaps plan (v30)** — the Cover
+  check now closes its two gaps with a concrete plan: term life,
+  about $25.00 a month for $250,000 of cover over 20 years, and
+  income protection, about $38.00 a month paying about $4,100.00 a
+  month while an earner cannot work. "Add to plan" moves the planned
+  totals at once (cover $345,000 → $595,000, premiums $1,956.00 →
+  $2,712.00 a year when both are planned) and Undo puts them back
+  exactly; the in-force figures never change, because a plan is a
+  decision, not a policy yet.
 - **Envelope review (v24)** — November, envelope by envelope: what was
   filled, what was actually spent, what is left, what rolled in from
   October and what rolls out to December, the three-month average spend
@@ -935,10 +955,10 @@ to the output directory and writes `dossier.json` with the vendored
 
 ## Screenshots
 
-- `screenshots/1-dashboard.png` — Dashboard, incl. the new money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×800)
-- `screenshots/2-backup.png` — Backup & restore: 230 records in 20 sections, the export and import cards, and the backup history (desktop, 1280×1000)
-- `screenshots/3-negotiate.png` — Negotiate bills: $469.20 a year on the table across six bills, $120.00 a year already won, the car-insurance script asking last year's $88.00 back before its 22 December renewal, and the log-a-win form (desktop, 1280×1000)
-- `screenshots/4-calendar-phone.png` — Money calendar on a phone (390×844): the "this week" strip with the week's bills and renewals, and the month grid — no horizontal overflow
+- `screenshots/1-dashboard.png` — Dashboard, incl. the new year-end checklist strip (0 of 10 done, car insurance renews first), the money-score strip (77 / 100, biggest lever +2.1), the envelopes and subscription-audit strips, the next-month forecast strip, the 2026-in-review strip and the net-worth strip (desktop, 1280×1000)
+- `screenshots/2-yearend.png` — Year-end checklist: 0 of 10 done, the first-renewal / money-on-the-table / emergency-fund KPIs, and the ten items with their live figures — the backup box locked until a backup really exists (desktop, 1280×1000)
+- `screenshots/3-cover.png` — Cover check: the "Close the gaps" plan — term life about $25.00 a month for $250,000 over 20 years, income protection about $38.00 a month paying about $4,100.00 a month — beside the $345,000 in force and the $1,956.00 a year in premiums (desktop, 1280×1000)
+- `screenshots/4-yearend-phone.png` — Year-end checklist on a phone (390×844): the progress bar and the checklist rows — no horizontal overflow
 
 ## License
 

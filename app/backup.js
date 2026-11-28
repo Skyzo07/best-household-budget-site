@@ -12,7 +12,7 @@
 // the page can say when the last backup was made and how big it was.
 // Lazy-loaded: it only loads when the Backup nav link is opened, so
 // it never touches the first load.
-import { todayISO, uid, backupStore, ensureV29 } from './data.js';
+import { todayISO, uid, backupStore, ensureV30 } from './data.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -121,7 +121,7 @@ export function validateBackup(text) {
       return { ok: false, error: 'The file’s ' + key + ' should be a list, but it is not one.' };
     }
   }
-  ensureV29(data);
+  ensureV30(data);
   data.sample = false;
   const counts = backupCounts(data);
   return { ok: true, data, counts, exportedOn: typeof obj.exportedOn === 'string' ? obj.exportedOn : '', bytes: String(text).length };
