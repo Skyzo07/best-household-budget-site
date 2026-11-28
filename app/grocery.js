@@ -4,6 +4,7 @@
 // "Buy this list" posts one real groceries transaction into the month.
 // All figures come from state; nothing is faked.
 import { categorySpend, money, money0, monthLabel, uid, todayISO } from './data.js';
+import { mealPlanHTML } from './mealplan.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -308,6 +309,7 @@ export function renderGrocery(state, root) {
     + '<p class="muted small">Total ' + money(t.total) + ' · bought ' + money(t.bought) + ' · still to buy <b>' + money(t.toBuy) + '</b>. '
     + (t.left > 0 ? '<button class="btn small" id="btn-buy-list-2">Buy this list — ' + money(t.toBuy) + '</button> ' : '')
     + '<button class="btn small ghost" id="btn-clear-bought">Clear bought items</button></p></div></div>'
+    + '<div class="card" style="margin-top:16px">' + mealPlanHTML(state) + '</div>'
     + autoPlanCard
     + '<div class="card" style="margin-top:16px"><h2>Pantry staples</h2><p class="muted small" style="margin-top:0">The cupboard, at a glance. “Add to list” puts a restock on the grocery list at its usual price — no re-typing, no forgotten oil.</p>'
     + '<ul class="tx-list">' + pantryRows + '</ul>'

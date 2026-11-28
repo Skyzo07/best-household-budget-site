@@ -52,7 +52,17 @@ async function showView(route) {
   if (route === 'transactions') renderTransactions(state, root, txFilter, editingNoteTxId);
   if (route === 'budgets') renderBudgets(state, root);
   if (route === 'goals') renderGoals(state, root);
-  if (route === 'insights') renderInsights(state, root);
+  if (route === 'insights') {
+    renderInsights(state, root);
+    // Insights (v34): the Top 10 and the creep cards load on demand
+    // — the Insights page stays first-load, and the cards are the
+    // same live figures the Timeline and Negotiate pages show.
+    const t10 = await import('./top10.js');
+    const s1 = $('#insight-top10-slot', root);
+    if (s1) s1.innerHTML = t10.top10HTML(state);
+    const s2 = $('#insight-creep-slot', root);
+    if (s2) s2.innerHTML = t10.creepHTML(state);
+  }
   // New sections load on demand so the first load stays small.
   if (route === 'bills') (await import('./bills.js')).renderBills(state, root);
   if (route === 'grocery') (await import('./grocery.js')).renderGrocery(state, root);
@@ -1333,6 +1343,29 @@ app.addEventListener('click', async (e) => {
     rerender();
     if (moved > 0) window.alert('Moved ' + money(moved) + ' from the pot into the emergency fund goal.');
     else window.alert('The pot is empty — sweep this month’s round-ups first.');
+    return;
+  }
+  // ---- Meal-plan week (v34): tick a dinner cooked — or untick it.
+  // Cooking uses up the dinner's ingredients on the grocery list;
+  // unticking puts exactly those items back. The tick persists.
+  const mealCook = t.closest('[data-meal-cook]');
+  if (mealCook) {
+    const mp = await import('./mealplan.js');
+    const off = Number(mealCook.dataset.mealWeek);
+    const idx = Number(mealCook.dataset.mealCook);
+    const w = mp.mealPlanWeek(state);
+    const dish = w.dishes[idx];
+    if (dish && dish.cooked) {
+      mp.uncookDinner(state, off, idx);
+      persist();
+      rerender();
+      window.alert('Back on the plan: ' + dish.dish + ' — its ingredients are back on the grocery list.');
+    } else if (dish) {
+      const res = mp.cookDinner(state, off, idx);
+      persist();
+      rerender();
+      window.alert('Cooked: ' + dish.dish + (res && res.usedNames.length ? ' — used up from the list: ' + res.usedNames.join(', ') + '.' : ' — everything it needed was already in the cupboard.'));
+    }
     return;
   }
   // ---- No-spend heatmap (v33): click a day, see that day. The

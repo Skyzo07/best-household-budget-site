@@ -506,3 +506,25 @@ week-strip row opens its day — both are plain controls, not links. */
 .bk-file-label input[type="file"] { display: block; margin-top: 8px; font-weight: 400; }
 .click-row { cursor: pointer; }
 .click-row:hover { background: var(--green-soft); }
+
+/* Meal-plan week calendar (v34): seven day cards in a row on desktop,
+one column on a phone; a cooked dinner is green-tinted, and a missing
+ingredient is flagged in red. Top 10 rows carry a rank number. */
+.meal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 12px; }
+.meal-day { border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: #fff; }
+.meal-day.done { background: var(--green-soft); border-color: var(--green); }
+.meal-top { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); }
+.meal-top b { color: var(--text); font-size: .95rem; }
+.meal-dish { font-weight: 700; line-height: 1.25; }
+.meal-cost { font-size: .85rem; color: var(--muted); }
+.meal-needs { display: flex; flex-direction: column; gap: 2px; font-size: .8rem; }
+.meal-need.in { color: var(--green); }
+.meal-need.out { color: var(--red); font-weight: 600; }
+.meal-flag { font-size: .8rem; color: var(--red); font-weight: 600; }
+.meal-progress { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; background: var(--gold-soft); border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+.top10-list { list-style: none; margin: 0; padding: 0; }
+.top10-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.top10-list li:last-child { border-bottom: 0; }
+.top10-rank { flex: 0 0 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); font-weight: 700; font-size: .85rem; }
+@media (max-width: 900px) { .meal-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .meal-grid { grid-template-columns: 1fr; } }

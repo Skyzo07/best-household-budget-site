@@ -101,6 +101,13 @@ export function renderDashboard(state, root) {
     if (item.checked) continue;
     grocToBuy += line; grocLeft++;
   }
+  // Meal-plan week progress (v34): dinners cooked so far, read off
+  // the same cooked map the grocery calendar ticks — so the strip
+  // and the calendar can never disagree.
+  const planOff = (state.grocery && state.grocery.autoPlan) ? state.grocery.autoPlan.offset : ((state.grocery && state.grocery.offset) || 0);
+  const cookedMap = (state.grocery && state.grocery.cooked) || {};
+  let cookedDinners = 0;
+  for (const k of Object.keys(cookedMap)) if (k.indexOf(planOff + ':') === 0) cookedDinners++;
   // 50/30/20 rule: needs vs wants vs savings, as shares of income.
   const NEEDS = ['housing', 'utilities', 'transport', 'groceries', 'health', 'kids'];
   const WANTS = ['dining', 'fun', 'shopping', 'other'];
@@ -233,7 +240,7 @@ export function renderDashboard(state, root) {
     + fcStrip
     + revStrip
     + nwStrip
-    + (grocList.length ? '<div class="card" style="margin-top:16px"><h2>Groceries &amp; meals <a href="#/grocery">Plan &amp; list →</a></h2><p style="margin-top:0">Dinner is planned for all 7 nights this week. The grocery list stands at <b>' + money(grocToBuy) + ' still to buy</b> — ' + grocLeft + ' of ' + grocList.length + ' items left, ' + money(grocTotal) + ' in total. Tick items off in the store, then post the shop into Transactions with one press.</p></div>' : '');
+    + (grocList.length ? '<div class="card" style="margin-top:16px"><h2>Groceries &amp; meals <a href="#/grocery">Plan &amp; list →</a></h2><p style="margin-top:0">Dinner is planned for all 7 nights this week' + (cookedDinners ? ' — <b>' + cookedDinners + ' of 7 already cooked</b>' : '') + '. The grocery list stands at <b>' + money(grocToBuy) + ' still to buy</b> — ' + grocLeft + ' of ' + grocList.length + ' items left, ' + money(grocTotal) + ' in total. Tick items off in the store, then post the shop into Transactions with one press.</p></div>' : '');
   drawDonut(root.querySelector('#chart-donut'), slices, 'spent', money0(t.expense));
 }
 
@@ -485,6 +492,8 @@ export function renderInsights(state, root) {
     + '<p class="muted small">Month over month: income ' + (prev.income ? ((cur.income - prev.income) / prev.income * 100).toFixed(1) : '0') + '% · spending ' + (prev.expense ? ((cur.expense - prev.expense) / prev.expense * 100).toFixed(1) : '0') + '% vs ' + monthLabel(shiftMonth(key, -1)) + '.</p></div></div>'
     + '<div class="card" style="margin-top:16px"><h2>Savings rate — last 6 months</h2><div class="chart-wrap"><canvas id="chart-saverate" class="chart" height="200"></canvas></div>'
     + '<p class="muted small">Share of income saved each month. Green is at or above the 20% rule of thumb; gold is below it. Months above 20% are the ones building the emergency fund.</p></div>'
+    + '<div class="card" style="margin-top:16px" id="insight-top10-slot"></div>'
+    + '<div class="card" style="margin-top:16px" id="insight-creep-slot"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Drill into a category</h2><p class="muted small" style="margin-top:0">Pick a category and see it up close — six months of bars and this month’s five biggest spends in it. The buttons show what each category cost this month.</p><p>' + drillButtons + '</p></div>'
     + drillCard;
   drawTrend(root.querySelector('#chart-trend'), points);

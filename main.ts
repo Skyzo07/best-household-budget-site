@@ -399,6 +399,25 @@
 // 1,202 controls clicked, 0 JS errors, 0 external requests; phone
 // scrollWidth 390 on Dashboard, Streaks, Members, Transactions and
 // Forecast (the member grid goes single-column under 560px).
+// v34 adds mealplan.js and top10.js (both lazy): a Mon–Sun meal-plan
+// week calendar on the Groceries page — the pantry auto-plan week
+// when one exists (7 dinners, $102.00, 2 missing ingredients $6.80:
+// Tinned beans $2.60 + Soy sauce $4.20), otherwise the rotating
+// week — each day with its dinner, cost, per-ingredient pantry
+// status and a "Cooked tonight" tick that persists and uses the
+// dinner's on-list ingredients up (unticking puts exactly those
+// back), feeding the Dashboard grocery strip (x of 7 cooked) — plus
+// a Top 10 buys of 2026 and a recurring-creep card on Insights,
+// both computed live (biggest School uniforms $210 on 16 Sep; car
+// insurance +8.0% to $95/mo, home +9.7% to $68/mo, +$13/mo
+// +$156/yr creep; internet win $89→$79 shown as a fall, $120/yr
+// won). First load 6 files, 68,889 bytes gzip-9 (target ≤ ~90 KB);
+// later by import() 38 files (mealplan.js and top10.js lazy);
+// whole app 45 files, 920,061 bytes. Verified:
+// ~/workspace/makefun/best-household-budget-site-20261126-1457/
+// v34-verify.mjs, 90 PASS, 0 FAIL, 1,217 controls clicked,
+// 0 JS errors, 0 external requests; phone scrollWidth 390 on
+// Dashboard, Grocery, Insights, Streaks, Members, Transactions.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
