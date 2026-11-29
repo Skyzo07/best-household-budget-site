@@ -1,6 +1,6 @@
 // Hearth & Home Budget — views: dashboard, transactions, budgets,
 // savings goals and insights. Each view renders from state + current month.
-import { CATEGORIES, categoryById, envelopeTotals, money, money0, monthLabel, monthTotals, monthTransactions, categorySpend, lastMonths, networthSummary, renewalsThisWeek, shiftMonth, subTotals, todayISO } from './data.js';
+import { CATEGORIES, categoryById, envelopeTotals, money, signedMoney, money0, monthLabel, monthTotals, monthTransactions, categorySpend, lastMonths, networthSummary, renewalsThisWeek, shiftMonth, subTotals, todayISO } from './data.js';
 import { drawDonut, drawBars, drawTrend, ringSVG } from './charts.js';
 
 function esc(s) {
@@ -33,10 +33,9 @@ function sparkSVG(values, color) {
 
 function txRow(t) {
   const cat = categoryById(t.category);
-  const sign = t.kind === 'income' ? '+' : '−';
   return '<li><span class="tx-ico" style="background:' + cat.color + '22;color:' + cat.color + '">' + cat.icon + '</span>'
     + '<span class="tx-main"><b>' + esc(t.description) + '</b><span>' + fmtDate(t.date) + ' · ' + esc(cat.label) + (t.note ? ' · ' + esc(t.note) : '') + '</span></span>'
-    + '<span class="tx-amt ' + (t.kind === 'income' ? 'in' : 'out') + '">' + sign + money(t.amount) + '</span></li>';
+    + '<span class="tx-amt ' + (t.kind === 'income' ? 'in' : 'out') + '">' + signedMoney(t.kind, t.amount) + '</span></li>';
 }
 
 function budgetBars(state, key) {
@@ -323,7 +322,7 @@ export function renderTransactions(state, root, filter, editingNoteId) {
       + list.map((tx) => {
           const cat = categoryById(tx.category);
           return '<tr><td class="num">' + fmtDate(tx.date) + '</td><td><b>' + esc(tx.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td>' + noteCell(tx)
-            + '<td class="amount"><span class="' + (tx.kind === 'income' ? 'pos' : 'neg') + '">' + (tx.kind === 'income' ? '+' : '−') + money(tx.amount) + '</span></td>'
+            + '<td class="amount"><span class="' + (tx.kind === 'income' ? 'pos' : 'neg') + '">' + signedMoney(tx.kind, tx.amount) + '</span></td>'
             + '<td><button class="icon-btn" data-edit="' + tx.id + '">Edit</button> <button class="icon-btn" data-del="' + tx.id + '">Delete</button></td></tr>';
         }).join('') + '</tbody></table></div>'
       : '<p class="empty">No transactions match. Try clearing the search, or add the first one for this month.</p>')
@@ -518,7 +517,7 @@ export function renderInsights(state, root) {
       + '<p style="margin-top:0">This month <b>' + money(dcSpend) + '</b> · six-month average <b>' + money(dcAvg) + '</b> · monthly budget <b>' + money(state.budgets[insightCat] || 0) + '</b> — ' + (dcSpend > dcAvg ? 'above its usual pace' : dcSpend < dcAvg ? 'below its usual pace' : 'right on its usual pace') + '.</p>'
       + '<div class="chart-wrap"><canvas id="chart-insight-drill" class="chart" height="200" aria-label="Six months of spending in this category"></canvas></div>'
       + '<h3 style="margin-top:12px">Biggest ' + esc(dc.label.toLowerCase()) + ' spends this month</h3>'
-      + (dcTop.length ? '<ul class="tx-list">' + dcTop.map((t) => '<li><span class="tx-main"><b>' + esc(t.description) + '</b><span>' + fmtDate(t.date) + (t.note ? ' · ' + esc(t.note) : '') + '</span></span><span class="tx-amt out">−' + money(t.amount) + '</span></li>').join('') + '</ul>' : '<p class="empty">Nothing spent on ' + esc(dc.label.toLowerCase()) + ' this month yet.</p>')
+      + (dcTop.length ? '<ul class="tx-list">' + dcTop.map((t) => '<li><span class="tx-main"><b>' + esc(t.description) + '</b><span>' + fmtDate(t.date) + (t.note ? ' · ' + esc(t.note) : '') + '</span></span><span class="tx-amt out">' + signedMoney('expense', t.amount) + '</span></li>').join('') + '</ul>' : '<p class="empty">Nothing spent on ' + esc(dc.label.toLowerCase()) + ' this month yet.</p>')
       + '</div>';
   }
 

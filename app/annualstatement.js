@@ -76,7 +76,7 @@ export function annualStatementHTML(state) {
   const a = annualStatement(state);
   const rate = a.yearIncome ? (a.yearSaved / a.yearIncome * 100).toFixed(1) : '0';
   const printedOn = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-  const jumps = a.rows.map((r) => '<button type="button" class="btn small ghost" data-annstmt-jump="' + r.key + '">' + SHORT_MONTHS[Number(r.key.slice(5, 7)) - 1] + ' +' + money(r.saved) + '</button>').join(' ');
+  const jumps = a.rows.map((r) => '<button type="button" class="btn small ghost" data-annstmt-jump="' + r.key + '">' + SHORT_MONTHS[Number(r.key.slice(5, 7)) - 1] + (r.saved > 0.004 ? ' +' + money(r.saved) : r.saved < -0.004 ? ' −' + money(Math.abs(r.saved)) : ' $0.00') + '</button>').join(' ');
   return '<div class="card" id="annual-statement-card" style="margin-top:16px"><h2>Annual statement — ' + a.year + '</h2>'
     + '<p class="muted">All <b>' + a.totalTx + ' transactions of ' + a.year + '</b>, month by month, with one running balance from <b>$0.00 on 1 January</b> to <b>' + money(a.runningEnd) + ' saved</b> at the end of November. The balance is the year’s own cash flow — money in minus money out, not a bank balance. The month subtotals below agree with the Annual page: <b>' + money(a.yearIncome) + ' in, ' + money(a.yearExpense) + ' out, ' + money(a.yearSaved) + ' saved (' + rate + '%)</b>. December is not in the statement — the month has not happened yet. Print just this statement with the button at the top of the page.</p>'
     + '<p class="chip-row no-print">' + jumps + '</p>'

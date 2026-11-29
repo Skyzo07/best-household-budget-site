@@ -1,7 +1,7 @@
 // Hearth & Home Budget — bills & recurring: due-date list with paid
 // toggles, recurring rules that post real transactions, and pocket-money
 // allowances per person. All figures come from state; nothing is faked.
-import { categoryById, money, money0, monthLabel, monthTransactions, shiftMonth, uid, todayISO } from './data.js';
+import { categoryById, money, signedMoney, money0, monthLabel, monthTransactions, shiftMonth, uid, todayISO } from './data.js';
 import { coverSummary } from './cover.js';
 import { billHistoryHTML, billHistoryDetailHTML } from './billhistory.js';
 
@@ -29,11 +29,21 @@ export function billsForMonth(state, key) {
   const today = todayISO();
   const todayDay = Number(today.slice(8, 10));
   const inMonth = today.slice(0, 7) === key;
+  // A bill due on the 31st falls on the last day of a shorter
+  // month — November has no 31st, so the bill is due on the 30th
+  // there (v62 boundary sweep: a day-31 bill vanished from
+  // November's calendar entirely and the table read "31st Nov",
+  // a date that does not exist). The recorded day stays as it is;
+  // showDay is only where the bill lands this month — the same
+  // clamping nextAutoPayDate already does for auto-pay.
+  const [y, m] = key.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
   return (state.bills || []).slice().sort((a, b) => a.day - b.day).map((bill) => {
     const paid = billPaidIn(bill, key);
-    const overdue = !paid && inMonth && bill.day < todayDay;
-    const dueIn = !paid && inMonth ? bill.day - todayDay : null;
-    return Object.assign({}, bill, { paid, overdue, dueIn });
+    const showDay = Math.min(Math.max(1, Number(bill.day) || 1), daysInMonth);
+    const overdue = !paid && inMonth && showDay < todayDay;
+    const dueIn = !paid && inMonth ? showDay - todayDay : null;
+    return Object.assign({}, bill, { paid, overdue, dueIn, showDay });
   });
 }
 
@@ -164,7 +174,7 @@ export function billCalendar(state, key) {
   const firstWeekday = new Date(y, m - 1, 1).getDay();
   const bills = billsForMonth(state, key);
   const byDay = {};
-  for (const b of bills) (byDay[b.day] = byDay[b.day] || []).push(b);
+  for (const b of bills) (byDay[b.showDay] = byDay[b.showDay] || []).push(b);
   let cells = '';
   for (let i = 0; i < firstWeekday; i++) cells += '<div class="cal-cell blank"></div>';
   for (let d = 1; d <= daysInMonth; d++) {
@@ -172,7 +182,7 @@ export function billCalendar(state, key) {
     const chips = list.map((b) => {
       const cls = b.paid ? 'paid' : b.overdue ? 'over' : 'due';
       const mark = b.paid ? ' ✓' : '';
-      return '<button class="cal-chip ' + cls + '" data-bill-paid="' + b.id + '" title="' + esc(b.name) + ' — ' + money(b.amount) + (b.paid ? ' (paid, press to undo)' : ' (press to mark paid)') + '">' + esc(b.name.length > 22 ? b.name.slice(0, 21) + '…' : b.name) + ' · ' + money0(b.amount) + mark + '</button>';
+      return '<button class="cal-chip ' + cls + '" data-bill-paid="' + b.id + '" title="' + esc(b.name) + ' — ' + money(b.amount) + (b.day !== b.showDay ? ' (due day ' + b.day + ' — ' + monthLabel(key).split(' ')[0] + ' has no ' + daySuffix(b.day) + ', so it lands on the ' + daySuffix(b.showDay) + ')' : '') + (b.paid ? ' (paid, press to undo)' : ' (press to mark paid)') + '">' + esc(b.name.length > 22 ? b.name.slice(0, 21) + '…' : b.name) + ' · ' + money0(b.amount) + mark + '</button>';
     }).join('');
     cells += '<div class="cal-cell' + (list.length ? ' has-bills' : '') + '"><span class="cal-day">' + d + '</span>' + chips + '</div>';
   }
@@ -249,9 +259,9 @@ export function renderBills(state, root) {
           ? '<span class="pill warn">Due today</span>'
           : b.dueIn > 0
             ? '<span class="pill warn">Due in ' + b.dueIn + 'd</span>'
-            : '<span class="pill warn">Due ' + daySuffix(b.day) + '</span>';
+            : '<span class="pill warn">Due ' + daySuffix(b.showDay) + '</span>';
     return '<tr><td><b>' + esc(b.name) + '</b><span class="muted small" style="display:block">' + esc(cat.label) + '</span></td>'
-      + '<td class="num">' + daySuffix(b.day) + ' ' + monthLabel(key).split(' ')[0] + '</td>'
+      + '<td class="num">' + daySuffix(b.showDay) + ' ' + monthLabel(key).split(' ')[0] + (b.day !== b.showDay ? '<span class="muted small" style="display:block">due ' + daySuffix(b.day) + '</span>' : '') + '</td>'
       + '<td class="amount"><b>' + money(b.amount) + '</b></td>'
       + '<td>' + status + '</td>'
       + '<td><button class="icon-btn' + (b.autoPay ? ' on' : '') + '" data-bill-autopay="' + b.id + '">' + (b.autoPay ? 'Auto-pay: on' : 'Auto-pay: off') + '</button>'
@@ -272,7 +282,7 @@ export function renderBills(state, root) {
     const isPlan = !!(state.scenarios2027 && state.scenarios2027.sideApplied && state.scenarios2027.sideRuleId === r.id);
     return '<li><span class="tx-ico" style="background:' + cat.color + '22;color:' + cat.color + '">' + cat.icon + '</span>'
       + '<span class="tx-main"><b>' + esc(r.name) + '</b>' + (isPlan ? ' <span class="pill">2027 plan</span>' : '') + '<span>' + (r.kind === 'income' ? 'Income' : 'Expense') + ' · ' + esc(cat.label) + ' · every month, day ' + r.day + ' · ' + (r.active ? 'active' : 'paused') + (isPlan ? ' · added by the 2027 scenarios on the Forecast page' : '') + '</span></span>'
-      + '<span class="tx-amt ' + (r.kind === 'income' ? 'in' : 'out') + '">' + (r.kind === 'income' ? '+' : '−') + money(r.amount) + '</span>'
+      + '<span class="tx-amt ' + (r.kind === 'income' ? 'in' : 'out') + '">' + signedMoney(r.kind, r.amount) + '</span>'
       + '<span class="rule-actions"><button class="icon-btn" data-rule-post="' + r.id + '"' + (posted || !r.active ? ' disabled' : '') + '>' + (posted ? 'Posted ✓' : 'Post now') + '</button> '
       + '<button class="icon-btn" data-rule-toggle="' + r.id + '">' + (r.active ? 'Pause' : 'Resume') + '</button> '
       + '<button class="icon-btn" data-rule-edit="' + r.id + '">Edit</button> '
@@ -317,6 +327,7 @@ export function renderBills(state, root) {
     + billCalendar(state, key)
     + billYearGrid(state, key)
     + '<div class="card" id="bill-history-card" style="margin-top:16px">' + billHistoryHTML(state) + '</div>'
+    + '<div id="bill-perday-slot"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Bills due in ' + monthLabel(key) + '</h2>'
     + (bills.length ? '<div class="table-scroll"><table><thead><tr><th>Bill</th><th>Due</th><th class="amount">Amount</th><th>Status</th><th>Auto-pay</th><th></th></tr></thead><tbody>' + billRows + '</tbody></table></div>'
       : '<p class="empty">No bills yet — add the first one above.</p>')

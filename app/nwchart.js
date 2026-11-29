@@ -139,7 +139,7 @@ export function drawNwChart(state, root) {
   const nov = pts[pts.length - 1];
   if (jan) {
     ctx.fillStyle = '#b3382e'; ctx.textAlign = 'center';
-    ctx.fillText('−' + money0(Math.abs(jan.net)), jan.x, jan.y - 12);
+    ctx.fillText(jan.net < 0 ? '−' + money0(Math.abs(jan.net)) : jan.net > 0 ? '+' + money0(jan.net) : money0(0), jan.x, jan.y - 12);
   }
   if (apr) {
     ctx.fillStyle = '#1d6b4f'; ctx.textAlign = 'center';

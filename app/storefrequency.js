@@ -13,7 +13,7 @@
 // its November slice, which is the same figure the shop's card
 // on the Stores page above shows for the month. Lazy-loaded
 // through the Stores page, so it never touches the first load.
-import { categoryById, money, monthLabel } from './data.js';
+import { categoryById, money, signedMoney, monthLabel } from './data.js';
 import { storeById, storeForTx } from './stores.js';
 
 function esc(s) {
@@ -166,7 +166,7 @@ export function storeFrequencyHTML(state) {
     if (r) {
       const txRows = r.txs.map((t) => {
         const cat = categoryById(t.category);
-        return '<tr><td class="num">' + esc(fmtLong(t.date)) + '</td><td><b>' + esc(t.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="amount"><span class="neg">−' + money(t.amount) + '</span></td></tr>';
+        return '<tr><td class="num">' + esc(fmtLong(t.date)) + '</td><td><b>' + esc(t.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="amount"><span class="neg">' + signedMoney('expense', t.amount) + '</span></td></tr>';
       }).join('');
       const novLine = r.novVisits > 0
         ? 'In ' + monthLabel(f.key) + ': <b>' + r.novVisits + ' charge' + (r.novVisits === 1 ? '' : 's') + ', ' + money(r.novTotal) + '</b> — the same figure the ' + esc(r.name) + ' card above shows for ' + monthLabel(f.key) + '.'

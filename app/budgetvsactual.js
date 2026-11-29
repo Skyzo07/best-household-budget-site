@@ -130,8 +130,8 @@ export function budgetVsActualData(state) {
 
 function diffLabel(diff) {
   if (diff === null) return '<span class="muted">—</span>';
-  if (diff > 0) return '<span class="neg">+' + money(diff) + ' over</span>';
-  if (diff < 0) return '<span class="pos">−' + money(Math.abs(diff)) + ' under</span>';
+  if (diff > 0.004) return '<span class="neg">+' + money(diff) + ' over</span>';
+  if (diff < -0.004) return '<span class="pos">−' + money(Math.abs(diff)) + ' under</span>';
   return '<span class="pos">$0.00 on budget</span>';
 }
 
@@ -173,7 +173,7 @@ export function budgetVsActualHTML(state) {
     + '</tr></tbody></table></div>';
   const foot = '<p class="muted small">Grand total, all ten categories: <b>' + money(d.grandBudget) + ' budgeted · ' + money(d.grandActual) + ' spent · ' + money(Math.abs(d.grandDiff)) + ' under the plan</b> across ' + d.months.length + ' months. The ' + money(d.grandActual) + ' spent is the same ' + money(d.grandActual) + ' the Annual page, the category trends and the income bars add up to, because all four read the same transactions — and the November column adds up to ' + money(d.monthTotalsOut[d.monthTotalsOut.length - 1].actual) + ', the November spending the pace card above reads. '
     + 'November on the pace card reads <b>' + d.paceAhead + ' ahead / ' + d.paceOn + ' on / ' + d.paceUnder + ' under pace</b> — pace compares spending so far against the prorated limit, while this table compares the whole month against the whole limit, so the month-end over list is different: ' + (d.novOver.length ? d.novOver.map(esc).join(', ') + ' ended November over the full month’s limit.' : 'no category ended November over the full month’s limit.')
-    + (d.mostOver ? ' Most over budget across the year: <b>' + esc(d.mostOver.label) + ' +' + money(d.mostOver.diffTotal) + '</b>; most under: <b>' + esc(d.mostUnder.label) + ' −' + money(Math.abs(d.mostUnder.diffTotal)) + '</b>.' : '')
+    + (d.mostOver && d.mostOver.diffTotal > 0 ? ' Most over budget across the year: <b>' + esc(d.mostOver.label) + ' +' + money(d.mostOver.diffTotal) + '</b>' + (d.mostUnder && d.mostUnder.diffTotal < 0 ? '; most under: <b>' + esc(d.mostUnder.label) + ' −' + money(Math.abs(d.mostUnder.diffTotal)) + '</b>.' : '; no category came in under budget.') : (d.mostUnder && d.mostUnder.diffTotal < 0 ? ' No category went over budget across the year; most under: <b>' + esc(d.mostUnder.label) + ' −' + money(Math.abs(d.mostUnder.diffTotal)) + '</b>.' : ' No category went over or under budget across the year.'))
     + ' December 2026 is not in the table — the month has not happened yet, and its limits are the December plan’s, on the Next month page.</p>'
     + '</div>';
   return head + table + foot;

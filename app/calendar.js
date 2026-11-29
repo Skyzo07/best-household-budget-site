@@ -52,8 +52,8 @@ const round2 = (n) => Math.round(n * 100) / 100;
 // event in a month with no spending yet used to print −$0.00
 // (v61 empty-state sweep), and a zero is neither in nor out.
 function signedAmt(amount) {
-  if (amount > 0) return '<span class="pos">+' + money(amount) + '</span>';
-  if (amount < 0) return '<span class="neg">−' + money(Math.abs(amount)) + '</span>';
+  if (amount > 0.004) return '<span class="pos">+' + money(amount) + '</span>';
+  if (amount < -0.004) return '<span class="neg">−' + money(Math.abs(amount)) + '</span>';
   return '<span class="muted">$0.00</span>';
 }
 
@@ -335,7 +335,7 @@ export function renderCalendar(state, root) {
     + '<div class="card" style="margin-top:16px"><h2>Which week carries the money</h2>'
     + '<p class="muted small" style="margin-top:0">Planned money in against planned money out, week by week — the 1st lands heaviest, because payday, the rent, the debt payment, the auto-save runs and the set-asides all fall on it.</p>'
     + '<div class="table-scroll"><table><thead><tr><th>Week starting</th><th class="amount">Money in</th><th class="amount">Money out</th><th class="amount">Net</th></tr></thead><tbody>'
-    + weeks.map((w) => '<tr><td><b>' + esc(fmtDate(w.start)) + '</b></td><td class="amount"><span class="pos">+' + money(w.inflow) + '</span></td><td class="amount">' + (w.outflow > 0 ? '<span class="neg">−' + money(w.outflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td><td class="amount"><b class="' + (w.inflow - w.outflow >= 0 ? 'pos' : 'neg') + '">' + money(w.inflow - w.outflow) + '</b></td></tr>').join('')
+    + weeks.map((w) => '<tr><td><b>' + esc(fmtDate(w.start)) + '</b></td><td class="amount">' + (w.inflow > 0 ? '<span class="pos">+' + money(w.inflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td><td class="amount">' + (w.outflow > 0 ? '<span class="neg">−' + money(w.outflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td><td class="amount"><b class="' + (w.inflow - w.outflow >= 0 ? 'pos' : 'neg') + '">' + money(w.inflow - w.outflow) + '</b></td></tr>').join('')
     + '</tbody></table></div>'
     + '<p class="muted small">Month total: ' + money(totals.inflow) + ' in, ' + money(totals.outflow) + ' out, ' + money(round2(totals.inflow - totals.outflow)) + ' left over on the plan. The real month-end will differ — the “spent” lines on the grid are the running truth.</p></div>';
 }

@@ -41,6 +41,21 @@ export function money0(n) {
   return '$' + v.toLocaleString('en-US', { maximumFractionDigits: 0 });
 }
 
+// A transaction amount with its bank-statement sign: '+' for money
+// in, '−' for money out — and no sign at all when the amount
+// rounds to zero. A $0 expense used to print as −$0.00 wherever a
+// view prefixed the sign itself (the v62 boundary sweep zeroed
+// the first expense and #/transactions showed it twice), because
+// money() alone cannot fix a sign the caller added. The magnitude
+// always comes from the absolute value, so a negative amount can
+// never print as −$-50.00 either. Pass 'expense' for the
+// expense-only lists, or the transaction's own kind.
+export function signedMoney(kind, amount) {
+  const v = Math.round(Number(amount) * 100) / 100;
+  if (v === 0) return money(0);
+  return (kind === 'income' ? '+' : '−') + money(Math.abs(amount));
+}
+
 export function monthKey(year, monthIndex) {
   return year + '-' + String(monthIndex + 1).padStart(2, '0');
 }

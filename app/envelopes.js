@@ -5,7 +5,7 @@
 // envelope never forgets a good month. All figures come from state (budgets and
 // real transactions); nothing here is faked, and every control works.
 // Loaded on demand, so it stays out of the first load.
-import { ENVELOPE_DEFS, categoryById, envelopeFill, envelopeRollover, envelopeSpend, envelopeStore, envelopeTotals, money, monthLabel, monthTransactions, shiftMonth } from './data.js';
+import { ENVELOPE_DEFS, categoryById, envelopeFill, envelopeRollover, envelopeSpend, envelopeStore, envelopeTotals, money, signedMoney, monthLabel, monthTransactions, shiftMonth } from './data.js';
 import { envelopeHistoryHTML, setHistoryEnv } from './envelopehistory.js';
 import { envMonthHTML, setEnvMonth } from './envmonth.js';
 
@@ -106,7 +106,7 @@ export function renderEnvelopes(state, root) {
     const detail = openEnv === env.id
       ? '<div class="env-detail"><h3>Spending from this envelope — ' + monthLabel(key) + '</h3>'
         + (myTx.length
-          ? '<ul class="tx-list">' + myTx.slice(0, 5).map((t) => '<li><span class="tx-ico" style="background:' + categoryById(t.category).color + '22;color:' + categoryById(t.category).color + '">' + categoryById(t.category).icon + '</span><span class="tx-main"><b>' + esc(t.description) + '</b><span>' + esc(t.date) + ' · ' + esc(categoryById(t.category).label) + '</span></span><span class="tx-amt out">−' + money(t.amount) + '</span></li>').join('') + '</ul>'
+          ? '<ul class="tx-list">' + myTx.slice(0, 5).map((t) => '<li><span class="tx-ico" style="background:' + categoryById(t.category).color + '22;color:' + categoryById(t.category).color + '">' + categoryById(t.category).icon + '</span><span class="tx-main"><b>' + esc(t.description) + '</b><span>' + esc(t.date) + ' · ' + esc(categoryById(t.category).label) + '</span></span><span class="tx-amt out">' + signedMoney('expense', t.amount) + '</span></li>').join('') + '</ul>'
             + (myTx.length > 5 ? '<p class="muted small">…and ' + (myTx.length - 5) + ' more spends from this envelope this month.</p>' : '')
           : '<p class="empty">Nothing has drawn on this envelope yet this month.</p>')
         + '<p><button type="button" class="btn small ghost" data-env-add="' + env.cats[0] + '">+ Add spending to ' + esc(env.label) + '</button></p></div>'

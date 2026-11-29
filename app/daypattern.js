@@ -23,7 +23,7 @@
 // $38.00 that day). A day picker opens that day-of-month's
 // transactions across all months. Lazy-loaded through the When
 // page, so it never touches the first load.
-import { categoryById, money, money0 } from './data.js';
+import { categoryById, money, signedMoney, money0 } from './data.js';
 import { drawBars } from './charts.js';
 
 function esc(s) {
@@ -133,7 +133,7 @@ export function dayPatternHTML(state) {
       ? '<p style="margin-top:0"><b>' + money(picked.total) + '</b> went out on the ' + ordinal(picked.day) + ' of the month across 2026 — <b>' + picked.trips + ' charge' + (picked.trips === 1 ? '' : 's') + '</b>, <b>' + money(picked.avg) + '</b> a charge on average, ' + picked.share.toFixed(1) + '% of the year’s spending. Biggest single charge on a ' + ordinal(picked.day) + ': <b>' + esc(picked.biggest.description) + ' — ' + money(picked.biggest.amount) + '</b> on ' + esc(fmtDate(picked.biggest.date)) + '.</p>'
       : '<p style="margin-top:0"><b>$0.00 — no spending on the ' + ordinal(picked.day) + ' of any month in 2026.</b> Not a single expense transaction is dated a ' + ordinal(picked.day) + '; the household simply never pays anything on that day.</p>')
     + (picked.txs.length ? '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">What</th><th style="text-align:left">Category</th><th class="amount">Amount</th></tr></thead><tbody>'
-      + picked.txs.map((t) => '<tr><td>' + esc(fmtDate(t.date)) + '</td><td style="text-align:left"><b>' + esc(t.description) + '</b>' + (t.note ? '<span class="muted small" style="display:block">' + esc(t.note) + '</span>' : '') + '</td><td style="text-align:left"><span class="cat-dot" style="background:' + categoryById(t.category).color + '"></span>' + esc(categoryById(t.category).label) + '</td><td class="amount"><span class="neg">−' + money(t.amount) + '</span></td></tr>').join('')
+      + picked.txs.map((t) => '<tr><td>' + esc(fmtDate(t.date)) + '</td><td style="text-align:left"><b>' + esc(t.description) + '</b>' + (t.note ? '<span class="muted small" style="display:block">' + esc(t.note) + '</span>' : '') + '</td><td style="text-align:left"><span class="cat-dot" style="background:' + categoryById(t.category).color + '"></span>' + esc(categoryById(t.category).label) + '</td><td class="amount"><span class="neg">' + signedMoney('expense', t.amount) + '</span></td></tr>').join('')
       + '</tbody></table></div>' : '')
     + '</div>' : '';
   return '<h2>Spending by day of the month — all of 2026</h2>'

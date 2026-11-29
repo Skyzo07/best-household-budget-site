@@ -16,7 +16,7 @@
 // the same size twice. A third picker (or a row's View button)
 // shows that third's own charges, newest first. Lazy-loaded
 // through the Transactions page, so it never touches the first load.
-import { categoryById, money, monthLabel } from './data.js';
+import { categoryById, money, signedMoney, monthLabel } from './data.js';
 import { dayPatternData } from './daypattern.js';
 
 function esc(s) {
@@ -164,7 +164,7 @@ export function thirdMonthHTML(state) {
   if (sel) {
     const txRows = sel.txs.map((t) => {
       const cat = categoryById(t.category);
-      return '<tr><td class="num">' + esc(fmtLong(t.date)) + '</td><td><b>' + esc(t.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="num"><span class="neg">−' + money(t.amount) + '</span></td></tr>';
+      return '<tr><td class="num">' + esc(fmtLong(t.date)) + '</td><td><b>' + esc(t.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="num"><span class="neg">' + signedMoney('expense', t.amount) + '</span></td></tr>';
     }).join('');
     detail = '<div id="third-detail" style="margin-top:16px"><h3>' + esc(sel.label) + ' — ' + sel.count + ' charge' + (sel.count === 1 ? '' : 's') + ', ' + money(sel.total) + ' in ' + esc(d.year) + '</h3>'
       + '<p class="muted small" style="margin-top:0">' + money(sel.avg) + ' a charge on average · ' + money(sel.perDay) + ' a calendar day across its ' + sel.days + ' days · ' + sel.share.toFixed(1) + '% of the year’s spending · biggest charge ' + (sel.biggest ? '<b>' + esc(sel.biggest.description) + ' — ' + money(sel.biggest.amount) + '</b> on ' + esc(fmtLong(sel.biggest.date)) : 'none') + '. Newest first — these are the same transactions the table above counts.</p>'

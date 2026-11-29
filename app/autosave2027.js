@@ -111,9 +111,11 @@ export function projection2027HTML(state) {
   const p = projection2027(state);
   const diffLine = p.diffPct === null
     ? 'Nothing auto-saved in 2026 yet — the 2027 figure stands on its own.'
-    : p.diff >= 0
+    : p.diff > 0
       ? money(Math.abs(p.diff)) + ' more than 2026’s actual — ' + Math.abs(p.diffPct).toFixed(1) + '% ahead'
-      : money(Math.abs(p.diff)) + ' less than 2026’s actual — ' + Math.abs(p.diffPct).toFixed(1) + '% behind';
+      : p.diff < 0
+        ? money(Math.abs(p.diff)) + ' less than 2026’s actual — ' + Math.abs(p.diffPct).toFixed(1) + '% behind'
+        : 'the same as 2026’s actual — no change';
   const rowHtml = p.rows.map((r) => {
     const projCell = r.projected === null
       ? '<span class="muted">—</span>'
@@ -132,7 +134,7 @@ export function projection2027HTML(state) {
     + '<div class="grid kpis" style="margin:12px 0">'
     + '<div class="card kpi good"><div class="kpi-label">Projected auto-save · 2027</div><div class="kpi-value num">' + money(p.total2027) + '</div><div class="kpi-sub">' + p.fixedCount + ' fixed rule' + (p.fixedCount === 1 ? '' : 's') + ' at their monthly amounts</div></div>'
     + '<div class="card kpi"><div class="kpi-label">Actually auto-saved · 2026</div><div class="kpi-value num">' + money(p.actual2026) + '</div><div class="kpi-sub">' + money(p.movedMonth) + ' of it moved in ' + monthLabel(p.key).split(' ')[0] + '</div></div>'
-    + '<div class="card kpi ' + (p.diff >= 0 ? 'good' : '') + '"><div class="kpi-label">2027 vs 2026</div><div class="kpi-value num" style="font-size:1.2rem">' + (p.diff >= 0 ? '+' : '−') + money(Math.abs(p.diff)) + '</div><div class="kpi-sub">' + diffLine + '</div></div>'
+    + '<div class="card kpi ' + (p.diff >= 0 ? 'good' : '') + '"><div class="kpi-label">2027 vs 2026</div><div class="kpi-value num" style="font-size:1.2rem">' + (p.diff === 0 ? money(0) : (p.diff > 0 ? '+' : '−') + money(Math.abs(p.diff))) + '</div><div class="kpi-sub">' + diffLine + '</div></div>'
     + '</div>'
     + '<div class="table-scroll"><table><thead><tr><th>Rule</th><th class="amount">Each month</th><th class="amount">Runs in 2027</th><th class="amount">2027 projection</th><th class="amount">Moved in 2026</th></tr></thead><tbody>' + rowHtml + '</tbody></table></div>'
     + '<p class="muted small">Total for 2027: <b>' + money(p.total2027) + '</b> — ' + p.rows.filter((r) => typeof r.projected === 'number' && r.projected > 0).map((r) => money(r.projected) + ' from ' + esc(r.name.replace(/^Payday: /, ''))).join(' + ') + '. '

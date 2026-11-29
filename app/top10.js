@@ -20,7 +20,7 @@
 //     script, where one exists.
 // Lazy-loaded through the Insights page, so it never touches the
 // first load.
-import { money, money0, monthLabel, categoryById, negotiateStore } from './data.js';
+import { money, signedMoney, money0, monthLabel, categoryById, negotiateStore } from './data.js';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -105,7 +105,7 @@ export function top10HTML(state) {
   const total = Math.round(top.reduce((a, t) => a + t.amount, 0) * 100) / 100;
   const rows = top.map((t, i) => '<li><span class="top10-rank">' + (i + 1) + '</span>'
     + '<span class="tx-main"><b>' + esc(t.description) + '</b><span>' + fmtDate(t.date) + ' · ' + esc(categoryById(t.category).label) + ' · ' + esc(memberName(state, t.who)) + (t.note ? ' · “' + esc(t.note) + '”' : '') + '</span></span>'
-    + '<span class="tx-amt out">−' + money(t.amount) + '</span></li>').join('');
+    + '<span class="tx-amt out">' + signedMoney('expense', t.amount) + '</span></li>').join('');
   return '<h2>Top 10 buys of 2026 <a href="#/transactions">All transactions →</a></h2>'
     + '<p style="margin-top:0">The year’s ten biggest one-off buys — the rent is set aside (it wins every month and tells the household nothing) and so are the early months’ monthly totals, which are not single buys. The biggest thing the household actually chose to buy, in one go, is still <b>' + (top[0] ? esc(top[0].description) + ', ' + money(top[0].amount) + ' on ' + fmtDate(top[0].date) : '—') + '</b>.</p>'
     + (top.length

@@ -37,7 +37,7 @@ export function renderReports(state, root) {
   const spendRows = CATEGORIES.filter((c) => c.budget > 0).map((c) => {
     const spent = spend[c.id] || 0;
     const diff = c.budget - spent;
-    return '<tr><td><span class="cat-dot" style="background:' + c.color + '"></span>' + esc(c.label) + '</td><td class="amount">' + money(c.budget) + '</td><td class="amount">' + money(spent) + '</td><td class="amount"><b class="' + (diff < 0 ? 'neg' : 'pos') + '">' + (diff < 0 ? '−' : '+') + money(Math.abs(diff)) + '</b></td></tr>';
+    return '<tr><td><span class="cat-dot" style="background:' + c.color + '"></span>' + esc(c.label) + '</td><td class="amount">' + money(c.budget) + '</td><td class="amount">' + money(spent) + '</td><td class="amount">' + (Math.abs(diff) < 0.005 ? '<b class="muted">$0.00</b>' : '<b class="' + (diff < 0 ? 'neg' : 'pos') + '">' + (diff < 0 ? '−' : '+') + money(Math.abs(diff)) + '</b>') + '</td></tr>';
   }).join('');
   const incomeRows = Object.entries(incomeByCat).map(([id, v]) => '<tr><td>' + esc(categoryById(id).label) + '</td><td class="amount">' + money(v) + '</td></tr>').join('');
 

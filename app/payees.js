@@ -11,7 +11,7 @@
 // click on a row, opens that payee's own charges underneath.
 // Lazy-loaded through the Transactions page, so it never touches
 // the first load.
-import { money, categoryById } from './data.js';
+import { money, signedMoney, categoryById } from './data.js';
 import { payeeKey } from './recurring.js';
 
 // The payee the reader picked, kept in this module so it
@@ -122,7 +122,7 @@ export function payeeHTML(state) {
       const r = d.row;
       const txRows = r.txs.map((t) => {
         const cat = categoryById(t.category);
-        return '<tr><td class="num">' + esc(fmtLong(t.date)) + '</td><td><b>' + esc(t.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="amount"><span class="neg">−' + money(t.amount) + '</span></td></tr>';
+        return '<tr><td class="num">' + esc(fmtLong(t.date)) + '</td><td><b>' + esc(t.description) + '</b></td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="amount"><span class="neg">' + signedMoney('expense', t.amount) + '</span></td></tr>';
       }).join('');
       detail = '<div id="payee-detail" style="margin-top:16px"><h3>' + esc(r.label) + ' — ' + r.count + ' charge' + (r.count === 1 ? '' : 's') + ', ' + money(r.total) + ' in ' + esc(s.year) + '</h3>'
         + '<p class="muted small" style="margin-top:0">Biggest single charge ' + money(r.biggest) + ' on ' + esc(fmtLong(r.biggestDate)) + ' · first ' + esc(fmtLong(r.first)) + ' · last ' + esc(fmtLong(r.last)) + ' · ' + r.share.toFixed(1) + '% of the year’s spending. Newest first — these are the same transactions the list above shows, filtered to this payee.</p>'

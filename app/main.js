@@ -119,7 +119,14 @@ async function showView(route) {
     fillIncomeBarsSlot();
   }
   // New sections load on demand so the first load stays small.
-  if (route === 'bills') (await import('./bills.js')).renderBills(state, root);
+  if (route === 'bills') {
+    (await import('./bills.js')).renderBills(state, root);
+    // Bills (v62): the bill-cost-per-day card loads on demand
+    // into its slot, same pattern as the Subscriptions by-month
+    // table — the picked month survives re-renders because it
+    // lives in billperday.js module state.
+    fillBillPerDaySlot();
+  }
   if (route === 'grocery') (await import('./grocery.js')).renderGrocery(state, root);
   if (route === 'members') (await import('./members.js')).renderMembers(state, root, currentMemberId());
   if (route === 'annual') (await import('./annual.js')).renderAnnual(state, root);
@@ -339,6 +346,19 @@ async function fillSubMonthSlot() {
   const sbm = await import('./subbymonth.js');
   const slot = $('#sub-bymonth-slot', $('#view-subscriptions'));
   if (slot) slot.innerHTML = sbm.subByMonthHTML(state);
+}
+
+// Bill cost per day (v62): fills the Bills page's slot from
+// the lazy billperday.js module. Called on a full route render;
+// every bill action re-renders the whole view, so the per-day
+// figures always read the current bills — deleting one drops it
+// from every month, and the picked month survives because it
+// lives in billperday.js.
+async function fillBillPerDaySlot() {
+  if (currentRoute() !== 'bills') return;
+  const bpd = await import('./billperday.js');
+  const slot = $('#bill-perday-slot', $('#view-bills'));
+  if (slot) slot.innerHTML = bpd.billPerDayHTML(state);
 }
 
 // Goal progress timeline (v46): fills the Goals page's slot from
@@ -1336,6 +1356,17 @@ app.addEventListener('click', async (e) => {
   if (sbmBtn) {
     const sbm = await import('./subbymonth.js');
     sbm.setSubByMonthPick(sbmBtn.dataset.sbmMonth);
+    rerender();
+    return;
+  }
+  // ---- Bill cost per day (v62): pick a month ----
+  // The picked month lives in billperday.js module state, so it
+  // survives the re-render — the same pattern as the pickers
+  // above it.
+  const bpdBtn = t.closest('[data-bpd-month]');
+  if (bpdBtn) {
+    const bpd = await import('./billperday.js');
+    bpd.setBillPerDayPick(bpdBtn.dataset.bpdMonth);
     rerender();
     return;
   }

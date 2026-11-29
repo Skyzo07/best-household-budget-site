@@ -9,7 +9,7 @@
 // including the rent and the utilities). Lazy-loaded: it only loads
 // when the When we spend nav link is opened, so it never touches
 // the first load.
-import { money, money0, monthLabel, monthTransactions, categoryById, shiftMonth, lastMonths, todayISO } from './data.js';
+import { money, signedMoney, money0, monthLabel, monthTransactions, categoryById, shiftMonth, lastMonths, todayISO } from './data.js';
 import { dayPatternHTML, drawDayPatternChart } from './daypattern.js';
 import { weekYearHTML, drawWeekYearChart } from './weekyear.js';
 
@@ -174,7 +174,7 @@ export function renderWhen(state, root) {
 
   const dayTxRows = s.priciestDayRows.map((t) => {
     const cat = categoryById(t.category);
-    return '<tr><td><b>' + esc(t.description) + '</b>' + (t.note ? '<span class="muted small" style="display:block">' + esc(t.note) + '</span>' : '') + '</td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="amount"><span class="neg">−' + money(t.amount) + '</span></td></tr>';
+    return '<tr><td><b>' + esc(t.description) + '</b>' + (t.note ? '<span class="muted small" style="display:block">' + esc(t.note) + '</span>' : '') + '</td><td><span class="cat-dot" style="background:' + cat.color + '"></span>' + esc(cat.label) + '</td><td class="amount"><span class="neg">' + signedMoney('expense', t.amount) + '</span></td></tr>';
   }).join('');
 
   root.innerHTML =

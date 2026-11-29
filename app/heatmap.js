@@ -19,7 +19,7 @@
 //     ring, so the recorded days and the quiet days can be compared
 //     at a glance. Lazy-loaded through streaks.js, so it never
 //     touches the first load.
-import { money, money0, monthLabel, categoryById, todayISO } from './data.js';
+import { money, signedMoney, money0, monthLabel, categoryById, todayISO } from './data.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -139,7 +139,7 @@ export function dayDetailHTML(state, iso) {
     return '<h3 style="margin-top:0">' + fmtDay(iso) + '</h3><p style="margin-bottom:0">This day has not happened yet — there is nothing to show for it. Come back after it passes and the cell will colour itself from what was actually spent.</p>';
   }
   const rows = day.txs.length
-    ? '<ul class="tx-list">' + day.txs.map((x) => '<li><span class="tx-ico" style="background:' + categoryById(x.category).color + '22;color:' + categoryById(x.category).color + '">' + (x.kind === 'income' ? '+' : '−') + '</span><span class="tx-main"><b>' + esc(x.description) + '</b><span>' + esc(categoryById(x.category).label) + (x.who ? ' · tagged to ' + esc(x.who) : ' · household') + (x.note ? ' · “' + esc(x.note) + '”' : '') + '</span></span><span class="tx-amt ' + (x.kind === 'income' ? 'pos' : 'neg') + '">' + (x.kind === 'income' ? '+' : '−') + money(x.amount) + '</span></li>').join('') + '</ul>'
+    ? '<ul class="tx-list">' + day.txs.map((x) => '<li><span class="tx-ico" style="background:' + categoryById(x.category).color + '22;color:' + categoryById(x.category).color + '">' + (x.kind === 'income' ? '+' : '−') + '</span><span class="tx-main"><b>' + esc(x.description) + '</b><span>' + esc(categoryById(x.category).label) + (x.who ? ' · tagged to ' + esc(x.who) : ' · household') + (x.note ? ' · “' + esc(x.note) + '”' : '') + '</span></span><span class="tx-amt ' + (x.kind === 'income' ? 'pos' : 'neg') + '">' + signedMoney(x.kind, x.amount) + '</span></li>').join('') + '</ul>'
     : '<p class="muted">Nothing recorded at all — no spending and no income. A genuinely quiet day.</p>';
   return '<h3 style="margin-top:0">' + fmtDay(iso) + ' — ' + classLabel(day.cls) + '</h3>'
     + '<p style="margin-top:0">Spent <b>' + money(day.spent) + '</b>' + (day.income > 0 ? ' · income <b>' + money(day.income) + '</b>' : '') + ' · the day’s share of the ' + money(t.totalBudget) + ' monthly plan was <b>' + money(day.dailyShare) + '</b>' + (day.marked ? ' · <span class="pill">Marked a no-spend day</span>' : '') + '</p>'

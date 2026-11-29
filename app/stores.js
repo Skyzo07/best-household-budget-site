@@ -13,7 +13,7 @@
 // moving the staples away from the household's usual shop is roughly
 // worth a month. Lazy-loaded: it only loads when the Where we shop
 // nav link is opened, so it never touches the first load.
-import { categoryById, money, money0, monthLabel, monthTransactions, shiftMonth } from './data.js';
+import { categoryById, money, signedMoney, money0, monthLabel, monthTransactions, shiftMonth } from './data.js';
 import { PRICE_HISTORY } from './grocery.js';
 
 function esc(s) {
@@ -231,7 +231,7 @@ export function renderStores(state, root) {
       return '<div class="bar-row"><div class="bar-top"><span>' + esc(categoryById(catId).label) + '</span><span>' + money(amt) + ' · ' + pct.toFixed(0) + '%</span></div><div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>';
     }).join('');
     const open = storeExpandedId === r.id;
-    const detail = open ? '<ul class="tx-list store-txs">' + r.txs.map((tx) => '<li><span class="tx-ico" style="background:' + categoryById(tx.category).color + '22;color:' + categoryById(tx.category).color + '">' + categoryById(tx.category).icon + '</span><span class="tx-main"><b>' + esc(tx.description) + '</b><span>' + tx.date + ' · ' + esc(categoryById(tx.category).label) + (tx.note ? ' · ' + esc(tx.note) : '') + '</span></span><span class="tx-amt out">−' + money(tx.amount) + '</span></li>').join('') + '</ul>' : '';
+    const detail = open ? '<ul class="tx-list store-txs">' + r.txs.map((tx) => '<li><span class="tx-ico" style="background:' + categoryById(tx.category).color + '22;color:' + categoryById(tx.category).color + '">' + categoryById(tx.category).icon + '</span><span class="tx-main"><b>' + esc(tx.description) + '</b><span>' + tx.date + ' · ' + esc(categoryById(tx.category).label) + (tx.note ? ' · ' + esc(tx.note) : '') + '</span></span><span class="tx-amt out">' + signedMoney('expense', tx.amount) + '</span></li>').join('') + '</ul>' : '';
     const groceryLink = GROCERY_STORE_IDS.includes(r.id) ? ' <a href="#/grocery">Grocery list →</a>' : '';
     return '<div class="card rule-card"><div class="rule-top"><h3>' + esc(meta.name) + '</h3><span class="pill">' + esc(meta.kind) + '</span></div>'
       + '<p class="muted small">' + esc(meta.blurb) + '</p>'

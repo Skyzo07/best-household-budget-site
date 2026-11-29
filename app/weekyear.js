@@ -18,7 +18,7 @@
 // computed live, so the two can never be confused. A week picker
 // opens that ISO week's transactions. Lazy-loaded through the
 // When page, so it never touches the first load.
-import { money, money0, categoryById, todayISO } from './data.js';
+import { money, signedMoney, money0, categoryById, todayISO } from './data.js';
 import { drawBars } from './charts.js';
 
 function esc(s) {
@@ -173,7 +173,7 @@ export function weekYearHTML(state) {
       ? '<p style="margin-top:0"><b>' + money(picked.total) + '</b> went out in ISO week ' + picked.week + ' — <b>' + picked.trips + ' charge' + (picked.trips === 1 ? '' : 's') + '</b>, <b>' + money(picked.avg) + '</b> a charge on average, ' + picked.share.toFixed(1) + '% of the year’s spending. Biggest single charge that week: <b>' + esc(picked.biggest.description) + ' — ' + money(picked.biggest.amount) + '</b> on ' + esc(fmtDate(picked.biggest.date)) + '.</p>'
       : '<p style="margin-top:0"><b>$0.00 — no spending in ISO week ' + picked.week + ' (' + esc(fmtShort(picked.mon)) + ' – ' + esc(fmtShort(picked.sun)) + ').</b> Not a single expense transaction is dated that week; the household simply paid nothing in it.</p>')
     + (picked.txs.length ? '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Date</th><th style="text-align:left">What</th><th style="text-align:left">Category</th><th class="amount">Amount</th></tr></thead><tbody>'
-      + picked.txs.map((t) => '<tr><td>' + esc(fmtDate(t.date)) + '</td><td style="text-align:left"><b>' + esc(t.description) + '</b>' + (t.note ? '<span class="muted small" style="display:block">' + esc(t.note) + '</span>' : '') + '</td><td style="text-align:left"><span class="cat-dot" style="background:' + categoryById(t.category).color + '"></span>' + esc(categoryById(t.category).label) + '</td><td class="amount"><span class="neg">−' + money(t.amount) + '</span></td></tr>').join('')
+      + picked.txs.map((t) => '<tr><td>' + esc(fmtDate(t.date)) + '</td><td style="text-align:left"><b>' + esc(t.description) + '</b>' + (t.note ? '<span class="muted small" style="display:block">' + esc(t.note) + '</span>' : '') + '</td><td style="text-align:left"><span class="cat-dot" style="background:' + categoryById(t.category).color + '"></span>' + esc(categoryById(t.category).label) + '</td><td class="amount"><span class="neg">' + signedMoney('expense', t.amount) + '</span></td></tr>').join('')
       + '</tbody></table></div>' : '')
     + '</div>' : '';
   return '<h2>Spending by week of the year — ISO weeks 1–' + d.lastWeek + ' of ' + d.year + '</h2>'
