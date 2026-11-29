@@ -1080,6 +1080,28 @@ app.addEventListener('click', async (e) => {
     rerender();
     return;
   }
+  // ---- House rule detail (v51): pick a rule ----
+  // The picked rule lives in ruledetail.js module state, so it
+  // survives the re-render — the same pattern as the pickers
+  // above it. An empty id closes the detail and shows the board.
+  const rdBtn = t.closest('[data-rule-detail]');
+  if (rdBtn) {
+    const rd = await import('./ruledetail.js');
+    rd.setSelectedRule(rdBtn.dataset.ruleDetail);
+    rerender();
+    return;
+  }
+  // ---- Day-of-month pattern (v51): pick a day ----
+  // The picked day lives in daypattern.js module state, so it
+  // survives the re-render — the same pattern as the pickers
+  // above it. 0 (or an empty id) shows all 31 days.
+  const domBtn = t.closest('[data-dom-day]');
+  if (domBtn) {
+    const dp = await import('./daypattern.js');
+    dp.setPickedDay(domBtn.dataset.domDay);
+    rerender();
+    return;
+  }
   // ---- Income vs spending bars (v48): pick a month ----
   // The picked month lives in incomebars.js module state, so it
   // survives the re-render — the same pattern as the trend picker.

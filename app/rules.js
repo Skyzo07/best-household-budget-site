@@ -13,6 +13,7 @@
 // it from the next render. Lazy-loaded: it only loads when the House
 // rules nav link is opened, so it never touches the first load.
 import { CATEGORIES, categoryById, categorySpend, houseRulesStore, money, money0, monthLabel, monthTotals, todayISO, uid, autosaveStore } from './data.js';
+import { ruleDetailHTML } from './ruledetail.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -160,7 +161,7 @@ export function renderRules(state, root) {
       + '<p class="muted small">' + esc(KIND_LABEL[rule.kind] || rule.kind) + (rule.kind === 'cap' ? ' · ' + esc(categoryById(rule.category).label) + ' · under ' + money(rule.limit) : '') + (rule.kind === 'payday' ? ' · ' + money(rule.limit) + ' on payday' : '') + (rule.kind === 'saverate' ? ' · at least ' + rule.limit + '% of income' : '') + (rule.kind === 'nospend' ? ' · at least ' + rule.limit + ' days a month' : '') + (rule.kind === 'takeaway' ? ' · no single meal over ' + money(rule.limit) : '') + (rule.kind === 'subunused' ? ' · none unused over ' + rule.limit + ' days' : '') + '</p>'
       + '<p class="rule-evidence">' + esc(v.detail) + '</p>'
       + fix
-      + '<div class="goal-actions"><button type="button" class="btn small ghost" data-rule-del="' + rule.id + '">Delete rule</button></div></div>';
+      + '<div class="goal-actions"><button type="button" class="btn small" data-rule-detail="' + rule.id + '">See the detail →</button> <button type="button" class="btn small ghost" data-rule-del="' + rule.id + '">Delete rule</button></div></div>';
   }).join('');
   const goalOpts = (state.goals || []).map((g) => '<option value="' + g.id + '">' + esc(g.name) + '</option>').join('');
   const catOpts = CATEGORIES.filter((c) => c.budget > 0).map((c) => '<option value="' + c.id + '">' + esc(c.label) + '</option>').join('');
@@ -174,5 +175,5 @@ export function renderRules(state, root) {
     + '<p class="form-error" id="hr-error" hidden></p>'
     + '<div class="goal-actions"><button type="button" class="btn primary" data-rule-add="1">Add rule</button></div></div>'
     + '<div class="card" style="margin-top:16px"><h2>How the rules are checked</h2><p>Spending caps read the Transactions page; no-spend days read the Savings page; payday saving reads the auto-save ledger; the takeaway limit reads every dining spend one by one; the save rate divides what the month saved by what it earned; unused subscriptions count the days since each one was last opened. Add a transaction, mark a no-spend day or cancel a subscription and the verdicts move — nothing here is typed in by hand.</p><p class="muted small">Rules live in this browser with the rest of the household data. Reset sample data on the Dashboard brings back the seven rules the Hartono household started with.</p></div>';
-  root.innerHTML = head + '<div class="goal-grid">' + cards + '</div>' + form;
+  root.innerHTML = head + ruleDetailHTML(state) + '<div class="goal-grid">' + cards + '</div>' + form;
 }

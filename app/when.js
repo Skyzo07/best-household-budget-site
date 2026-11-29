@@ -10,6 +10,7 @@
 // when the When we spend nav link is opened, so it never touches
 // the first load.
 import { money, money0, monthLabel, monthTransactions, categoryById, shiftMonth, lastMonths, todayISO } from './data.js';
+import { dayPatternHTML, drawDayPatternChart } from './daypattern.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -203,5 +204,7 @@ export function renderWhen(state, root) {
     + '<div class="card" style="margin-top:16px"><h2>The priciest day, transaction by transaction — ' + (s.priciestDate ? esc(fmtDate(s.priciestDate)) : '—') + '</h2>'
     + '<p class="muted small" style="margin-top:0">' + (s.priciestDate ? money(s.priciestDayTotal) + ' went out on that one day. Nothing is hidden behind the total — here is every spend on it.' : 'No spending in scope yet, so there is no priciest day to open.') + '</p>'
     + (s.priciestDayRows.length ? '<div class="table-scroll"><table><thead><tr><th>What</th><th>Category</th><th class="amount">Amount</th></tr></thead><tbody>' + dayTxRows + '</tbody></table></div>' : '')
-    + '</div>';
+    + '</div>'
+    + '<div class="card" id="when-daypattern-card" style="margin-top:16px">' + dayPatternHTML(state) + '</div>';
+  drawDayPatternChart(state, root);
 }
