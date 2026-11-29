@@ -159,6 +159,9 @@ async function showView(route) {
     // Subscriptions (v61): the spend-by-month table loads on
     // demand into its slot, same pattern as the ranking above it.
     fillSubMonthSlot();
+    // Subscriptions (v64): the by-category split loads on demand
+    // into its slot, same pattern as the table above it.
+    fillSubByCatSlot();
   }
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
@@ -353,6 +356,20 @@ async function fillSubMonthSlot() {
   const sbm = await import('./subbymonth.js');
   const slot = $('#sub-bymonth-slot', $('#view-subscriptions'));
   if (slot) slot.innerHTML = sbm.subByMonthHTML(state);
+}
+
+// Subscriptions by category (v64): fills the Subscriptions
+// page's slot from the lazy subbycat.js module. Called on a full
+// route render; every subscription action re-renders the whole
+// view, so the split always reads the current subscriptions —
+// cancelling one takes its category down by exactly its monthly
+// amount, and the picked category survives because it lives in
+// subbycat.js.
+async function fillSubByCatSlot() {
+  if (currentRoute() !== 'subscriptions') return;
+  const sbc = await import('./subbycat.js');
+  const slot = $('#sub-bycat-slot', $('#view-subscriptions'));
+  if (slot) slot.innerHTML = sbc.subByCatHTML(state);
 }
 
 // Year in numbers (v63): fills the Annual page's slot from the
@@ -1375,6 +1392,19 @@ app.addEventListener('click', async (e) => {
   if (sbmBtn) {
     const sbm = await import('./subbymonth.js');
     sbm.setSubByMonthPick(sbmBtn.dataset.sbmMonth);
+    rerender();
+    return;
+  }
+  // ---- Subscriptions by category (v64): pick a category ----
+  // The picked category lives in subbycat.js module state, so it
+  // survives the re-render — the same pattern as the pickers
+  // above it. A whole table row carries the same attribute as its
+  // View button, so click-a-row and the chip picker do the same
+  // thing.
+  const sbcBtn = t.closest('[data-sbc-cat]');
+  if (sbcBtn) {
+    const sbc = await import('./subbycat.js');
+    sbc.setSubByCatPick(sbcBtn.dataset.sbcCat);
     rerender();
     return;
   }

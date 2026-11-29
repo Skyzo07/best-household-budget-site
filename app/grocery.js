@@ -303,7 +303,7 @@ export function renderGrocery(state, root) {
     + '</div>'
     + '<div class="grid two"><div class="card"><h2>' + weekLabel(offset) + ' — dinners</h2>'
     + '<p class="muted small" style="margin-top:0">Dinner for four, every night. Edit a dish or its cost — the week total updates as you type.</p>'
-    + '<div class="table-scroll"><table><thead><tr><th>Day</th><th>Dinner</th><th class="amount">Cost</th></tr></thead><tbody>' + mealRows + '</tbody></table></div>'
+    + '<div class="table-scroll"><table class="meal-edit"><thead><tr><th>Day</th><th>Dinner</th><th class="amount">Cost</th></tr></thead><tbody>' + mealRows + '</tbody></table></div>'
     + '<p class="muted small">Week total <b>' + money(weekCost) + '</b> for 7 dinners · ' + money(weekCost / 4) + ' per person for the week. '
     + 'A home-cooked dinner here averages ' + money0(weekCost / 7) + '; the household’s dining-out average is about $46 a visit.</p>'
     + '<p><button class="btn small ghost" data-week="-1">‹ Previous week</button> <button class="btn small ghost" data-week="1">Next week ›</button> <button class="btn small" data-auto-plan>Plan next week from the pantry</button></p></div>'

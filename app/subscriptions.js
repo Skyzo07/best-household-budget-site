@@ -235,6 +235,11 @@ export function renderSubscriptions(state, root) {
     // subbymonth.js module fills — January to November, worked
     // out from each subscription's own billing day and cycle.
     + '<div id="sub-bymonth-slot"></div>'
+    // Subscriptions by category (v64): the slot the lazy
+    // subbycat.js module fills — the same thirteen subscriptions
+    // grouped by their recorded category, reconciled against the
+    // audit above and the by-month table.
+    + '<div id="sub-bycat-slot"></div>'
     + '<div class="card" id="renewal-calendar-card" style="margin-top:16px">' + renewalCalendarHTML(state) + '</div>'
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Where the subscription money goes</h2>' + catRows
     + '<p class="muted small">' + (topCat ? esc(topCat[0]) + ' is the biggest slice at ' + money(topCat[1]) + ' a month — ' + (topCat[0] === 'Streaming' ? 'three video services is where most households quietly double-pay.' : 'worth one look a year, even when the audit is clean.') : 'Add a subscription to see the split.') + '</p></div>'

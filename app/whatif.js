@@ -207,7 +207,12 @@ export function renderWhatif(state, root) {
     + '<div class="grid two" style="margin-top:16px">'
     + '<div class="card"><h2>Trim the spending — free ' + money(s.effectiveFreed) + ' a month</h2>'
     + '<p class="muted small" style="margin-top:0">Three categories the household can actually trim by habit. Housing, bills and school fees do not move by deciding to, so they are not here. Type a cut and every figure on this page moves at once — the new limit is what the budget becomes if you apply it.</p>'
-    + '<table><thead><tr><th>Category</th><th class="amount">Budget now</th><th class="amount">6-mo average</th><th>Cut / mo</th><th class="amount">New limit</th></tr></thead><tbody>' + cutRows + '</tbody></table>'
+    + '<div class="table-scroll"><table><thead><tr><th>Category</th><th class="amount">Budget now</th><th class="amount">6-mo average</th><th>Cut / mo</th><th class="amount">New limit</th></tr></thead><tbody>' + cutRows + '</tbody></table></div>'
+    // v64 — this table was the one table on the page outside a
+    // .table-scroll, and at 390px it ran 393px wide and pushed the
+    // whole document to 432px. Inside the scroll wrapper it slides
+    // sideways like every other wide table instead of widening
+    // the page; the cut inputs stay editable in place.
     + '<p class="muted small">Groceries averages ' + money(s.cutRows[1].avg) + ' a month, so a $30 cut still leaves the limit above what the household usually spends. Dining out averages ' + money(s.cutRows[0].avg) + ' — a $50 cut means one fewer takeaway a week, not none at all.</p></div>'
     + '<div class="card"><h2>Put the freed money to work</h2>'
     + '<p class="muted small" style="margin-top:0">The cuts free <b>' + money(s.effectiveFreed) + '</b> a month. The two boxes below decide where it goes — the extra debt payment comes out of next month’s cash, the extra saving goes into a goal and stays yours.</p>'

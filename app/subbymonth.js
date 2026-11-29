@@ -51,7 +51,9 @@ export function getSubByMonthPick() { return pickedMonth; }
 // downgraded one charges half — the record does not date the
 // downgrade, so the half price is applied to every month shown,
 // and the card says so.
-function chargeInMonth(s, key) {
+// v64: exported so the subscriptions-by-category card charges each
+// month the same way — one charge function, two cards, no drift.
+export function chargeInMonth(s, key) {
   const month = Number(key.slice(5, 7));
   if (s.status === 'cancelled' && s.cancelledOn && String(s.cancelledOn).slice(0, 7) < key) return 0;
   if (s.billed === 'yearly') {

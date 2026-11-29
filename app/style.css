@@ -165,6 +165,14 @@ dialog::backdrop { background: rgba(20, 35, 25, .55); }
 .goal-card .goal-amt { font-size: .92rem; color: var(--muted); }
 .goal-card .goal-amt b { color: var(--ink); }
 .goal-card .goal-actions { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+/* v64 — every .goal-actions row, not just the goal cards': the
+store cards and rule cards use the same class on a plain block,
+so a button and a long link flowed inline and the link's wrapped
+second line sat on top of the button's rect at 390px (#/stores).
+Flex items wrap to their own lines instead, so a link can never
+share a line-box with a button. The goal-card rule above still
+wins there (higher specificity), keeping its centred buttons. */
+.goal-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .goal-card .goal-date { font-size: .83rem; color: var(--muted); }
 
 /* ---- insights ---- */
@@ -197,6 +205,13 @@ canvas.chart { width: 100%; height: auto; display: block; }
 .rule-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 td input[type="number"] { width: 92px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: right; }
 td input[type="text"] { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+/* v64 — the meal-plan edit table's dinner-name inputs were 146px
+wide on a phone, so "Roast chicken & vegetables" read cut off
+mid-word. The table already sits in .table-scroll, so a 220px
+minimum lets the longest dinner name show in full — the table
+slides sideways a little on a phone instead of clipping the
+value — and on desktop the column simply takes the room it needs. */
+.meal-edit td input[type="text"] { min-width: 220px; }
 
 /* ---- groceries & meals, budget sparklines, goal milestones (v3) ---- */
 .goal-mile { font-size: .83rem; background: var(--green-soft); border-radius: 8px; padding: 7px 10px; margin: 10px 0 0; }
@@ -249,7 +264,13 @@ td input[type="text"] { width: 100%; font: inherit; padding: 6px 8px; border: 1p
 .heat-scroll { overflow-x: auto; padding-bottom: 4px; }
 .heat-labels, .heat-grid { display: grid; gap: 3px; }
 .heat-labels { font-size: .72rem; color: var(--muted); margin-bottom: 4px; }
-.heat-labels span { overflow: hidden; white-space: nowrap; }
+.heat-labels span { overflow: visible; white-space: nowrap; }
+/* v64 — the month labels above the heatmap were clipped to one
+13px week column ("September" read as "S") because this rule hid
+their overflow. The labels sit 4+ columns apart (a month is never
+shorter than 4 weeks), so letting the text paint past its own
+column reaches the next label's column without ever touching it —
+every month name now reads in full, on desktop and phone alike. */
 .heat-week { display: grid; grid-template-rows: repeat(7, 13px); gap: 3px; }
 .heat-day { width: 13px; height: 13px; padding: 0; border: 0; border-radius: 3px; background: #eef1ee; cursor: pointer; }
 .heat-day.quiet { background: var(--green); }
@@ -360,6 +381,14 @@ stay off the paper and the statement prints alone. */
   #month-label { min-width: 104px; }
   .legend { columns: 1; }
   th.hide-m, td.hide-m { display: none; }
+  /* v64 — the phone topbar: with 36 nav links wrapping, the
+  sticky bar ran 741px tall at 390px — nearly the whole viewport
+  — before the page even started. One scrollable row instead: every
+  link stays reachable by swiping sideways, nothing is hidden, and
+  the bar drops to roughly a brand row plus one nav row. The links
+  keep their width (flex: none) so none of them squeezes. */
+  .mainnav { flex-wrap: nowrap; overflow-x: auto; }
+  .mainnav a { flex: none; }
 }
 
 /* v16 — auto-save rules and bill auto-pay switches. An "on" switch
