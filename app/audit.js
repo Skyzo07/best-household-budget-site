@@ -322,6 +322,9 @@ export function renderAudit(state, root) {
     + '</div>'
     + undoBtn
     + auditHistoryHTML(state, a)
+    // Audit by theme (v66): the open findings grouped by theme,
+    // filled on demand from the lazy auditthemes.js.
+    + '<div id="audit-themes-slot"></div>'
     + '<div class="goal-grid" style="margin-top:16px">' + openCards + '</div>'
     + closedTable(a.done, 'Marked done')
     + closedTable(a.dismissed, 'Dismissed')

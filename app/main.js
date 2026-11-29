@@ -189,7 +189,12 @@ async function showView(route) {
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
   if (route === 'review') (await import('./review.js')).renderReview(state, root);
-  if (route === 'audit') (await import('./audit.js')).renderAudit(state, root);
+  if (route === 'audit') {
+    (await import('./audit.js')).renderAudit(state, root);
+    // Audit (v66): the by-theme grouping loads on demand into
+    // its slot, same pattern as the goal funding priority.
+    fillAuditThemesSlot();
+  }
   if (route === 'networth') {
     (await import('./networth.js')).renderNetworth(state, root);
     // Net worth (v41): the monthly line chart loads on demand into
@@ -432,6 +437,19 @@ async function fillGoalTimelineSlot() {
   if (slot) slot.innerHTML = gt.goalTimelineHTML(state);
 }
 
+// Audit by theme (v66): fills the Monthly audit page's slot
+// from the lazy auditthemes.js module. Called on a full route
+// render and on a live re-render; the grouping reads the audit's
+// own computed findings, so dismissing a finding moves its
+// theme's total by exactly that finding's money at stake.
+async function fillAuditThemesSlot() {
+  if (currentRoute() !== 'audit') return;
+  const audit = await import('./audit.js');
+  const at = await import('./auditthemes.js');
+  const slot = $('#audit-themes-slot', $('#view-audit'));
+  if (slot) slot.innerHTML = at.auditThemesHTML(audit.auditFindings(state), state);
+}
+
 // Goal funding priority (v65): fills the Goals page's slot from
 // the lazy goalfund.js module. Called on a full route render; a
 // +$100 press re-renders the whole view, so the order always reads
@@ -616,6 +634,9 @@ async function renderReviewLive() {
 async function renderAuditLive() {
   if (currentRoute() !== 'audit') return;
   (await import('./audit.js')).renderAudit(state, $('#view-audit'));
+  // v66: the live re-render replaces the themes slot too — refill
+  // it, or the theme table vanishes on the first dismiss.
+  fillAuditThemesSlot();
 }
 
 // Re-render just the Net worth view (used while typing a target).

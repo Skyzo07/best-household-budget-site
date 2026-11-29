@@ -56,6 +56,22 @@ export function signedMoney(kind, amount) {
   return (kind === 'income' ? '+' : '−') + money(Math.abs(amount));
 }
 
+// A signed difference (v66): a drift that rounds to zero prints
+// as a plain $0.00 with no sign. The by-month card printed
+// "+$0.00" for a single-subscription household, where the audit
+// spread and the month table agree exactly (drift 0) — the same
+// +$0.00 the v62 pass fixed in reports.js, annualstatement.js
+// and grocerytrend.js, missed at these two drift sites (the
+// by-month KPI and the by-category prose that quotes it). The
+// threshold matches money(): anything that rounds to zero at
+// two decimals loses its sign, so a real +$11.62 still prints
+// with its plus.
+export function signedDiff(amount) {
+  const v = Math.round(Number(amount) * 100) / 100;
+  if (v === 0) return money(0);
+  return (v > 0 ? '+' : '−') + money(Math.abs(v));
+}
+
 export function monthKey(year, monthIndex) {
   return year + '-' + String(monthIndex + 1).padStart(2, '0');
 }

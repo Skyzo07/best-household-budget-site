@@ -27,7 +27,7 @@
 // the first load. It imports only data.js and renewalcalendar.js —
 // never subscriptions.js, which imports the calendar, so there is
 // no import cycle.
-import { addDaysISO, money, monthLabel, nextRenewalISO, renewalCharge, renewalsInWindow, subMonthly, subTotals, subscriptionStore, todayISO } from './data.js';
+import { addDaysISO, money, monthLabel, nextRenewalISO, renewalCharge, renewalsInWindow, signedDiff, subMonthly, subTotals, subscriptionStore, todayISO } from './data.js';
 import { renewalCalendar } from './renewalcalendar.js';
 
 function esc(s) {
@@ -205,7 +205,7 @@ export function subByMonthHTML(state) {
     + '<div class="card kpi"><div class="kpi-label">Biggest month · ' + esc(d.biggest.label.split(' ')[0]) + '</div><div class="kpi-value num">' + money(d.biggest.total) + '</div><div class="kpi-sub">Prime’s yearly charge lands here — ' + (d.biggest.total / d.yearTotal * 100).toFixed(1) + '% of the year’s subscription spend in one month</div></div>'
     + '<div class="card kpi"><div class="kpi-label">Every other month</div><div class="kpi-value num">' + money(d.flatTotal) + '</div><div class="kpi-sub">' + d.flatMonths + ' flat months at ' + money(d.flatTotal) + ' — twelve monthly subscriptions, nothing yearly</div></div>'
     + '<div class="card kpi good"><div class="kpi-label">January – November 2026</div><div class="kpi-value num">' + money(d.yearTotal) + '</div><div class="kpi-sub">' + money(d.avgMonth) + ' a month on average — against ' + money(d.spreadTotal) + ' at the audit’s spread figure</div></div>'
-    + '<div class="card kpi"><div class="kpi-label">Audit spread vs this table</div><div class="kpi-value num">' + (d.drift >= 0 ? '+' : '−') + money(Math.abs(d.drift)) + '</div><div class="kpi-sub">Eleven months at ' + money(d.auditMonthly) + ' counts the yearly subscriptions as ' + money(d.spreadYearly) + '; the table counts the full $139 in January</div></div>'
+    + '<div class="card kpi"><div class="kpi-label">Audit spread vs this table</div><div class="kpi-value num">' + signedDiff(d.drift) + '</div><div class="kpi-sub">Eleven months at ' + money(d.auditMonthly) + ' counts the yearly subscriptions as ' + money(d.spreadYearly) + '; the table counts the full $139 in January</div></div>'
     + '</div>'
     + '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Month</th><th class="amount">Renewals</th><th class="amount">Monthly subs</th><th class="amount">Yearly charge</th><th class="amount">Month total</th><th class="amount">Share</th><th class="amount">Running total</th><th></th></tr></thead><tbody>'
     + tableRows

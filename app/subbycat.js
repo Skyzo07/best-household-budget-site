@@ -22,7 +22,7 @@
 // first load. It imports data.js and subbymonth.js — never
 // subscriptions.js, which imports the calendar, so there is no
 // import cycle.
-import { money, monthEndISO, monthLabel, subMonthly, subTotals, subVerdict, subscriptionStore, subYearly } from './data.js';
+import { money, monthEndISO, monthLabel, signedDiff, subMonthly, subTotals, subVerdict, subscriptionStore, subYearly } from './data.js';
 import { chargeInMonth, subByMonthData } from './subbymonth.js';
 
 function esc(s) {
@@ -204,7 +204,7 @@ export function subByCatHTML(state) {
     + tableRows
     + '<tr><td style="text-align:left"><b>All categories</b><br><span class="muted small">' + d.cats.length + ' categories · ' + d.activeCount + ' active subscriptions</span></td><td class="amount"><b>' + d.activeCount + '</b></td><td class="amount"><b>' + money(d.totalMonthly) + '</b></td><td class="amount"><b>' + money(d.totalYearly) + '</b></td><td class="amount"><b>' + money(d.totalJanNov) + '</b></td><td class="amount"><b>100.0%</b></td><td style="text-align:left"><b>' + esc(d.biggest.label) + ' biggest</b></td><td>' + (d.unusedTotal ? '<span class="pill over">Cancel ' + d.unusedTotal + '</span>' : '—') + '</td><td></td></tr>'
     + '</tbody></table></div>'
-    + '<p class="muted small">The categories add up to the audit’s <b>' + money(d.auditMonthly) + ' a month</b> and <b>' + money(d.auditYearly) + ' a year</b> — the same subscriptions, grouped instead of listed. January to ' + monthLabel(state.currentMonth) + ' they charged <b>' + money(d.totalJanNov) + '</b>, the by-month table’s total exactly. At the audit’s spread figure, ' + d.monthsElapsed + ' months would be <b>' + money(d.spreadTotal) + '</b> (' + money(d.auditMonthly) + ' × ' + d.monthsElapsed + ') — <b>' + money(Math.abs(d.drift)) + ' less</b> than this table, because the spread counts the yearly subscriptions as ' + money(d.spreadYearly) + ' over ' + d.monthsElapsed + ' months while the table counts the $139 that actually left the account on 20 January — the same ' + (d.byMonthDrift >= 0 ? '+' : '−') + money(Math.abs(d.byMonthDrift)) + ' drift the by-month card states, and the audit’s yearly total carries the same $0.04 rounding ($11.58 × 12 is $138.96, not $139.00).</p>'
+    + '<p class="muted small">The categories add up to the audit’s <b>' + money(d.auditMonthly) + ' a month</b> and <b>' + money(d.auditYearly) + ' a year</b> — the same subscriptions, grouped instead of listed. January to ' + monthLabel(state.currentMonth) + ' they charged <b>' + money(d.totalJanNov) + '</b>, the by-month table’s total exactly. At the audit’s spread figure, ' + d.monthsElapsed + ' months would be <b>' + money(d.spreadTotal) + '</b> (' + money(d.auditMonthly) + ' × ' + d.monthsElapsed + ') — <b>' + money(Math.abs(d.drift)) + ' less</b> than this table, because the spread counts the yearly subscriptions as ' + money(d.spreadYearly) + ' over ' + d.monthsElapsed + ' months while the table counts the $139 that actually left the account on 20 January — the same ' + signedDiff(d.byMonthDrift) + ' drift the by-month card states, and the audit’s yearly total carries the same $0.04 rounding ($11.58 × 12 is $138.96, not $139.00).</p>'
     + '<p class="chip-row no-print">' + picker + '</p>'
     + detail
     + '<p style="margin:12px 0 0"><a class="btn ghost" href="#/subscriptions">Back to the audit ↑</a> <a class="btn ghost" href="#/calendar">Money calendar →</a></p></div>';
