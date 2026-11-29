@@ -61,6 +61,9 @@ async function showView(route) {
     // Transactions (v40): the recurring detector loads on demand
     // into its slot — the same pattern as the Insights lazy cards.
     fillRecurringSlot();
+    // Transactions (v43): the top-payees ranking loads on demand
+    // into its own slot, right below the detector.
+    fillPayeesSlot();
   }
   if (route === 'budgets') {
     renderBudgets(state, root);
@@ -152,6 +155,20 @@ function renderTransactionsLive() {
   if (currentRoute() !== 'transactions') return;
   renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
   fillRecurringSlot();
+  fillPayeesSlot();
+}
+
+// Top payees (v43): fills the Transactions page's slot from the
+// lazy payees.js module. Called on a full route render and on a
+// live re-render, because re-rendering the view replaces the
+// slot's contents — the import is cached after the first load,
+// and the picked payee lives in payees.js, so the detail
+// survives the refill.
+async function fillPayeesSlot() {
+  if (currentRoute() !== 'transactions') return;
+  const py = await import('./payees.js');
+  const slot = $('#tx-payees-slot', $('#view-transactions'));
+  if (slot) slot.innerHTML = py.payeeHTML(state);
 }
 
 // November pace alerts (v41): fills the Budgets page's slot from
@@ -775,6 +792,25 @@ app.addEventListener('click', async (e) => {
       row.style.outline = '2px solid var(--green-deep)';
       setTimeout(() => { row.style.outline = ''; }, 1600);
     }
+    return;
+  }
+  // ---- Top payees (v43): a row's "View" button, or the picker's
+  // "Clear", opens that payee's charges under the ranking. The
+  // detail fills in place — no re-render, so the picker choice
+  // survives and the page never jumps back to the top.
+  const payeePickBtn = t.closest('[data-payee-pick]');
+  if (payeePickBtn) {
+    const py = await import('./payees.js');
+    py.setSelectedPayee(payeePickBtn.dataset.payeePick);
+    await fillPayeesSlot();
+    const detail = document.querySelector('#payee-detail');
+    if (detail) detail.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (t.closest('[data-payee-clear]')) {
+    const py = await import('./payees.js');
+    py.setSelectedPayee('');
+    await fillPayeesSlot();
     return;
   }
   // ---- Net-worth month picker (v41) ----
@@ -2448,6 +2484,18 @@ app.addEventListener('change', (e) => {
       persist();
       renderMeetingLive();
     }
+    return;
+  }
+  // Top payees (v43): picking a payee in the ranking's picker
+  // shows that payee's charges under the table — a slot refill,
+  // not a full re-render, so the filter bar above keeps its text.
+  if (e.target.id === 'payee-pick') {
+    import('./payees.js').then(async (py) => {
+      py.setSelectedPayee(e.target.value);
+      await fillPayeesSlot();
+      const detail = document.querySelector('#payee-detail');
+      if (detail) detail.scrollIntoView({ block: 'start' });
+    });
     return;
   }
   if (e.target.id === 'f-cat' || e.target.id === 'f-kind' || e.target.id === 'f-who' || e.target.id === 'f-notes') rerender();

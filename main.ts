@@ -581,6 +581,40 @@
 // 0 JS errors, 0 external requests; phone scrollWidth 390 on
 // Dashboard, Transactions, Budgets, Net worth, Members, Meeting,
 // Insights, Audit, Review and Subscriptions.
+// v43 adds payees.js and pantryvalue.js (both lazy): a top-payees
+// ranking on the Transactions page — every 2026 expense grouped
+// by payee (the description before the " — " qualifier, the same
+// payeeKey the recurring detector uses, so "Rent — 3-bed house"
+// and "Rent" count as one payee), 35 payees and 97 charges
+// adding to $32,322.24, exactly the year's spending on the
+// Annual page — Rent #1 at $15,950.00 in 11 charges (49.3%),
+// Groceries #2 at $4,876.00, Transport #3 at $2,297.00, each row
+// with its charges, biggest charge and first–last span, and a
+// payee picker (or a click on a row) that opens that payee's own
+// charges underneath — plus a pantry value on the Groceries page:
+// $55.80 on hand ($38.40 of pantry staples at restock price +
+// $17.40 of grocery-list items already bought), a running-low
+// list of 4 staples ($25.00 to restock), weeks of cover where
+// the data supports it (tinned beans: 2 tins, 1 a week in the
+// pantry plan, 2 weeks; the other staples say plainly that no
+// weekly use is recorded), and cooking a dinner that uses a
+// countable pantry ingredient — one tin of beans per bean chilli
+// — drops the value by exactly $2.60, restored in full on
+// untick. No fraction is ever guessed: the stock notes give no
+// exact amount, so a staple counts at its full restock price and
+// the page says so. First load 6 files, 75,595 bytes gzip-9
+// (v42: 75,132, +463, target ≤ ~108 KB ✓); later by import()
+// 55 files, 267,578 bytes gzip-9 (v42: 53 files, 260,113, +7,465
+// — payees.js 3,171 + pantryvalue.js 4,273 lazy, grocery.js +21);
+// whole app 62 files, 1,149,724 bytes (v42: 60 files, 1,126,104,
+// +23,620). Screenshots re-shot fresh for v43: dashboard (Today
+// card), top payees, pantry value, and the payees ranking at
+// phone size. Verified: ~/workspace/makefun/
+// best-household-budget-site-20261126-1457/v43-verify.mjs, 84
+// PASS, 0 FAIL, 1,511 controls clicked, 0 JS errors, 0 external
+// requests; phone scrollWidth 390 on Dashboard, Transactions,
+// Grocery, Budgets, Net worth, Members, Meeting, Insights,
+// Audit, Review and Subscriptions.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

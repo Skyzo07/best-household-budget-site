@@ -5,6 +5,7 @@
 // All figures come from state; nothing is faked.
 import { categorySpend, money, money0, monthLabel, uid, todayISO } from './data.js';
 import { mealPlanHTML } from './mealplan.js';
+import { pantryValueHTML } from './pantryvalue.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -314,6 +315,7 @@ export function renderGrocery(state, root) {
     + '<div class="card" style="margin-top:16px"><h2>Pantry staples</h2><p class="muted small" style="margin-top:0">The cupboard, at a glance. “Add to list” puts a restock on the grocery list at its usual price — no re-typing, no forgotten oil.</p>'
     + '<ul class="tx-list">' + pantryRows + '</ul>'
     + '<p class="muted small">Tip: shop the list once a week instead of topping up daily. Groceries averaged ' + money(groceryAvg3(state, key)) + ' a month over the last three months — one big shop a week, planned from the dinners above, is where the saving hides.</p></div>'
+    + pantryValueHTML(state)
     + alertCard
     + priceCard;
 }

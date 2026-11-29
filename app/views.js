@@ -327,7 +327,10 @@ export function renderTransactions(state, root, filter, editingNoteId) {
     // Recurring detector (v40): the slot the detector fills on
     // demand — the card itself is a lazy import in main.js, so the
     // Transactions page stays first-load.
-    + '<div id="tx-recurring-slot"></div>';
+    + '<div id="tx-recurring-slot"></div>'
+    // Top payees (v43): the slot the payee ranking fills on
+    // demand — same lazy pattern as the detector above it.
+    + '<div id="tx-payees-slot"></div>';
 }
 
 // ---- Transactions filtering (v32) ----
