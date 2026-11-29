@@ -6,6 +6,7 @@
 import { categorySpend, money, money0, monthLabel, uid, todayISO } from './data.js';
 import { mealPlanHTML } from './mealplan.js';
 import { pantryValueHTML } from './pantryvalue.js';
+import { groceryTrendHTML, drawGroceryTrendChart } from './grocerytrend.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -317,7 +318,9 @@ export function renderGrocery(state, root) {
     + '<p class="muted small">Tip: shop the list once a week instead of topping up daily. Groceries averaged ' + money(groceryAvg3(state, key)) + ' a month over the last three months — one big shop a week, planned from the dinners above, is where the saving hides.</p></div>'
     + pantryValueHTML(state)
     + alertCard
-    + priceCard;
+    + priceCard
+    + '<div class="card" id="grocery-trend-card" style="margin-top:16px">' + groceryTrendHTML(state) + '</div>';
+  drawGroceryTrendChart(state, root);
 }
 
 // Small local helpers so the pantry tip never crashes on an empty month.

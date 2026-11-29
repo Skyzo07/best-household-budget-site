@@ -1069,6 +1069,17 @@ app.addEventListener('click', async (e) => {
     rerender();
     return;
   }
+  // ---- Grocery spend trend (v50): pick a month ----
+  // The picked month lives in grocerytrend.js module state, so
+  // it survives the re-render — the same pattern as the
+  // budget-vs-actual picker above it.
+  const gtBtn = t.closest('[data-gt-month]');
+  if (gtBtn) {
+    const gt = await import('./grocerytrend.js');
+    gt.setGroceryTrendMonth(gtBtn.dataset.gtMonth);
+    rerender();
+    return;
+  }
   // ---- Income vs spending bars (v48): pick a month ----
   // The picked month lives in incomebars.js module state, so it
   // survives the re-render — the same pattern as the trend picker.
