@@ -544,6 +544,10 @@ export function renderInsights(state, root) {
     // filled on demand from the lazy incomebars.js — the same
     // pattern as the category trends card below.
     + '<div id="insight-incomebars-slot" style="margin-top:16px"></div>'
+    // Month over month (v71): November against October, filled
+    // on demand from the lazy mom.js — the same pattern as the
+    // income bars above it.
+    + '<div class="card" style="margin-top:16px" id="insight-mom-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-top10-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-creep-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-trends-slot"></div>'

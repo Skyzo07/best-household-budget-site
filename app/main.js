@@ -146,6 +146,9 @@ async function showView(route) {
     // Insights (v48): the income-vs-spending bars load on demand
     // into their slot — the same pattern as the trends card.
     fillIncomeBarsSlot();
+    // Insights (v71): the month-over-month card loads on demand
+    // into its slot — the same pattern as the bars above it.
+    fillMomSlot();
   }
   // New sections load on demand so the first load stays small.
   if (route === 'bills') {
@@ -563,6 +566,17 @@ async function fillBbCountdownSlot() {
   const cd = await import('./bigbuycountdown.js');
   const slot = $('#bb-countdown-slot', $('#view-bigbuys'));
   if (slot) slot.innerHTML = cd.countdownHTML(state);
+}
+
+// Month over month (v71): fills the Insights page's slot
+// from the lazy mom.js module. Called on a full route render
+// and on a live re-render — the picked month survives because
+// it lives in mom.js.
+async function fillMomSlot() {
+  if (currentRoute() !== 'insights') return;
+  const mm = await import('./mom.js');
+  const slot = $('#insight-mom-slot', $('#view-insights'));
+  if (slot) slot.innerHTML = mm.momHTML(state);
 }
 
 // Income vs spending bars (v48): fills the Insights page's slot
@@ -1442,6 +1456,16 @@ app.addEventListener('click', async (e) => {
       persist();
       rerender();
     }
+    return;
+  }
+  // ---- Insights month over month (v71): pick a month and
+  // compare it with the month before it. The picked month
+  // lives in mom.js module state, so it survives the re-render.
+  const momBtn = t.closest('[data-mom-month]');
+  if (momBtn) {
+    const mm = await import('./mom.js');
+    mm.setMomMonth(momBtn.dataset.momMonth);
+    rerender();
     return;
   }
   // ---- Insights category drill-down (v13) ----
