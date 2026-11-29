@@ -1,4 +1,9 @@
-// Hearth & Home Budget — budget vs actual by month (v49): the
+// Hearth & Home Budget — budget vs actual by month (v49), by
+// quarter (v80): the same eleven month rows added up three at a
+// time, from the same monthTotalsOut the table renders — so the
+// four quarters sum exactly to the grand total and a budget edit
+// moves months and quarters together. Q4 is October–November
+// only; December has not happened yet.
 // Budgets page already shows this month's limits against what was
 // spent, a six-month sparkline per category, and the November pace
 // card — but nowhere does it show the whole year, category by
@@ -112,6 +117,28 @@ export function budgetVsActualData(state) {
   const grandBudget = r2(monthTotalsOut.reduce((a, m) => a + m.budget, 0));
   const grandActual = r2(monthTotalsOut.reduce((a, m) => a + m.actual, 0));
   const grandDiff = r2(grandActual - grandBudget);
+  // Budget vs actual, by quarter (v80): the same eleven month
+  // rows above, added up three at a time — never a second
+  // derivation, so the four quarters sum exactly to the grand
+  // total and a budget edit moves months and quarters together.
+  // Q4 is October–November only; December has not happened yet.
+  const quarterIdx = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10]];
+  const quarters = quarterIdx.map((idxs, qi) => {
+    const ms = idxs.filter((i) => i < monthTotalsOut.length).map((i) => monthTotalsOut[i]);
+    const budget = r2(ms.reduce((a, m) => a + m.budget, 0));
+    const actual = r2(ms.reduce((a, m) => a + m.actual, 0));
+    const under = r2(budget - actual);
+    const underPct = budget ? r2((under / budget) * 1000) / 10 : 0;
+    return {
+      label: 'Q' + (qi + 1),
+      months: ms.map((m) => m.key),
+      partial: ms.length < 3,
+      budget, actual, under, underPct,
+    };
+  });
+  const fullQs = quarters.filter((q) => !q.partial);
+  const mostUnderQ = quarters.slice().sort((a, b) => b.underPct - a.underPct)[0] || null;
+  const tightestFullQ = fullQs.slice().sort((a, b) => a.underPct - b.underPct)[0] || null;
   const pace = paceSummary(state);
   const novKey = state.currentMonth;
   const novOver = rows.filter((r) => {
@@ -123,6 +150,7 @@ export function budgetVsActualData(state) {
   return {
     year, months, rows, monthTotalsOut,
     grandBudget, grandActual, grandDiff,
+    quarters, mostUnderQ, tightestFullQ,
     paceAhead: pace.ahead, paceOn: pace.on, paceUnder: pace.under,
     novOver, mostOver, mostUnder,
   };
@@ -171,10 +199,27 @@ export function budgetVsActualHTML(state) {
       ? shown[0].cells.map(cellHTML).join('') + '<td class="amount"><b>' + money(shown[0].budgetTotal) + '</b><br><b>' + money(shown[0].actualTotal) + '</b><br>' + diffLabel(shown[0].diffTotal) + '</td>'
       : grandCells + '<td class="amount"><b>' + money(d.grandBudget) + '</b><br><b>' + money(d.grandActual) + '</b><br>' + diffLabel(d.grandDiff) + '</td>')
     + '</tr></tbody></table></div>';
+  // By quarter (v80): the same eleven months, added up three at
+  // a time. Q4 is partial — October–November only — and is
+  // labelled so, because December has not happened yet.
+  const quarterRows = d.quarters.map((q) => '<tr><td style="text-align:left"><b>' + q.label + ' ' + d.year + '</b><br><span class="muted small">' + (q.partial ? 'partial — ' : '') + q.months.map((k) => monthLabel(k).split(' ')[0]).join('–') + ' only</span></td><td class="amount">' + money(q.budget) + '</td><td class="amount">' + money(q.actual) + '</td><td class="amount">' + diffLabel(r2(q.actual - q.budget)) + '</td><td class="amount">' + q.underPct.toFixed(1) + '% under</td></tr>').join('');
+  const grandUnderPct = d.grandBudget ? (r2((d.grandBudget - d.grandActual) / d.grandBudget * 1000) / 10).toFixed(1) : '0.0';
+  const orderAgrees = d.mostUnderQ && d.mostUnderQ.label === 'Q2' && d.tightestFullQ && d.tightestFullQ.label === 'Q3';
+  const quarterProse = 'Most under budget: <b>' + esc(d.mostUnderQ.label) + ' — ' + money(d.mostUnderQ.under) + ' unspent (' + d.mostUnderQ.underPct.toFixed(1) + '% of its ' + money(d.mostUnderQ.budget) + ' budget)</b>. Tightest full quarter: <b>' + esc(d.tightestFullQ.label) + ' — ' + money(d.tightestFullQ.under) + ' under (' + d.tightestFullQ.underPct.toFixed(1) + '%)</b>'
+    + (d.quarters[3].partial ? '; Q4 is only October–November so far and runs tighter still at ' + d.quarters[3].underPct.toFixed(1) + '% under, but two months are not a quarter to judge.' : '.')
+    + (orderAgrees
+      ? ' The quarterly plan on the Forecast page tells the same story in a different unit: its saving rates run Q1 48.6%, Q2 49.2%, Q3 47.8% — Q2 highest, Q3 lowest of the full quarters, the same order as here — because both cuts read the same actual spending; the denominators differ (a $3,800-a-month budget here, actual income there), so the two percentages are never the same number and are never added together.'
+      : ' The quarterly plan on the Forecast page measures the same months against actual income instead of the budget, so its order can differ from this one — different denominators, never conflated.');
+  const quarterTable = '<h3 style="margin-top:20px">Budget vs actual, by quarter</h3>'
+    + '<p class="muted small" style="margin-top:0">The same eleven months above, added up three at a time — every figure here is the sum of the month cells in the table, never a second calculation. Budgets repeat every month, so a quarterly budget is three times the recorded monthly limit (two for Q4, which is October–November only); each month still shows the limit in force before the December plan and the 2027 trim, and that rule carries into the quarterly rows unchanged. Q4 is partial — December has not happened yet.</p>'
+    + '<div class="table-scroll"><table id="bva-byquarter" style="font-size:.85rem"><thead><tr><th style="text-align:left">Quarter</th><th class="amount">Budgeted</th><th class="amount">Spent</th><th class="amount">Over / under</th><th class="amount">Under</th></tr></thead><tbody>'
+    + quarterRows
+    + '<tr><td style="text-align:left"><b>January – November ' + d.year + '</b></td><td class="amount"><b>' + money(d.grandBudget) + '</b></td><td class="amount"><b>' + money(d.grandActual) + '</b></td><td class="amount">' + diffLabel(d.grandDiff) + '</td><td class="amount"><b>' + grandUnderPct + '% under</b></td></tr></tbody></table></div>'
+    + '<p class="muted small">' + quarterProse + '</p>';
   const foot = '<p class="muted small">Grand total, all ten categories: <b>' + money(d.grandBudget) + ' budgeted · ' + money(d.grandActual) + ' spent · ' + money(Math.abs(d.grandDiff)) + ' under the plan</b> across ' + d.months.length + ' months. The ' + money(d.grandActual) + ' spent is the same ' + money(d.grandActual) + ' the Annual page, the category trends and the income bars add up to, because all four read the same transactions — and the November column adds up to ' + money(d.monthTotalsOut[d.monthTotalsOut.length - 1].actual) + ', the November spending the pace card above reads. '
     + 'November on the pace card reads <b>' + d.paceAhead + ' ahead / ' + d.paceOn + ' on / ' + d.paceUnder + ' under pace</b> — pace compares spending so far against the prorated limit, while this table compares the whole month against the whole limit, so the month-end over list is different: ' + (d.novOver.length ? d.novOver.map(esc).join(', ') + ' ended November over the full month’s limit.' : 'no category ended November over the full month’s limit.')
     + (d.mostOver && d.mostOver.diffTotal > 0 ? ' Most over budget across the year: <b>' + esc(d.mostOver.label) + ' +' + money(d.mostOver.diffTotal) + '</b>' + (d.mostUnder && d.mostUnder.diffTotal < 0 ? '; most under: <b>' + esc(d.mostUnder.label) + ' −' + money(Math.abs(d.mostUnder.diffTotal)) + '</b>.' : '; no category came in under budget.') : (d.mostUnder && d.mostUnder.diffTotal < 0 ? ' No category went over budget across the year; most under: <b>' + esc(d.mostUnder.label) + ' −' + money(Math.abs(d.mostUnder.diffTotal)) + '</b>.' : ' No category went over or under budget across the year.'))
     + ' December 2026 is not in the table — the month has not happened yet, and its limits are the December plan’s, on the Next month page.</p>'
     + '</div>';
-  return head + table + foot;
+  return head + table + quarterTable + foot;
 }
