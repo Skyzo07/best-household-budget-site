@@ -167,6 +167,45 @@ export function simSoloProjection(state, id) {
   return simProjection(state, [id]);
 }
 
+// ---- Best value: points per $100 of cash (v76) ----
+// The ranking re-uses the SAME priced deltas simSoloProjection
+// already computed — never a second, hand-typed figure. Cash cost
+// is what the move takes out of the household's pocket: a one-off
+// outlay for the top-up, the debt extra and the challenge; a
+// yearly saving (negative cost) for cancelling or downgrading,
+// because those moves pay the household instead of costing it.
+// Points per $100 is delta / cost * 100, only for moves that cost
+// cash and gain points. A move that gains points while costing
+// nothing (or saving money) is labelled "free points" — dividing
+// by zero would print Infinity, so it is never computed. A move
+// that gains 0 points has no points-per-$100 at all and ranks
+// last, however much cash it saves.
+export function simValueRows(state) {
+  const live = moneyScore(state);
+  const t = subTotals(state, state.currentMonth);
+  const acts = simActions(state);
+  const rows = acts.map((a) => {
+    const solo = simSoloProjection(state, a.id);
+    const delta = round1(solo.total - live.total);
+    let cost = 0;
+    let costText = '';
+    if (a.id === 'cancel-unused') { cost = -round2(t.cancelSaving); costText = 'Saves ' + money(t.cancelSaving) + ' a year'; }
+    else if (a.id === 'downgrade') { cost = -round2(t.downgradeSaving); costText = 'Saves ' + money(t.downgradeSaving) + ' a year'; }
+    else if (a.id === 'emergency-topup') { cost = a.toGo; costText = money(a.toGo) + ' once'; }
+    else if (a.id === 'debt-500') { cost = 500; costText = '$500.00 once'; }
+    else if (a.id === 'finish-challenge') { cost = a.cost; costText = money(a.cost) + ' across ' + a.weeksLeft + ' weeks'; }
+    const pp100 = (cost > 0 && delta > 0) ? round2((delta / cost) * 100) : null;
+    const kind = (delta > 0 && cost <= 0) ? 'free' : (delta <= 0 ? 'zero' : 'paid');
+    return { id: a.id, title: a.title, delta, cost, costText, pp100, kind, soloRounded: solo.rounded };
+  });
+  // Best value first: free points, then highest points per $100,
+  // then the moves that buy no points at all.
+  const rankOf = (r) => (r.kind === 'free' ? 0 : (r.kind === 'paid' ? 1 : 2));
+  rows.sort((x, y) => rankOf(x) - rankOf(y) || (y.pp100 || 0) - (x.pp100 || 0) || y.delta - x.delta);
+  rows.forEach((r, i) => { r.rank = i + 1; });
+  return rows;
+}
+
 // Which moves are ticked in the simulator. Module state only —
 // ticking a box is a "what if", not a change to the household, so
 // it is never saved.
@@ -221,7 +260,31 @@ export function simulatorHTML(state) {
   const overCapNote = proj.factors.some((f) => f.points > f.max)
     ? '<p class="muted small">Momentum is over its 10-point cap in this projection: the score counts weeks paid (' + proj.challenge.weeksDone + ') against weeks elapsed this year (' + proj.weeksElapsed + '), and paying all 52 weeks overshoots it. That is the score’s own maths, not a rounding error — the factor itself never pays more than the weeks that have happened, but the score does not clamp it.</p>'
     : '';
+  const valueRows = simValueRows(state);
   const downSaving = subTotals(state, state.currentMonth).downgradeSaving;
+  // Caveat figures, read live off state (not off the action list,
+  // so they stay true even after a move is applied and drops out).
+  const chNow = challengeSaved(state);
+  let challengeCost = 0;
+  {
+    const paidSet = new Set((state.challenges && state.challenges.fiftyTwo && state.challenges.fiftyTwo.paid) || []);
+    for (let w = 1; w <= 52; w++) if (!paidSet.has(w)) challengeCost += weekAmount(chNow.mode || 'grow', w);
+    challengeCost = round2(challengeCost);
+  }
+  const interestSaved500 = round2(simulatorResults(state, 0).ava.interest - simulatorResults(state, 500).ava.interest);
+  const valueSection = valueRows.length
+    ? '<h3 style="margin:20px 0 8px">Best value — points per $100 of cash</h3>'
+      + '<p class="muted" style="margin:0 0 8px">The same five moves, ranked by what each score point costs — cheapest points first. Points gained and cash cost both come from the live pricing above, so the ranking moves when the household changes: apply a move and it drops out of the list, and the rest re-price.</p>'
+      + '<div class="table-scroll"><table id="sim-value-rank"><thead><tr><th>Rank</th><th>Move</th><th class="amount">Points gained</th><th class="amount">Cash it costs</th><th class="amount">Points per $100</th></tr></thead><tbody>'
+      + valueRows.map((r) => '<tr data-value-id="' + r.id + '"><td><b>#' + r.rank + '</b>' + (r.rank === 1 ? ' — best value' : '') + '</td>'
+        + '<td>' + esc(r.title) + '</td>'
+        + '<td class="amount"><b>' + (r.delta > 0 ? '+' + r.delta : '±0.0') + '</b> (score ' + r.soloRounded + ')</td>'
+        + '<td class="amount">' + esc(r.costText) + '</td>'
+        + '<td class="amount">' + (r.kind === 'free' ? '<b>free points</b> — it saves cash and still gains ' + r.delta + ' points' : (r.kind === 'zero' ? '— no points to price' : '<b>' + r.pp100.toFixed(2) + '</b>')) + '</td></tr>').join('')
+      + '</tbody></table></div>'
+      + '<p class="muted small">Downgrading ranks last on points because it buys 0 of them — but it still saves ' + money(downSaving) + ' a year in real cash, so last on this table does not mean worthless. Cancelling is the only move that is free points: it saves ' + money(subTotals(state, state.currentMonth).cancelSaving) + ' a year and gains points on top. Note the time basis is not like-for-like — the two subscription moves save money every year, while the other three are one-off cash — so treat the ranking as a guide to the cheapest points, not as a price list.</p>'
+      + '<p class="muted small"><b>What this ranking cannot prove:</b> points are the score’s own maths, not money — the cheapest points are not necessarily the best use of cash. Finishing the challenge puts ' + money(challengeCost) + ' into savings, money the household cannot spend that month, while the $500 debt extra cuts ' + money(interestSaved500) + ' of interest instead. Spend on the household’s real needs first; use the ranking only to see which move buys score points cheapest.</p>'
+    : '';
   const downgradeNote = selected.includes('downgrade') || acts.some((a) => a.id === 'downgrade')
     ? '<p class="muted small">Downgrading moves no score factor at all: the score prices the rules (an unused subscription breaks one), the balances and the challenge — not the subscription bill itself. The ' + money(downSaving) + ' a year it saves is real money; it just is not score points.</p>'
     : '';
@@ -229,6 +292,7 @@ export function simulatorHTML(state) {
   return '<div class="card" id="score-simulator" style="margin-top:16px"><h2>Score simulator — try the moves before making them</h2>'
     + '<p class="muted" style="margin-top:0">Five concrete moves, each priced live by the score’s own six factors — tick one and the projection below is the score a household that had already made that move would earn. The live score above (' + live.rounded + ' / 100) never moves while you tick boxes; only the projection moves. An Apply writes the real change and the live score follows at once — except the debt extra, which books the payment in the December plan and moves the score when the $500 is actually paid.</p>'
     + (acts.length ? '<div class="goal-grid">' + rows + '</div>' : '<p class="empty">Every move on this list is already done — the household has cancelled the unused subscriptions, downgraded the barely-used ones, filled the emergency fund, booked the debt extra and finished the challenge. Holding the run is the work now.</p>')
+    + valueSection
     + '<h3 style="margin:20px 0 8px">Projected score' + (anyOn ? ' — ' + selected.length + ' move' + (selected.length === 1 ? '' : 's') + ' ticked' : ' — nothing ticked yet') + '</h3>'
     + '<p style="margin:0 0 8px">Live <b>' + live.rounded + ' / 100 · ' + esc(live.grade.word) + '</b>' + (anyOn ? ' → projected <b>' + proj.rounded + ' / 100 · ' + esc(proj.grade.word) + '</b> (' + (totalDelta > 0 ? '+' + totalDelta : String(totalDelta)) + ' points)' : ' — tick a move above to see the projection.') + '</p>'
     + '<div class="table-scroll"><table><thead><tr><th>Factor</th><th class="amount">Now</th><th class="amount">Projected</th><th class="amount">Change</th></tr></thead><tbody>'
