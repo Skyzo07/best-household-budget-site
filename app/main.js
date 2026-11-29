@@ -18,7 +18,7 @@ const app = $('#app');
 function currentRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const base = h.split('/')[0];
-  return ['score', 'cover', 'negotiate', 'backup', 'yearend', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
+  return ['score', 'cover', 'negotiate', 'backup', 'yearend', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'audit', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when'].includes(base) ? base : 'dashboard';
 }
 
 // Person id from a #/members/<id> hash, or '' on the members overview.
@@ -29,7 +29,7 @@ function currentMemberId() {
 }
 
 async function showView(route) {
-  for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'backup', 'yearend', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
+  for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'backup', 'yearend', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'audit', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
   }
   for (const a of document.querySelectorAll('[data-nav]')) {
@@ -81,6 +81,7 @@ async function showView(route) {
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
   if (route === 'review') (await import('./review.js')).renderReview(state, root);
+  if (route === 'audit') (await import('./audit.js')).renderAudit(state, root);
   if (route === 'networth') (await import('./networth.js')).renderNetworth(state, root);
   if (route === 'whatif') (await import('./whatif.js')).renderWhatif(state, root);
   if (route === 'checkin') (await import('./checkin.js')).renderCheckin(state, root);
@@ -221,6 +222,13 @@ async function renderForecastLive() {
 async function renderReviewLive() {
   if (currentRoute() !== 'review') return;
   (await import('./review.js')).renderReview(state, $('#view-review'));
+}
+
+// Re-render just the Monthly audit view (used after dismissing,
+// marking done, restoring or re-running a finding).
+async function renderAuditLive() {
+  if (currentRoute() !== 'audit') return;
+  (await import('./audit.js')).renderAudit(state, $('#view-audit'));
 }
 
 // Re-render just the Net worth view (used while typing a target).
@@ -615,6 +623,56 @@ app.addEventListener('click', async (e) => {
     persist();
     rerender();
     return;
+  }
+  // ---- Saving-rate trend (v38): pick a month to see its own
+  // income, spending, saved $ and rate. The picker is module
+  // state in review.js, so the choice survives a re-render.
+  const trendBtn = t.closest('[data-trend-month]');
+  if (trendBtn) {
+    const review = await import('./review.js');
+    review.setTrendMonth(trendBtn.dataset.trendMonth);
+    renderReviewLive();
+    return;
+  }
+  // ---- Monthly audit (v38): Dismiss / Mark done take a finding
+  // out of the open list and out of the score; Restore puts it
+  // back; Undo puts the last action back where it was; Re-run
+  // stamps today's date on the audit. None of these touch the
+  // figures — the findings are recomputed live on every render.
+  const auditActBtn = t.closest('[data-audit-dismiss],[data-audit-done],[data-audit-restore],[data-audit-undo],[data-audit-rerun]');
+  if (auditActBtn) {
+    const audit = await import('./audit.js');
+    if (auditActBtn.dataset.auditDismiss !== undefined) {
+      audit.dismissFinding(state, auditActBtn.dataset.auditDismiss);
+      persist();
+      renderAuditLive();
+      return;
+    }
+    if (auditActBtn.dataset.auditDone !== undefined) {
+      audit.markFindingDone(state, auditActBtn.dataset.auditDone);
+      persist();
+      renderAuditLive();
+      return;
+    }
+    if (auditActBtn.dataset.auditRestore !== undefined) {
+      audit.restoreFinding(state, auditActBtn.dataset.auditRestore);
+      persist();
+      renderAuditLive();
+      return;
+    }
+    if (auditActBtn.dataset.auditUndo !== undefined) {
+      audit.undoAuditAction(state);
+      persist();
+      renderAuditLive();
+      return;
+    }
+    if (auditActBtn.dataset.auditRerun !== undefined) {
+      audit.rerunAudit(state);
+      persist();
+      renderAuditLive();
+      window.alert('Audit re-run — last audited ' + todayISO() + '. Every finding is computed live from the records, so anything that changed since the last run is already in the list.');
+      return;
+    }
   }
   // ---- Net worth target (v11) ----
   const nwAimBtn = t.closest('[data-nw-aim]');

@@ -438,6 +438,49 @@
 // ~/workspace/makefun/best-household-budget-site-20261126-1457/
 // v35-verify.mjs; phone scrollWidth 390 on Dashboard, Bills,
 // Annual, Grocery, Insights, Streaks, Members, Transactions.
+// v36 adds envelopehistory.js and annualstatement.js (both lazy):
+// envelope history — fill vs spend month by month, January to
+// November 2026, for each of the six envelopes, with over/under
+// measured against the envelope's budget and a suggested December
+// fill — plus a printable annual statement on the Reports page.
+// First load 6 files, 69,670 bytes gzip-9 (target ≤ ~94 KB);
+// later by import() 43 files; whole app 49 files, 969,926 bytes.
+// v37 adds renewalcalendar.js and challengegrid.js (both lazy): a
+// 90-day subscription renewal calendar on the Subscriptions page
+// (36 renewals, $696.06 coming due on 29 Nov 2026, Pause/Restore/
+// Undo) and a 52-cell 52-week challenge progress grid on the
+// Savings page (20 of 52 paid, $210.00, finish 11 Jul 2027).
+// First load 6 files, 72,082 bytes gzip-9 (target ≤ ~96 KB);
+// later by import() 45 files; whole app 51 files, 1,001,057 bytes.
+// v38 adds audit.js (lazy): a monthly audit at #/audit — eight
+// findings computed live from the household's own records (groceries
+// envelope $41.85 over budget year to date; 2 subscriptions unused
+// 60+ days, $491.34 a year on the table; 2 house rules broken,
+// $39.03 a month; 104 of 113 transactions with no note; 32 challenge
+// weeks, $1,168.00, still to save; emergency fund 73%, $1,650.00 to
+// go; life + income-protection gaps, about $17,550 of income at
+// risk, closed only when both are on the Cover plan; car insurance
+// renewing 22 Dec 2026, $95.00 a month, up 8.0%), each with a
+// severity, a $ impact and a link to the page that fixes it, Dismiss
+// / Mark done / Restore / Undo persisted in state.audit, an audit
+// score (100 minus the open findings' money at stake as a share of
+// a year's income — 69 / 100 with all eight open) and a "last
+// audited" date — plus a saving-rate trend on the Year in review
+// page: one bar per month Jan–Nov (year average 48.3%, best Feb
+// 50.6% / $2,857.00 saved) with the average as a dashed line and a
+// month picker showing that month's income, spending, saved $ and
+// rate. First load 6 files, 73,146 bytes gzip-9 (v37: 72,082, +1,064,
+// target ≤ ~98 KB ✓); later by import() 45 files, 230,978 bytes
+// gzip-9 (v37: 222,710, +8,268 — audit.js 7,176 lazy, review.js
+// 5,015 → 6,220); whole app 52 files, 1,032,686 bytes (v37:
+// 51 files, 1,001,057, +31,629). Verified:
+// ~/workspace/makefun/best-household-budget-site-20261126-1457/
+// v38-verify.mjs, 113 PASS, 0 FAIL, 1,371 controls clicked,
+// 0 JS errors, 0 external requests; phone scrollWidth 390 on
+// Dashboard, Bills, Annual, Grocery, Insights, Streaks, Members,
+// Transactions, Envelopes, Reports, Envelope review, Subscriptions,
+// Savings, Audit and Review (the Review month-by-month table now
+// scrolls inside .table-scroll, like the v36 Reports fix).
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

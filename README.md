@@ -74,7 +74,34 @@ account, no server, nothing leaves your browser. Built for the make.fun
   the targets. Add a transaction anywhere — a $500 grocery shop makes
   it the biggest single purchase at once — and the whole story moves.
   The Dashboard shows the year at a glance with the saving target
-  and the pace beside it.
+  and the pace beside it. **Saving-rate trend (v38):** a bar per
+  month, January to November, of the share of income that stayed —
+  **48.3% on average for the year, best month February 50.6%
+  ($2,857.00 saved), tightest October 46.7%** — with the year
+  average as a dashed line across the bars and a month picker that
+  shows any month's own income, spending, saved $ and rate
+  (November: $5,850.00 in, $3,058.49 out, $2,791.51 saved, 47.7%).
+- **Monthly audit (v38)** — the household's own records checked
+  against each other, once a month, and written up as findings —
+  each one with a severity, a money figure and a link to the page
+  that fixes it. **8 findings, audit score 69 / 100:** the
+  Groceries envelope **$41.85 over budget** year to date (over in
+  4 of 11 months, biggest October $690.05); **2 subscriptions
+  unused 60+ days** (Duolingo Plus, National Geographic — $491.34 a
+  year on the table with the three downgrades); **2 house rules
+  broken costing $39.03 a month**; **104 of 113 transactions with
+  no note**; **32 challenge weeks still to save ($1,168.00)**; the
+  **emergency fund at 73% ($1,650.00 to go)**; **life insurance
+  and income protection not held — about $17,550 of income at
+  risk** (closed only when both are added to the Cover plan); and
+  **car insurance renewing in 23 days** (22 December 2026, $95.00
+  a month, up 8.0%). The score is 100 minus the open findings'
+  money at stake as a share of a year's income. **Dismiss** and
+  **Mark done** take a finding out of the score, with Undo and
+  Restore; **Re-run the audit** stamps today's date. And the page
+  says plainly what it could not check — December has not happened
+  yet, the subscription dates are the household's own log, and no
+  valuation is on file for the home-insurance rebuild cost.
 - **What-if planner** — try a change before you make it, and see what it
   does to the whole household. Three levers, all from the household's own
   figures: **trim a category** (dining out, groceries, fun & family — the

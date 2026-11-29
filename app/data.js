@@ -686,6 +686,22 @@ export function yearendStore(state) {
   return state.yearend;
 }
 
+// The monthly audit's record (v38): which findings the household
+// has marked done or dismissed, and when the audit last ran. The
+// findings themselves are never stored — they are recomputed live
+// from the household's own records every time the audit page opens,
+// so a tick can never disagree with the numbers it was made from.
+// A finding with no record is open. lastAudited starts as today
+// the first time the audit is opened.
+export function auditStore(state) {
+  if (!state.audit || typeof state.audit !== 'object') state.audit = { done: {}, dismissed: {}, lastAudited: '' };
+  if (!state.audit.done || typeof state.audit.done !== 'object') state.audit.done = {};
+  if (!state.audit.dismissed || typeof state.audit.dismissed !== 'object') state.audit.dismissed = {};
+  if (typeof state.audit.lastAudited !== 'string') state.audit.lastAudited = '';
+  if (!state.audit.lastAudited) state.audit.lastAudited = todayISO();
+  return state.audit;
+}
+
 // The cover plan (v30): the gaps the household has decided to close
 // — life insurance and income protection — held as a plan, not as
 // policies, until the household actually buys them. A planned gap

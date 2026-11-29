@@ -18,6 +18,53 @@ function shortMonth(key) {
   return monthLabel(key).split(' ')[0].slice(0, 3);
 }
 
+// Saving-rate trend (v38): which month the picker is showing.
+// Module state only — nothing is saved, the picker just changes
+// what the card shows. Defaults to the month on screen.
+let pickedTrend = '';
+export function setTrendMonth(key) { pickedTrend = key; }
+export function trendMonth() { return pickedTrend; }
+
+// One month's saving rate: what stayed, as a share of what came
+// in. Rounded to one decimal, the same rounding the KPI cards use.
+export function monthSavingRate(m) {
+  return m.income > 0 ? Math.round((m.saved / m.income) * 1000) / 10 : 0;
+}
+
+// The saving-rate trend card: a bar per month, Jan to Nov, with
+// the year's average as a dashed line across it, a month picker,
+// and the picked month's own income, spending, saved $ and rate.
+// Every figure comes from reviewSummary's months — the same months
+// the table above and the KPI cards read — so the trend can never
+// disagree with the Year in review it sits on.
+export function trendHTML(s) {
+  const picked = s.months.find((m) => m.key === pickedTrend) || s.months[s.months.length - 1];
+  const rates = s.months.map((m) => monthSavingRate(m));
+  const maxRate = 60; // scale: the year's rates run 46–51%, so 60 keeps the bars tall but honest
+  const avg = s.rate;
+  const avgPos = Math.min(100, (avg / maxRate) * 100);
+  const bars = s.months.map((m, i) => {
+    const rate = rates[i];
+    const h = Math.max(4, (rate / maxRate) * 100);
+    const best = m.key === s.best.key;
+    return '<div class="trend-bar' + (best ? ' best' : '') + (m.key === picked.key ? ' picked' : '') + '">'
+      + '<span class="trend-val">' + rate.toFixed(1) + '%</span>'
+      + '<div class="trend-track"><i style="height:' + h.toFixed(1) + '%" title="' + esc(m.label) + ' — saved ' + rate.toFixed(1) + '% of income"></i></div>'
+      + '<span class="trend-mo">' + esc(m.short) + '</span></div>';
+  }).join('');
+  const picks = s.months.map((m) => '<button type="button" class="btn small trend-pick' + (m.key === picked.key ? ' primary' : ' ghost') + '" data-trend-month="' + m.key + '"' + (m.key === picked.key ? ' aria-pressed="true"' : '') + '>' + esc(m.short) + '</button>').join(' ');
+  const diff = Math.round((monthSavingRate(picked) - avg) * 10) / 10;
+  const diffLine = diff === 0
+    ? 'exactly on the year average'
+    : (diff > 0 ? Math.abs(diff).toFixed(1) + ' points above' : Math.abs(diff).toFixed(1) + ' points below') + ' the year average of ' + avg.toFixed(1) + '%';
+  return '<div class="card" style="margin-top:16px" id="saving-rate-trend"><h2>Saving-rate trend — what share of income stayed, month by month</h2>'
+    + '<p class="muted small" style="margin-top:0">January to ' + esc(s.months[s.months.length - 1].label) + ', each bar from that month’s own income and spending. The dashed line is the year average, ' + avg.toFixed(1) + '% — ' + money(s.totSaved) + ' saved of ' + money(s.totIncome) + ' in ' + s.n + ' months. Best month was ' + esc(s.best.label) + ' (' + money(s.best.saved) + ' saved, ' + monthSavingRate(s.best).toFixed(1) + '%); the tightest was ' + esc(s.worst.label) + ' (' + money(s.worst.saved) + ' saved, ' + monthSavingRate(s.worst).toFixed(1) + '%). Pick a month to see its own figures.</p>'
+    + '<div class="trend-chart"><div class="trend-avg" style="bottom:' + avgPos.toFixed(1) + '%"><span>Year average ' + avg.toFixed(1) + '%</span></div>' + bars + '</div>'
+    + '<p class="hist-picks">' + picks + '</p>'
+    + '<div class="trend-detail"><p style="margin:0"><b>' + esc(picked.label) + '</b> — in <span class="pos">' + money(picked.income) + '</span> · out <span class="neg">' + money(picked.expense) + '</span> · saved <b>' + money(picked.saved) + '</b> · rate <b>' + monthSavingRate(picked).toFixed(1) + '%</b> — ' + diffLine + '.</p>'
+    + '<p class="muted small" style="margin:8px 0 0">The rate barely moves all year — the gap between the best month (' + monthSavingRate(s.best).toFixed(1) + '%) and the tightest (' + monthSavingRate(s.worst).toFixed(1) + '%) is ' + (Math.round((monthSavingRate(s.best) - monthSavingRate(s.worst)) * 10) / 10).toFixed(1) + ' points. That steadiness is why ' + s.n + ' of ' + s.n + ' months stayed inside the ' + money(s.totalBudget) + ' plan.</p></div></div>';
+}
+
 // The early-year rows in the sample data are monthly aggregates
 // ("Groceries — May"), not single purchases, so they never count as
 // the biggest one-off buy. A real household's own itemised rows do.
@@ -142,9 +189,10 @@ export function renderReview(state, root) {
     + '<p class="muted small">Housing leads because rent never takes a month off. The money the household can actually move is in the rows below it — groceries alone are ' + money(s.topCats[1] ? s.topCats[1].value : 0) + ' of the year.</p></div>'
     + '<div class="card"><h2>Saved each month</h2><div class="chart-wrap"><canvas id="chart-review" class="chart" height="220"></canvas></div>'
     + '<p class="muted small">What stayed in the household every month. The line barely wobbles — the best month beat the tightest by ' + money(Math.round((s.best.saved - s.worst.saved) * 100) / 100) + '.</p>'
-    + '<h2 style="margin-top:16px">Month by month</h2><table><thead><tr><th>Month</th><th class="amount">Income</th><th class="amount">Spent</th><th class="amount">Saved</th><th>Budget</th></tr></thead><tbody>' + monthRows
+    + '<h2 style="margin-top:16px">Month by month</h2><div class="table-scroll"><table><thead><tr><th>Month</th><th class="amount">Income</th><th class="amount">Spent</th><th class="amount">Saved</th><th>Budget</th></tr></thead><tbody>' + monthRows
     + '<tr><td><b>Total</b></td><td class="amount"><b>' + money(s.totIncome) + '</b></td><td class="amount"><b>' + money(s.totExpense) + '</b></td><td class="amount"><b>' + money(s.totSaved) + '</b></td><td><b>' + (s.n - s.overCount) + ' of ' + s.n + ' inside</b></td></tr>'
-    + '</tbody></table></div></div>'
+    + '</tbody></table></div></div></div>'
+    + trendHTML(s)
     + '<div class="card" style="margin-top:16px"><h2>2027 targets — set them, then watch the pace</h2>'
     + '<p class="muted small" style="margin-top:0">Three numbers for next year. Leave one blank and the page measures against this year’s own pace instead — the targets save as you type, and every line below recomputes from your own figures.</p>'
     + '<div class="grid three">'

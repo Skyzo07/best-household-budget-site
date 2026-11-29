@@ -591,3 +591,25 @@ tr.flash td { background: var(--gold-soft, #fbf3dd); }
 @media (max-width: 700px) {
   .cg-grid { grid-template-columns: repeat(7, 1fr); }
 }
+
+/* ---- v38: monthly audit cards + saving-rate trend ---- */
+.audit-card { border-left: 4px solid var(--line); }
+.audit-card.sev-high { border-left-color: var(--red); }
+.audit-card.sev-medium { border-left-color: var(--gold); }
+.audit-card.sev-low { border-left-color: var(--green); }
+.trend-chart { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 190px; padding: 18px 4px 0; border-bottom: 1px solid var(--line); }
+.trend-bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.trend-val { font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.trend-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.trend-track i { display: block; width: min(34px, 80%); background: var(--green); border-radius: 4px 4px 0 0; }
+.trend-bar.best .trend-track i { background: var(--gold); }
+.trend-bar.picked .trend-track i { outline: 2px solid var(--green-deep); outline-offset: 1px; }
+.trend-mo { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+.trend-avg { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--red); pointer-events: none; }
+.trend-avg span { position: absolute; right: 0; top: -18px; font-size: .72rem; font-weight: 700; color: var(--red); background: #fff; padding: 0 4px; }
+.trend-detail { background: var(--green-soft); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+.trend-pick { margin: 2px; }
+@media (max-width: 700px) {
+  .trend-chart { height: 160px; }
+  .trend-val { font-size: .62rem; }
+}
