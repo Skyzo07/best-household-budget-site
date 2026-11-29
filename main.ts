@@ -481,6 +481,35 @@
 // Transactions, Envelopes, Reports, Envelope review, Subscriptions,
 // Savings, Audit and Review (the Review month-by-month table now
 // scrolls inside .table-scroll, like the v36 Reports fix).
+// v39 adds decisiontracker.js (lazy, imported by meeting.js): a
+// decisions tracker on #/meeting — each of the eight money-meeting
+// decisions with a status, Done / In progress / Not started, checked
+// live against the page its outcome lands on (a cancel only counts
+// Done when the subscription shows cancelled or paused; the debt
+// extra only when the extra payment is $100.00 a month; a one-off
+// move only on the meeting's own receipt, because the pots forget
+// where a dollar came from; the groceries commitment only when
+// December closes inside budget — in November it says plainly the
+// outcome cannot be checked yet). A hand-marked Done that the state
+// does not back up stays In progress and says the action is still
+// open. Summary: x of 8 done, $ of the $401.64 a year + $207.25
+// interest banked, next meeting 6 Dec 2026 with a live countdown.
+// Plus categorytrends.js (lazy, on #/insights): every spending
+// category month by month Jan–Nov 2026 from the 113 transactions
+// (a $0.00 cell where a category had no spend), grand total
+// $32,322.24 agreeing with the Annual page, biggest mover computed
+// live (Kids & school +$240.00 Jun→Jul; Transport $121.80 below its
+// Jan–Oct average in November), and a category picker that draws
+// that category's eleven months. First load 6 files, 73,536 bytes
+// gzip-9 (v38: 73,146, +390 — main.js +385, views.js +5, target
+// ≤ ~100 KB ✓); later by import() 47 files, 239,048 bytes gzip-9
+// (v38: 45 files, 230,978, +8,070 — decisiontracker.js 5,385 +
+// categorytrends.js 2,425 lazy, meeting.js +260); whole app 54 files,
+// 1,061,314 bytes (v38: 52 files, 1,032,686, +28,628). Verified:
+// ~/workspace/makefun/best-household-budget-site-20261126-1457/
+// v39-verify.mjs, 93 PASS, 0 FAIL, 1,412 controls clicked,
+// 0 JS errors, 0 external requests; phone scrollWidth 390 on
+// Meeting and Insights (trends table scrolls inside .table-scroll).
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

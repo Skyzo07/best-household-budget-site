@@ -62,6 +62,11 @@ async function showView(route) {
     if (s1) s1.innerHTML = t10.top10HTML(state);
     const s2 = $('#insight-creep-slot', root);
     if (s2) s2.innerHTML = t10.creepHTML(state);
+    // Insights (v39): the category monthly trends load on demand —
+    // eleven months of every category, straight from the transactions.
+    const ct = await import('./categorytrends.js');
+    const s3 = $('#insight-trends-slot', root);
+    if (s3) { s3.innerHTML = ct.trendsHTML(state); ct.drawTrendChart(state, root); }
   }
   // New sections load on demand so the first load stays small.
   if (route === 'bills') (await import('./bills.js')).renderBills(state, root);
@@ -763,6 +768,33 @@ app.addEventListener('click', async (e) => {
   }
   if (t.closest('[data-insight-close]')) {
     setInsightCat('');
+    rerender();
+    return;
+  }
+  // ---- Decisions tracker (v39): mark a decision's status by hand.
+  // It only counts as Done when the state backs it up — the tracker
+  // itself decides the effective status from live state.
+  const dtBtn = t.closest('[data-dt-status]');
+  if (dtBtn) {
+    const dt = await import('./decisiontracker.js');
+    const [id, st] = dtBtn.dataset.dtStatus.split(':');
+    dt.setTrackerStatus(state, id, st);
+    persist();
+    rerender();
+    return;
+  }
+  // ---- Insights category monthly trends (v39): pick a category and
+  // draw its eleven months; close returns to the table.
+  const catTrendBtn = t.closest('[data-trend-cat]');
+  if (catTrendBtn) {
+    const ct = await import('./categorytrends.js');
+    ct.setTrendCat(catTrendBtn.dataset.trendCat);
+    rerender();
+    return;
+  }
+  if (t.closest('[data-trend-close]')) {
+    const ct = await import('./categorytrends.js');
+    ct.setTrendCat('');
     rerender();
     return;
   }

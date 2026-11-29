@@ -505,6 +505,7 @@ export function renderInsights(state, root) {
     + '<p class="muted small">Share of income saved each month. Green is at or above the 20% rule of thumb; gold is below it. Months above 20% are the ones building the emergency fund.</p></div>'
     + '<div class="card" style="margin-top:16px" id="insight-top10-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-creep-slot"></div>'
+    + '<div class="card" style="margin-top:16px" id="insight-trends-slot"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Drill into a category</h2><p class="muted small" style="margin-top:0">Pick a category and see it up close — six months of bars and this month’s five biggest spends in it. The buttons show what each category cost this month.</p><p>' + drillButtons + '</p></div>'
     + drillCard;
   drawTrend(root.querySelector('#chart-trend'), points);

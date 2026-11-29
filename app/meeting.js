@@ -22,6 +22,7 @@ import { simulatePayoff } from './debt.js';
 import { autosaveSummary } from './autosave.js';
 import { cancelSub, downgradeSub } from './subscriptions.js';
 import { effectiveSaved } from './bigbuys.js';
+import { recordReceipt, trackerHTML, trackerStatus } from './decisiontracker.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -234,7 +235,13 @@ export function applyDecision(state, id, choice) {
   m.decisions[id] = choice;
   state.sample = false;
   let effect = '';
-  if (choice === 'yes' && prev !== 'yes' && typeof def.apply === 'function') effect = def.apply(state) || '';
+  if (choice === 'yes' && prev !== 'yes' && typeof def.apply === 'function') {
+    effect = def.apply(state) || '';
+    // A yes that actually moved something leaves a receipt in this
+    // meeting's record, so the tracker can prove a one-off action
+    // (a move, a paid week) even though the pots forget.
+    if (effect) recordReceipt(state, def, effect, def.kind === 'challenge' ? { week: weekRun(state).weeksDone } : null);
+  }
   return { changed: true, effect, choice };
 }
 
@@ -315,10 +322,13 @@ export function renderMeeting(state, root) {
   };
   const decCards = defs.map((d) => {
     const c = m.decisions[d.id] || '';
+    const ts = trackerStatus(state, d, m);
+    const tsLabel = ts.status === 'done' ? 'Done' : ts.status === 'progress' ? 'In progress' : 'Not started';
     const btn = (choice, label) => '<button type="button" class="btn small ' + (c === choice ? 'primary' : 'ghost') + '" data-mt-decide="' + d.id + ':' + choice + '"' + (c === choice ? ' aria-pressed="true"' : '') + '>' + label + '</button>';
     return '<div class="card"><h2 style="margin-top:0">' + esc(d.title) + ' ' + choicePill(d) + '</h2>'
       + '<p style="margin-top:0">' + esc(d.figure) + '</p>'
       + '<p class="muted small">' + esc(d.yesLine) + '</p>'
+      + '<p class="muted small">Tracker: <b>' + tsLabel + '</b> — ' + esc(ts.note) + '</p>'
       + (c === 'yes' && typeof d.doneNote === 'function' ? '<div class="tip good"><strong>Done:</strong> ' + esc(d.doneNote()) + '</div>' : '')
       + (c === 'yes' ? '<p class="muted small">A yes already happened — changing it to no or later records the change, but does not undo what moved. Undo it on the page it landed on.</p>' : '')
       + '<p>' + btn('yes', 'Yes — do it') + ' ' + btn('no', 'No') + ' ' + btn('later', 'Decide later') + ' <a class="btn small ghost" href="' + d.link + '">' + esc(d.linkLabel) + '</a></p></div>';
@@ -347,6 +357,8 @@ export function renderMeeting(state, root) {
     + '<div class="card kpi good"><div class="kpi-label">Wins to celebrate</div><div class="kpi-value num">' + wins.length + '</div><div class="kpi-sub">' + esc(wins[0].title) + '</div></div>'
     + '<div class="card kpi' + (flags.length ? ' warn' : ' good') + '"><div class="kpi-label">Flags to settle</div><div class="kpi-value num">' + flags.length + '</div><div class="kpi-sub">' + (subSaving > 0 ? 'Worth ' + money(subSaving) + ' a year if the subscription decisions go yes' : 'Nothing on the table costs money this month') + '</div></div>'
     + '</div>'
+
+    + trackerHTML(state, defs, m)
 
     + '<div class="grid two" style="margin-top:16px">'
     + '<div class="card"><h2>Wins — what went well</h2><p class="muted small" style="margin-top:0">Start with the good news: every line below is the household’s own record, not a pep talk.</p>' + winRows + '</div>'
