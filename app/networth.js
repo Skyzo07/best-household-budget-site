@@ -80,6 +80,9 @@ export function renderNetworth(state, root) {
     // Monthly net-worth line chart (v41): the slot the chart fills
     // on demand from the lazy nwchart.js module.
     + '<div id="nw-chart-slot"></div>'
+    // Owns vs owes (v67): the slot the two-line component chart
+    // fills on demand from the lazy nwcomp.js module.
+    + '<div id="nw-comp-slot"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Your net-worth target</h2>'
     + '<p class="muted small" style="margin-top:0">Pick a number and the page works out when the household gets there at the pace it actually kept — ' + money(s.pace) + ' a month. Leave it blank and the page measures against the next $5,000 milestone above today’s net worth (' + money(s.milestone) + '). The target saves as you type.</p>'
     + '<div class="grid three"><div><label>Net-worth target ($)<input type="number" min="0" step="1000" value="' + s.target + '" data-nw-target aria-label="Net-worth target"></label><p class="muted small">Next milestone: ' + money(s.milestone) + '</p></div>'

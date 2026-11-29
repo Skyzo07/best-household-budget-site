@@ -709,3 +709,31 @@ tr.flash td { background: var(--gold-soft, #fbf3dd); }
   #year-numbers-card td:nth-child(4) a { font-size: 0; line-height: 0; }
   #year-numbers-card td:nth-child(4) a::after { content: '→'; font-size: 16px; line-height: 1; }
 }
+
+/* v67 — narrow-desktop nav (561–830px): the v65 slimming held at
+   900px and up (91px bar, one nav row), but the sweep found the
+   band below it never held: the six inline links plus the "More
+   pages" button need 791px together, the row only has the viewport
+   minus 40px, so at 561–800px the row wrapped to two and the bar
+   ran 130px tall — 43% taller than the desktop bar, on every page.
+   The threshold is exact: the row fits while viewport − 40 >= 791,
+   i.e. from 831px up, and wraps at 830px and below. So in this
+   band only, the nav row goes single-line and scrollable sideways
+   — the same pattern the phone row already uses at <=560px — with
+   the "More pages" button moved first (order: -1) so the gateway
+   to the other thirty pages is always on screen without scrolling.
+   The drop-down cannot stay absolutely positioned inside a
+   scrolling row (the row's overflow would clip it), so in this
+   band it is fixed below the sticky bar instead: the bar is 91px
+   tall here, the panel sits at 99px, and because the bar is
+   sticky at top: 0 the two stay lined up while the page scrolls.
+   The panel keeps its 3 columns from the <=900px rule, and gains
+   a max-height with its own scroll so it can never run off the
+   bottom of a short viewport. At 831px and up nothing changes;
+   at <=560px the v64 phone row is untouched. */
+@media (min-width: 561px) and (max-width: 830px) {
+  .mainnav { flex-wrap: nowrap; overflow-x: auto; }
+  .mainnav a { flex: none; }
+  #more-nav-btn { order: -1; flex: none; }
+  #more-nav-panel.open { position: fixed; top: 99px; left: 20px; right: 20px; max-height: calc(100vh - 110px); overflow-y: auto; }
+}

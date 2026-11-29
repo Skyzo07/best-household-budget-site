@@ -200,6 +200,9 @@ async function showView(route) {
     // Net worth (v41): the monthly line chart loads on demand into
     // its slot, same pattern as the Budgets pace card.
     fillNwChartSlot();
+    // Net worth (v67): the owns-vs-owes chart loads on demand into
+    // its slot, same pattern as the line chart above it.
+    fillNwCompSlot();
   }
   if (route === 'whatif') (await import('./whatif.js')).renderWhatif(state, root);
   if (route === 'checkin') (await import('./checkin.js')).renderCheckin(state, root);
@@ -484,6 +487,19 @@ async function fillNwChartSlot() {
   nc.drawNwChart(state, $('#view-networth'));
 }
 
+// Owns vs owes (v67): fills the Net worth page's second slot from
+// the lazy nwcomp.js module and draws the two-line chart. Called
+// on a full route render and on a live re-render, next to the
+// v41 chart fill above it — the picker selection survives because
+// it lives in nwcomp.js.
+async function fillNwCompSlot() {
+  if (currentRoute() !== 'networth') return;
+  const nc = await import('./nwcomp.js');
+  const slot = $('#nw-comp-slot', $('#view-networth'));
+  if (slot) slot.innerHTML = nc.nwCompHTML(state);
+  nc.drawNwCompChart(state, $('#view-networth'));
+}
+
 // Big-purchase funding countdown (v48): fills the Big purchases
 // page's slot from the lazy bigbuycountdown.js module. Called on a
 // full route render and on a live re-render — a + $25 press
@@ -646,6 +662,8 @@ async function renderNetworthLive() {
   // v41: the live re-render replaces the chart slot too — refill
   // it, or the line chart vanishes on the first keystroke.
   fillNwChartSlot();
+  // v67: the live re-render replaces the owns-vs-owes slot too.
+  fillNwCompSlot();
 }
 
 // Re-render just the What-if view (used while typing a lever).
@@ -1278,6 +1296,13 @@ app.addEventListener('click', async (e) => {
   if (nwMonthBtn) {
     const nc = await import('./nwchart.js');
     nc.pickNwMonth(state, $('#view-networth'), nwMonthBtn.dataset.nwMonth);
+    return;
+  }
+  // ---- Owns-vs-owes month picker (v67) ----
+  const nwCompBtn = t.closest('[data-nwcomp-month]');
+  if (nwCompBtn) {
+    const nc = await import('./nwcomp.js');
+    nc.pickNwCompMonth(state, $('#view-networth'), nwCompBtn.dataset.nwcompMonth);
     return;
   }
   // ---- Net worth target (v11) ----
