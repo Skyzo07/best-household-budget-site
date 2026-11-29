@@ -10,7 +10,7 @@
 // keeps every week you have checked in. Lazy-loaded: it only loads
 // when the Weekly check-in nav link is opened, so it never touches
 // the first load.
-import { CATEGORIES, categoryById, checkinStore, money, monthLabel, monthTransactions, todayISO } from './data.js';
+import { CATEGORIES, categoryById, checkinStore, daysBetween, money, monthLabel, monthTransactions, shiftMonth, todayISO } from './data.js';
 import { drawBars } from './charts.js';
 
 function esc(s) {
@@ -178,6 +178,56 @@ export function deleteCheckin(state, weekKey) {
   return state.checkins.length !== before;
 }
 
+// ---- Check-in history: streak and next due (v52) ----
+// Add n days to an ISO date, returning an ISO date — the week is
+// seven days, so the next check-in is always the last one plus 7.
+function addDaysISO(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + n);
+  return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+}
+
+// The week before a week key: the previous week in the same month,
+// or the last week of the previous month when the key is week 1.
+function prevWeekKey(weekKey) {
+  const m = /^(\d{4}-\d{2})-w(\d+)$/.exec(weekKey || '');
+  if (!m) return null;
+  const n = Number(m[2]);
+  if (n > 1) return m[1] + '-w' + (n - 1);
+  const prev = shiftMonth(m[1], -1);
+  return prev + '-w' + weekRanges(prev).length;
+}
+
+// The streak: consecutive weekly check-ins, counting back from the
+// latest one recorded. A missed week breaks it — a check-in every
+// fortnight is two streaks of one, not one streak of two.
+export function checkinStreak(state) {
+  const keys = new Set(checkinStore(state).map((c) => c.weekKey));
+  const sorted = [...keys].sort();
+  if (!sorted.length) return 0;
+  let streak = 1;
+  let cur = sorted[sorted.length - 1];
+  for (;;) {
+    const prev = prevWeekKey(cur);
+    if (!prev || !keys.has(prev)) return streak;
+    streak++;
+    cur = prev;
+  }
+}
+
+// When the next check-in is due: seven days after the latest one
+// was saved, because the cadence is weekly. The count is live from
+// today, so a due date in the past says plainly how many days
+// overdue the habit is instead of pretending it is still ahead.
+export function nextCheckinDue(state) {
+  const list = checkinStore(state).slice().sort((a, b) => String(a.savedOn || '').localeCompare(String(b.savedOn || '')));
+  const last = list[list.length - 1];
+  if (!last || !last.savedOn) return null;
+  const due = addDaysISO(last.savedOn, 7);
+  const days = daysBetween(todayISO(), due);
+  return { due, days, lastWeekKey: last.weekKey, lastSavedOn: last.savedOn };
+}
+
 export function renderCheckin(state, root) {
   const key = state.currentMonth;
   const weeks = weekRanges(key);
@@ -188,6 +238,20 @@ export function renderCheckin(state, root) {
   const latestHist = history[0] || null;
   const latestWeek = latestHist ? weekByKey(latestHist.weekKey) : null;
   const actions = suggestedActions(s);
+  const streak = checkinStreak(state);
+  const due = nextCheckinDue(state);
+  const dueLine = !due
+    ? 'No check-in saved yet, so there is no due date — save this week’s check-in above and the next one falls due seven days later.'
+    : due.days > 0
+      ? 'Next check-in due <b>' + esc(fmtDate(due.due)) + '</b> — in ' + due.days + ' day' + (due.days === 1 ? '' : 's') + ', seven days after the last one was saved on ' + esc(fmtDate(due.lastSavedOn)) + '.'
+      : due.days === 0
+        ? 'Next check-in due <b>today</b> (' + esc(fmtDate(due.due)) + ') — seven days after the last one was saved on ' + esc(fmtDate(due.lastSavedOn)) + '.'
+        : 'Next check-in was due <b>' + esc(fmtDate(due.due)) + '</b> — ' + Math.abs(due.days) + ' day' + (Math.abs(due.days) === 1 ? '' : 's') + ' overdue. The last one was saved on ' + esc(fmtDate(due.lastSavedOn)) + '; the habit is waiting on this week’s check-in.';
+  const historyNote = history.length === 0
+    ? 'No check-ins recorded yet — save this week’s check-in above and it lands here.'
+    : history.length === 1
+      ? 'Only one check-in is recorded so far — the habit is one week old. Save next week’s and the history starts to show a pattern.'
+      : history.length + ' check-ins recorded — the streak below counts the consecutive weeks, so a gap shows up as a broken streak, not a hidden one.';
   const verdict = s.flexDiff > 0
     ? '<span class="pill over">Over by ' + money(s.flexDiff) + '</span> — the flexible spending ran past its weekly share. ' + s.overRows.length + ' categor' + (s.overRows.length === 1 ? 'y' : 'ies') + ' over: ' + s.overRows.map((r) => esc(r.cat.label)).join(', ') + '.'
     : s.flexDiff < 0
@@ -237,9 +301,13 @@ export function renderCheckin(state, root) {
     + '<p style="margin-top:12px"><label class="inline-label">One line on how this week went (optional) <input id="checkin-note" type="text" maxlength="120" placeholder="e.g. The big shop really did stop the top-ups" value="' + esc(saved ? (saved.note || '') : '') + '"></label></p>'
     + '<p><button type="button" class="btn primary" data-checkin-save="1">' + (saved ? 'Update this check-in' : 'Save this check-in') + '</button> ' + (saved ? '<span class="muted small">Checked in on ' + esc(saved.savedOn || '') + ' — saving again updates it, it never doubles up.</span>' : '<span class="muted small">Saved in this browser, alongside your budgets — it survives a reload.</span>') + '</p></div>'
     + '<div class="card"><h2>Why a weekly check-in works</h2><p>A monthly budget fails quietly — by the time the month ends, the money is gone. A week is short enough to fix: catch groceries running $43 over its share on the 7th and one big shop next week puts it right. The rule is small on purpose: look at the flags, pick one job, do it, come back next week. The history on this page is the proof it happened.</p><p class="muted small">The weekly share is a fair slice, not a trap: a category can be over its share one week and under the next, and the month still lands on budget. What matters is the pattern — the same category over three weeks running is a habit, not a spike.</p></div></div>'
-    + '<div class="card" style="margin-top:16px"><h2>Check-in history</h2>'
+    + '<div class="card" id="checkin-history-card" style="margin-top:16px"><h2>Check-in history</h2>'
+    + '<p style="margin-top:0">' + historyNote + '</p>'
+    + '<div class="grid three"><div><p class="muted small" style="margin:0">Check-ins recorded</p><p style="font-size:1.15rem;margin:0"><b>' + history.length + '</b></p><p class="muted small">' + (history.length ? 'Latest: ' + esc(latestWeek ? latestWeek.label + ' · ' + latestWeek.range : latestHist.weekKey) : 'None yet') + '</p></div>'
+    + '<div><p class="muted small" style="margin:0">Streak — consecutive weeks</p><p style="font-size:1.15rem;margin:0"><b>' + streak + ' week' + (streak === 1 ? '' : 's') + '</b></p><p class="muted small">' + (streak > 1 ? 'Checked in ' + streak + ' weeks running — a missed week would break it back to one.' : 'One week in a row. Two in a row needs next week’s check-in too.') + '</p></div>'
+    + '<div><p class="muted small" style="margin:0">Next check-in due</p><p style="font-size:1.15rem;margin:0">' + (due ? '<b>' + esc(fmtDate(due.due)) + '</b>' : '<b>—</b>') + '</p><p class="muted small">' + dueLine + '</p></div></div>'
     + (history.length ? '<ul class="tx-list">' + historyRows + '</ul>' : historyRows)
-    + '<p class="muted small">Each row is one week, with its own figures recomputed from Transactions — so if you edit a transaction, the history follows the records instead of freezing a stale number.</p></div>';
+    + '<p class="muted small">Each row is one week, with its own figures recomputed from Transactions — so if you edit a transaction, the history follows the records instead of freezing a stale number. The week’s own figures are the same ones the top of this page shows for that week.</p></div>';
   const barsCanvas = root.querySelector('#chart-checkin-week');
   if (barsCanvas) {
     drawBars(barsCanvas, s.flexRows.map((r) => ({ label: r.cat.label.split(' ')[0], value: r.spent, color: r.cat.color })), { valueLabel: (v) => '$' + Math.round(v) });

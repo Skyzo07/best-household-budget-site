@@ -84,11 +84,20 @@ export function undoAppliedFills(state) {
 
 export function reviewCanUndo() { return lastApplied !== null; }
 
+// One envelope's review for `key`, for every envelope — the same
+// rows the review page renders. Exported so the payday plan on the
+// Forecast page can call the very same function: the plan's envelope
+// fills and this page's suggested fills are one call, so the two
+// pages can never disagree.
+export function reviewRows(state, key) {
+  return ENVELOPE_DEFS.map((env) => reviewRow(state, key, env));
+}
+
 export function renderEnvelopeReview(state, root) {
   const key = state.currentMonth;
   const nextKey = shiftMonth(key, 1);
   const totals = envelopeTotals(state, key);
-  const rows = ENVELOPE_DEFS.map((env) => reviewRow(state, key, env));
+  const rows = reviewRows(state, key);
   const suggestedTotal = round2(rows.reduce((a, r) => a + r.suggested, 0));
   const decNowTotal = round2(rows.reduce((a, r) => a + r.decNow, 0));
   const overRows = rows.filter((r) => r.over > 0);
