@@ -6,6 +6,7 @@ import { drawTrend, drawBars } from './charts.js';
 import { forecastSummary } from './forecast.js';
 import { yearCompareHTML } from './yearcompare.js';
 import { quarterlyPlanHTML } from './quarterplan.js';
+import { halfYearHTML } from './halfyear.js';
 
 // The scenario the quarterly plan is showing — kept in the
 // module so the picker survives a trip to another page and back
@@ -125,7 +126,8 @@ export function renderAnnual(state, root) {
         + '<p class="muted small">' + esc(proj.fundLine) + ' <a href="#/forecast">Open the forecast →</a></p></div>';
     })()
     + '<div class="card" id="year-compare-card" style="margin-top:16px">' + yearCompareHTML(state, ycScenario) + '</div>'
-    + '<div class="card" id="annual-quarters-card" style="margin-top:16px">' + quarterlyPlanHTML(state, qpScenario) + '</div>';
+    + '<div class="card" id="annual-quarters-card" style="margin-top:16px">' + quarterlyPlanHTML(state, qpScenario) + '</div>'
+    + '<div class="card" id="annual-halves-card" style="margin-top:16px">' + halfYearHTML(state, qpScenario) + '</div>';
   drawTrend(root.querySelector('#chart-annual'), points);
   const catCanvas = root.querySelector('#chart-annual-cats');
   if (catCanvas) drawBars(catCanvas, topCats, { valueLabel: (v) => money0(v) });
@@ -136,12 +138,16 @@ export function renderAnnual(state, root) {
       // 2026-vs-2027 scenario picker (v35): re-render just the
       // comparison card, so the charts above it are never redrawn.
       // Quarterly plan scenario picker (v50): re-render just
-      // the quarters card, so the charts above it are never redrawn.
+      // the quarters card — and the halves card below it (v54),
+      // which sums the same quarters, so the two cards move
+      // together and the charts above them are never redrawn.
       const qpBtn = e.target.closest('[data-qp-scenario]');
       if (qpBtn) {
         qpScenario = qpBtn.dataset.qpScenario;
         const card = root.querySelector('#annual-quarters-card');
         if (card) card.innerHTML = quarterlyPlanHTML(state, qpScenario);
+        const halves = root.querySelector('#annual-halves-card');
+        if (halves) halves.innerHTML = halfYearHTML(state, qpScenario);
         return;
       }
       const ycBtn = e.target.closest('[data-yc-scenario]');

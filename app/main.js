@@ -2266,6 +2266,17 @@ app.addEventListener('click', async (e) => {
     renderScoreLive();
     return;
   }
+  // ---- Money-score quarters (v54) ----
+  // Pick a quarter: the quarters card below the history shows
+  // that quarter's months with their six-factor breakdowns.
+  // Module state only — nothing is saved.
+  const scoreQuarter = t.closest('[data-score-quarter]');
+  if (scoreQuarter) {
+    const sq = await import('./scorequarters.js');
+    sq.setSelectedScoreQuarter(scoreQuarter.dataset.scoreQuarter);
+    renderScoreLive();
+    return;
+  }
   // ---- Cover check (v26, loaded on demand) ----
   // Tick a renewal check: it stays ticked, and the "done of total"
   // count on the card moves at once.
