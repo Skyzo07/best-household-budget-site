@@ -10,6 +10,7 @@
 // loads when the Cover check nav link is opened, so it never touches
 // the first load.
 import { money, money0, monthTotals, shiftMonth, todayISO, uid, coverPlanStore } from './data.js';
+import { coverCountdownHTML } from './covercountdown.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -230,6 +231,7 @@ export function renderCover(state, root) {
       : s.soon.length
         ? '<div class="alert"><strong>Renewal coming:</strong> ' + s.soon.map((x) => esc(x.p.name) + ' renews in ' + x.days + ' days (' + fmtDate(x.p.renewal) + ', ' + money(x.p.premium) + ' a month)').join('; ') + ' — work through the checklist on each card before the date, and compare the premium: the car is up 8.0% on last year, the house 9.7%.</div>'
         : '<div class="alert ok"><strong>No renewal due soon.</strong> The next one is more than two months away — nothing to chase this month.</div>')
+    + coverCountdownHTML(state, s, { annual: s.annual + (LIFE_PLAN.monthly + INCOME_PLAN.monthly) * 12, cover: s.totalCover + LIFE_PLAN.cover })
     + '<div class="grid two-even" style="margin-top:16px">' + (policyCards || '<div class="card"><p class="empty">No policies yet — add the first one below.</p></div>') + '</div>'
     + '<div class="card" style="margin-top:16px"><h2>Close the gaps — a plan, not a promise</h2>'
     + (gaps.length

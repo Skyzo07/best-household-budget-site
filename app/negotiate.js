@@ -49,6 +49,18 @@ export function setNegotiateSort(mode) {
 
 export function negotiateSort() { return negSort; }
 
+// The bill the Cover check countdown pointed at (v55): set before
+// navigating here, consumed by the next render — the card is
+// marked and scrolled to once, then the focus is gone, so later
+// renders (a win logged, a sort pressed) do not keep jumping.
+let focusBillId = null;
+export function setNegotiateFocus(billId) { focusBillId = billId || null; }
+export function takeNegotiateFocus() {
+  const f = focusBillId;
+  focusBillId = null;
+  return f;
+}
+
 // One renegotiable bill, with its target and its script. Insurance
 // asks for last year's premium back — the rise is the argument.
 // Everything else asks for a 10% loyalty discount — the ask is the
@@ -197,8 +209,10 @@ export function renderNegotiate(state, root) {
 
   const sortBtn = (mode, label) => '<button type="button" class="btn small' + (negSort === mode ? ' primary' : ' ghost') + '" data-neg-sort="' + mode + '"' + (negSort === mode ? ' aria-pressed="true"' : '') + '>' + label + '</button>';
 
+  const focus = takeNegotiateFocus();
   const cards = items.map((item) => {
     const { bill, policy, current, target, saveMo, saveYr, lastYear, risePct, renewal, days } = item;
+    const isFocus = focus === bill.id;
     const anchor = item.isInsurance
       ? 'Last year the same cover cost ' + money(lastYear) + ' a month — up ' + Math.abs(risePct).toFixed(1) + '% (' + money(Math.abs(current - lastYear)) + ' a month). The ask is last year\u2019s price back.'
       : 'No rise on record for this one — the ask is a 10% loyalty discount, the household\u2019s own decision, not a price another shop charges.';
@@ -209,7 +223,8 @@ export function renderNegotiate(state, root) {
     const winRows = item.wins.length
       ? '<ul>' + item.wins.map((w) => '<li><b>' + money(w.oldAmount) + ' → ' + money(w.newAmount) + ' a month</b> — won ' + fmtDate(w.date) + ', ' + money(Math.round((w.oldAmount - w.newAmount) * 100) / 100) + ' a month, ' + money(Math.round((w.oldAmount - w.newAmount) * 12 * 100) / 100) + ' a year. <button type="button" class="btn small plain" data-neg-win-del="' + w.id + '">Remove this win</button></li>').join('') + '</ul>'
       : '<p class="muted small">No win logged on this one yet — the first call is still to come.</p>';
-    return '<div class="card"><div class="bar-top"><span><b>' + esc(bill.name) + '</b> <span class="muted">· due day ' + bill.day + ' · ' + (bill.autoPay ? 'direct debit' : 'paid by hand') + '</span></span><span class="pill">' + (item.isInsurance ? 'Insurance' : 'Monthly bill') + '</span></div>'
+    return '<div class="card" id="neg-card-' + esc(bill.id) + '"' + (isFocus ? ' style="outline:3px solid #2f6fed; outline-offset:2px"' : '') + '><div class="bar-top"><span><b>' + esc(bill.name) + '</b> <span class="muted">· due day ' + bill.day + ' · ' + (bill.autoPay ? 'direct debit' : 'paid by hand') + '</span></span><span class="pill">' + (item.isInsurance ? 'Insurance' : 'Monthly bill') + '</span></div>'
+      + (isFocus ? '<p style="margin:12px 0 0"><span class="pill">Opened from the Cover check countdown — this is the script for this policy ↓</span></p>' : '')
       + '<p style="margin:8px 0">Now <b>' + money(current) + ' a month</b> · ' + money(current * 12) + ' a year. Ask for <b>' + money(target) + ' a month</b> — save <b>' + money(saveMo) + ' a month, ' + money(saveYr) + ' a year</b> if it lands.</p>'
       + '<p class="muted small" style="margin:0 0 8px">' + esc(anchor) + ' ' + esc(when) + (policy ? ' <a href="#/cover">See the policy on Cover check →</a>' : ' <a href="#/bills">See it on the Bills page →</a>') + '</p>'
       + '<div class="neg-script">' + script + '</div>'
@@ -237,4 +252,8 @@ export function renderNegotiate(state, root) {
     + '<p class="muted small" style="margin:0">Sort: ' + sortBtn('saving', 'Biggest saving first') + ' ' + sortBtn('renewal', 'Soonest renewal first') + '</p></div>'
     + '<div class="grid two-even">' + cards + '</div>'
     + '<p class="muted small" style="margin-top:12px">Negotiating is a planning view, not a promise — a provider can say no, and the saving only counts once the new price is on a bill. The script never quotes another provider\u2019s price, because this household holds none; the ask stands on its own numbers.</p>';
+  if (focus) {
+    const el = document.querySelector('#neg-card-' + focus);
+    if (el) el.scrollIntoView({ block: 'start' });
+  }
 }

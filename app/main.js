@@ -1367,6 +1367,16 @@ app.addEventListener('click', async (e) => {
     renderDebtfreeLive();
     return;
   }
+  // ---- Per-debt breakdown (v55): pick a debt, see its own road
+  // to zero — milestones, months as the payoff target, what a
+  // $500 extra would do to it. Module state only.
+  const debtPickBtn = t.closest('[data-debt-pick]');
+  if (debtPickBtn) {
+    const dl = await import('./debtlist.js');
+    dl.setSelectedDebtId(debtPickBtn.dataset.debtPick);
+    renderDebtfreeLive();
+    return;
+  }
   if (t.closest('[data-df-oneoff-apply]')) {
     const df = await import('./debtfree.js');
     const amount = Number(($('#df-oneoff-amount') || {}).value);
@@ -2287,6 +2297,17 @@ app.addEventListener('click', async (e) => {
     cover.toggleCoverCheck(state, pid, Number(idx));
     persist();
     renderCoverLive();
+    return;
+  }
+  // ---- Cover countdown (v55): open one policy's call script on
+  // the Negotiate page — the countdown sets the focus, the
+  // hash change renders the page, the script card is marked and
+  // scrolled to once.
+  const coverNeg = t.closest('[data-cover-negotiate]');
+  if (coverNeg) {
+    const neg = await import('./negotiate.js');
+    neg.setNegotiateFocus(coverNeg.dataset.coverNegotiate);
+    location.hash = '#/negotiate';
     return;
   }
   // Renewed: the renewal date moves a year on and the checklist

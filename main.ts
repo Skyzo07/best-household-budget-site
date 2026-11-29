@@ -638,6 +638,15 @@
 // errors, 0 external requests; phone scrollWidth 390 on
 // Dashboard, Transactions, Grocery, Budgets, Net worth, Members,
 // Meeting, Insights, Audit, Review and Subscriptions.
+// v55 adds debtlist.js and covercountdown.js (both lazy): a
+// per-debt breakdown on the Debt-free calendar — each debt's
+// balance, APR, minimum, share of the $10,100.00 owed, payoff
+// order and clear month under both orders, with a picker that
+// opens one debt's own milestones — and a renewal countdown on
+// the Cover check — every policy counted down live from today,
+// with its rise on last year, its negotiate ask, and a button
+// that opens that policy's own call script. First load stays 6
+// files; the new code loads only when its page opens.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

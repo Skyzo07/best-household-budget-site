@@ -13,6 +13,7 @@
 import { money, monthLabel, shiftMonth } from './data.js';
 import { simulatePayoff } from './debt.js';
 import { debtMilestonesHTML } from './debtmilestones.js';
+import { debtListHTML } from './debtlist.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -200,6 +201,11 @@ export function renderDebtfree(state, root) {
   const debts = state.debts || [];
   const sim = simulatePayoff(debts, extra, method, startKey);
   const sched = buildSchedule(debts, extra, oneOff, method, startKey);
+  // v55: the same extra payment under the other payoff order, and
+  // the $500 one-off extra under avalanche — the per-debt card
+  // below reads both off the same amortisation as this calendar.
+  const otherSched = buildSchedule(debts, extra, oneOff, method === 'avalanche' ? 'snowball' : 'avalanche', startKey);
+  const sim500 = simulatorResults(state, 500);
   const noExtra = simulatePayoff(debts, 0, method, startKey);
   const noOneOff = buildSchedule(debts, extra, 0, method, startKey);
 
@@ -254,6 +260,7 @@ export function renderDebtfree(state, root) {
     + '<div class="card kpi good"><div class="kpi-label">Debt-free</div><div class="kpi-value num">' + esc(sched.payoffKey ? monthLabel(sched.payoffKey) : '—') + '</div><div class="kpi-sub">' + sched.months + ' months · ' + money(sched.interest) + ' of interest in total</div></div>'
     + '<div class="card kpi"><div class="kpi-label">What the extra buys</div><div class="kpi-value num">' + money(savedVsNone) + ' saved</div><div class="kpi-sub">No extra: ' + noExtra.months + ' months, ' + money(noExtra.interest) + ' interest, debt-free ' + esc(noExtra.payoffKey ? monthLabel(noExtra.payoffKey) : '—') + ' — the ' + money(extra) + ' a month finishes ' + monthsVsNone + ' month' + (monthsVsNone === 1 ? '' : 's') + ' sooner</div></div>'
     + '</div>'
+    + debtListHTML(state, sched, otherSched, sim500.ava)
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Change the plan</h2>'
     + '<p style="margin-top:0">Payoff order — the same choice the Reports page keeps:</p>'
     + '<p><button class="btn small' + (method === 'avalanche' ? ' primary' : ' ghost') + '" data-payoff-method="avalanche"' + (method === 'avalanche' ? ' aria-pressed="true"' : '') + '>Avalanche — highest APR first</button> '
