@@ -47,6 +47,39 @@ p { margin: .4em 0 .8em; }
 .mainnav a { color: #dcebe1; text-decoration: none; padding: 7px 12px; border-radius: 8px; font-size: .95rem; }
 .mainnav a:hover { background: rgba(255,255,255,.12); color: #fff; }
 .mainnav a.active { background: #fff; color: var(--green-deep); font-weight: 700; }
+
+/* v65 — the desktop topbar: with all 36 links wrapping, the bar
+ran 314px tall at 1280px — a quarter of the first screen on every
+page, before the page even started. The nav now sits on its own
+row under the brand row (the month switch hugs the right of the
+brand row), with the six most-used pages inline and the other
+thirty in a drop-down under "More pages" — the bar is two rows
+tall instead of six. Every link stays in the DOM and stays
+clickable; the panel only folds away, it hides nothing. The button
+shows the current page when it lives in the panel, so the bar
+always says where you are. At ≤560px the v64 scrollable row is
+untouched: the button hides and the panel's links join the row
+(display: contents), so the phone bar stays 159px — the panel
+links keep the same 7px 12px padding as the inline ones, so the
+row height does not move by a pixel. */
+.topbar-in { row-gap: 4px; }
+@media (max-width: 560px) {
+  /* The phone bar keeps the v64 row gap, so its height stays
+  159px exactly — the tighter gap is a desktop-only change. */
+  .topbar-in { row-gap: 18px; }
+}
+.month-switch { margin-left: auto; }
+.mainnav { order: 3; width: 100%; position: relative; }
+#more-nav-btn { color: #dcebe1; background: transparent; border: 0; padding: 7px 12px; border-radius: 8px; font: inherit; font-size: .95rem; cursor: pointer; white-space: nowrap; }
+#more-nav-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+#more-nav-btn.active { background: #fff; color: var(--green-deep); font-weight: 700; }
+#more-nav-panel { display: none; }
+#more-nav-panel.open { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 30; background: var(--green-deep); border-radius: 12px; padding: 10px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+#more-nav-panel a { display: block; white-space: nowrap; }
+/* v65 — the goal timeline sits under the sticky bar when a
+priority row jumps to it: the scroll margin keeps its heading
+clear of the bar at both widths (desktop ~112px, phone 159px). */
+#goal-timeline { scroll-margin-top: 170px; }
 .month-switch { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.12); border-radius: 999px; padding: 3px 6px; }
 .month-switch button { border: 0; background: transparent; color: #fff; font-size: 1.3rem; line-height: 1; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
 .month-switch button:hover { background: rgba(255,255,255,.2); }
@@ -370,6 +403,10 @@ stay off the paper and the statement prints alone. */
   .goal-grid { grid-template-columns: 1fr 1fr; }
   .mainnav { order: 3; width: 100%; }
   .allow-grid { grid-template-columns: 1fr 1fr; }
+  /* v65 — the drop-down panel narrows to three columns under
+  900px, so the longest link ("Bills & recurring") still fits its
+  cell without wrapping. */
+  #more-nav-panel.open { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 560px) {
   body { font-size: 15px; }
@@ -389,6 +426,13 @@ stay off the paper and the statement prints alone. */
   keep their width (flex: none) so none of them squeezes. */
   .mainnav { flex-wrap: nowrap; overflow-x: auto; }
   .mainnav a { flex: none; }
+  /* v65 — the phone row keeps the v64 shape exactly: the "More"
+  button hides and the panel dissolves into the row, so all 36
+  links sit in the one scrollable row at 159px. The .open rule
+  is repeated here so a panel left open at desktop width cannot
+  turn into a grid on a phone. */
+  #more-nav-btn { display: none; }
+  #more-nav-panel, #more-nav-panel.open { display: contents; position: static; background: transparent; padding: 0; box-shadow: none; }
 }
 
 /* v16 — auto-save rules and bill auto-pay switches. An "on" switch

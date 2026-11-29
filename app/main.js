@@ -28,6 +28,22 @@ function currentMemberId() {
   return parts[0] === 'members' && parts[1] ? parts[1] : '';
 }
 
+// v65 — the "More pages" button shows the current page when it
+// lives in the drop-down panel, so the bar always says where you
+// are, and the panel closes on every navigation (a link click, a
+// hashchange, or the initial load). Called from showView after
+// the nav links' own .active toggling.
+function syncMoreNavButton(route) {
+  const btn = $('#more-nav-btn');
+  const panel = $('#more-nav-panel');
+  if (!btn || !panel) return;
+  const link = panel.querySelector('[data-nav="' + route + '"]');
+  btn.classList.toggle('active', !!link);
+  btn.textContent = (link ? link.textContent : 'More pages') + ' ▾';
+  panel.classList.remove('open');
+  btn.setAttribute('aria-expanded', 'false');
+}
+
 async function showView(route) {
   for (const name of ['dashboard', 'score', 'cover', 'negotiate', 'backup', 'yearend', 'timeline', 'transactions', 'budgets', 'bills', 'grocery', 'members', 'goals', 'savings', 'envelopes', 'envelope-review', 'subscriptions', 'annual', 'insights', 'forecast', 'review', 'audit', 'networth', 'whatif', 'checkin', 'bigbuys', 'streaks', 'autosave', 'meeting', 'nextmonth', 'rules', 'reports', 'stores', 'debtfree', 'calendar', 'when']) {
     $('#view-' + name).hidden = name !== route;
@@ -35,6 +51,10 @@ async function showView(route) {
   for (const a of document.querySelectorAll('[data-nav]')) {
     a.classList.toggle('active', a.dataset.nav === route);
   }
+  // v65 — the "More pages" button shows the current page when it
+  // lives in the drop-down, so the bar always says where you are,
+  // and the panel closes on every navigation.
+  syncMoreNavButton(route);
   $('#month-label').textContent = monthLabel(state.currentMonth);
   const root = $('#view-' + route);
   // Dashboard (v26): the score strip is filled in on demand — the
@@ -92,6 +112,9 @@ async function showView(route) {
     // Goals (v46): the progress timeline loads on demand into its
     // slot — the same pattern as the Net worth line chart.
     fillGoalTimelineSlot();
+    // Goals (v65): the funding-priority ranking loads on demand
+    // into its slot, same pattern as the timeline above it.
+    fillGoalFundSlot();
   }
   if (route === 'insights') {
     renderInsights(state, root);
@@ -407,6 +430,18 @@ async function fillGoalTimelineSlot() {
   const gt = await import('./goaltimeline.js');
   const slot = $('#goal-timeline-slot', $('#view-goals'));
   if (slot) slot.innerHTML = gt.goalTimelineHTML(state);
+}
+
+// Goal funding priority (v65): fills the Goals page's slot from
+// the lazy goalfund.js module. Called on a full route render; a
+// +$100 press re-renders the whole view, so the order always reads
+// the current balances — the distance to the next milestone moves
+// by exactly $100 with every press.
+async function fillGoalFundSlot() {
+  if (currentRoute() !== 'goals') return;
+  const gf = await import('./goalfund.js');
+  const slot = $('#goal-fund-slot', $('#view-goals'));
+  if (slot) slot.innerHTML = gf.goalFundHTML(state);
 }
 
 // Savings milestones (v46): fills the Savings page's slot from
@@ -1058,6 +1093,21 @@ app.addEventListener('click', async (e) => {
     const gt = await import('./goaltimeline.js');
     gt.setSelectedGoal(goalTlBtn.dataset.goalTl);
     fillGoalTimelineSlot();
+    return;
+  }
+  // ---- Goal funding priority (v65): a row's "Timeline ↓" button
+  // picks that goal in the timeline below and scrolls to it. A
+  // plain anchor would change the hash and re-render the view,
+  // losing the scroll — so the pick and the scroll happen here,
+  // and the timeline's scroll-margin keeps its heading clear of
+  // the sticky topbar.
+  const gfBtn = t.closest('[data-goalfund-goal]');
+  if (gfBtn) {
+    const gt = await import('./goaltimeline.js');
+    gt.setSelectedGoal(gfBtn.dataset.goalfundGoal);
+    fillGoalTimelineSlot();
+    const tl = document.getElementById('goal-timeline');
+    if (tl) tl.scrollIntoView({ block: 'start' });
     return;
   }
   // ---- Goal contributions by member (v56): pick a goal for the
@@ -3336,6 +3386,36 @@ $('#month-next').addEventListener('click', () => {
   persist();
   rerender();
 });
+
+// ---- "More pages" drop-down (v65) ----
+// Toggles the panel; an outside click or Escape closes it, and a
+// navigation closes it too (syncMoreNavButton in showView). The
+// button's own click stops propagation so the document listener
+// below does not close the panel in the same click that opened
+// it. The panel's links are plain anchors, so Tab reaches them
+// while the panel is open and Enter follows them like any link.
+const moreNavBtn = $('#more-nav-btn');
+const moreNavPanel = $('#more-nav-panel');
+if (moreNavBtn && moreNavPanel) {
+  moreNavBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = moreNavPanel.classList.toggle('open');
+    moreNavBtn.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (e) => {
+    if (moreNavPanel.classList.contains('open') && !e.target.closest('#more-nav-panel') && !e.target.closest('#more-nav-btn')) {
+      moreNavPanel.classList.remove('open');
+      moreNavBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && moreNavPanel.classList.contains('open')) {
+      moreNavPanel.classList.remove('open');
+      moreNavBtn.setAttribute('aria-expanded', 'false');
+      moreNavBtn.focus();
+    }
+  });
+}
 
 window.addEventListener('hashchange', () => showView(currentRoute()));
 // After printing only a statement, drop the print-only class again.
