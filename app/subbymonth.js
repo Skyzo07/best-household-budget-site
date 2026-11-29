@@ -135,8 +135,25 @@ export function subByMonthData(state) {
       if (d.slice(0, 7) === lastWin.key && d > winEnd) missing.push({ name: s.name, date: d });
     }
   }
+  // v79: the same months grouped by quarter, straight from the
+  // month rows above — one derivation, two cuts, so the quarters
+  // can never disagree with the month table. Q4 is partial while
+  // December has not happened yet (October and November only).
+  const quarters = [];
+  for (let qi = 0; qi < 4; qi++) {
+    const qrows = rows.filter((r) => Math.floor((Number(r.key.slice(5, 7)) - 1) / 3) === qi);
+    if (!qrows.length) continue;
+    const spend = r2(qrows.reduce((a, r) => a + r.total, 0));
+    quarters.push({ label: 'Q' + (qi + 1) + ' ' + year, months: qrows.length, full: qrows.length === 3, spend, renewals: qrows.reduce((a, r) => a + r.renewals, 0), avg: qrows.length ? r2(spend / qrows.length) : 0 });
+  }
+  const quarterSum = r2(quarters.reduce((a, q) => a + q.spend, 0));
+  const priciestQ = quarters.slice().sort((a, b) => b.spend - a.spend)[0] || null;
+  const fullQs = quarters.filter((q) => q.full);
+  const cheapestFullSpend = fullQs.length ? Math.min.apply(null, fullQs.map((q) => q.spend)) : null;
+  const cheapestFullQs = fullQs.filter((q) => q.spend === cheapestFullSpend);
   return {
     rows, yearTotal, biggest, flatTotal, flatMonths, monthsElapsed, year,
+    quarters, quarterSum, priciestQ, cheapestFullQs,
     auditMonthly: audit.monthly, auditYearly: audit.yearly, auditSaving: audit.totalSaving,
     spreadTotal, drift, spreadYearly,
     avgMonth: monthsElapsed ? r2(yearTotal / monthsElapsed) : 0,
@@ -161,6 +178,32 @@ function monthCharges(state, key) {
   }
   out.sort((a, b) => b.amount - a.amount);
   return out;
+}
+
+// v79: the same months grouped by quarter — the spend, the
+// renewal count and the average month, per quarter. The priciest
+// quarter is Q1, because Prime's $139 lands in January; the
+// cheapest full quarters tie. Q4 is partial until December
+// happens. A quarter's total is driven by which renewals fall
+// in it, not by how wasteful the quarter was — January looks
+// expensive only because the one annual charge in the whole
+// record lands there, so this cut cannot prove a quarter was
+// wasteful, only where the money landed.
+function quarterHTML(d) {
+  if (!d.quarters.length) return '';
+  const qRows = d.quarters.map((q) => '<tr><td style="text-align:left"><b>' + esc(q.label) + '</b>' + (q.full ? '' : '<span class="muted small" style="display:block">partial — ' + (q.months === 2 ? 'October and November only' : q.months + ' month' + (q.months === 1 ? '' : 's') + ' so far') + ', December has not happened yet</span>') + (d.priciestQ && q.label === d.priciestQ.label ? '<span class="muted small" style="display:block">priciest quarter — Prime’s $139 lands in January</span>' : '') + '</td>'
+    + '<td class="amount">' + q.months + '</td>'
+    + '<td class="amount">' + q.renewals + '</td>'
+    + '<td class="amount"><b>' + money(q.spend) + '</b></td>'
+    + '<td class="amount">' + money(q.avg) + '</td></tr>').join('');
+  const cheapest = d.cheapestFullQs.map((q) => esc(q.label)).join(' and ');
+  return '<h3 style="margin-top:16px">Subscription spend, by quarter</h3>'
+    + '<p class="muted small" style="margin-top:0">The same eleven months, grouped by quarter — no second derivation, so the four quarters add up to the same <b>' + money(d.yearTotal) + '</b> as the month table above. <b>' + esc(d.priciestQ ? d.priciestQ.label : '') + '</b> is the priciest quarter at <b>' + money(d.priciestQ ? d.priciestQ.spend : 0) + '</b> — January alone costs ' + money(d.rows[0].total) + ', so Q1 runs ' + money(d.priciestQ ? d.priciestQ.avg : 0) + ' a month against ' + money(d.flatTotal) + ' for every other quarter — and the cheapest full quarter' + (d.cheapestFullQs.length > 1 ? 's are ' : ' is ') + '<b>' + cheapest + '</b>, tied at <b>' + money(d.cheapestFullQs.length ? d.cheapestFullQs[0].spend : 0) + '</b>. ' + esc(d.quarters[d.quarters.length - 1].label) + ' is partial: ' + money(d.quarters[d.quarters.length - 1].spend) + ' across ' + d.quarters[d.quarters.length - 1].months + ' months, because December has not happened yet.</p>'
+    + '<div class="table-scroll"><table id="sub-byquarter"><thead><tr><th style="text-align:left">Quarter</th><th class="amount">Months</th><th class="amount">Renewals</th><th class="amount">Spend</th><th class="amount">Average / month</th></tr></thead><tbody>'
+    + qRows
+    + '<tr><td style="text-align:left"><b>January – November 2026</b><br><span class="muted small">' + d.monthsElapsed + ' months · 4 quarters</span></td><td class="amount"><b>' + d.monthsElapsed + '</b></td><td class="amount"><b>' + d.quarters.reduce((a, q) => a + q.renewals, 0) + '</b></td><td class="amount"><b>' + money(d.quarterSum) + '</b></td><td class="amount"><b>' + money(d.avgMonth) + '</b></td></tr>'
+    + '</tbody></table></div>'
+    + '<p class="muted small">What a quarterly cut cannot prove: a quarter’s total is driven by which renewals fall in it — January looks expensive only because the one annual charge in the whole record lands there, and a quarter that looks cheap may simply be a quarter with no yearly charge in it. Cancelling a subscription moves these quarters live — one cancelled in August stops counting from September, so Q3 falls $12.99 and Q4 $25.98. One limit, stated plainly: a subscription cancelled in November still counts through November, the month it was cancelled in, so cancelling one today moves December onward, not the quarters above.</p>';
 }
 
 export function subByMonthHTML(state) {
@@ -212,6 +255,7 @@ export function subByMonthHTML(state) {
     + '<tr><td style="text-align:left"><b>January – November</b><br><span class="muted small">' + d.monthsElapsed + ' months · ' + d.activeCount + ' active subscriptions</span></td><td class="amount"><b>' + d.rows.reduce((a, r) => a + r.renewals, 0) + '</b></td><td class="amount"><b>' + money(d.rows.reduce((a, r) => a + r.monthlyTotal, 0)) + '</b></td><td class="amount"><b>' + money(d.rows.reduce((a, r) => a + r.yearlyTotal, 0)) + '</b></td><td class="amount"><b>' + money(d.yearTotal) + '</b></td><td class="amount"><b>100.0%</b></td><td class="amount"><b>' + money(d.yearTotal) + '</b></td><td></td></tr>'
     + '</tbody></table></div>'
     + '<p class="muted small">The eleven months add up to <b>' + money(d.yearTotal) + '</b> — ' + money(d.rows[0].total) + ' in January and ' + money(d.flatTotal) + ' in each of the other ten. At the audit’s spread figure, eleven months would be <b>' + money(d.spreadTotal) + '</b> (' + money(d.auditMonthly) + ' × 11) — <b>' + money(Math.abs(d.drift)) + ' less</b> than this table, because the spread counts the yearly subscriptions as ' + money(d.spreadYearly) + ' over eleven months, while the table counts the $139 that actually left the account on 20 January. The audit’s yearly total (' + money(d.auditYearly) + ') carries the same $0.04 rounding — $11.58 × 12 is $138.96, not $139.00 — so the audit and this table agree to the cent once Prime is counted where it landed.</p>'
+    + quarterHTML(d)
     + '<p class="muted small">Forward check, against the renewal calendar’s own 90 days (' + d.calFrom + ' to ' + d.calEnd + '): ' + winLine + ' = <b>' + money(d.calTotal) + '</b> across <b>' + d.calCount + ' renewals</b> — the calendar’s figure exactly, because it is the same renewals counted the same way.' + missingLine + '</p>'
     + '<p class="chip-row no-print">' + picker + '</p>'
     + detail
