@@ -129,7 +129,14 @@ async function showView(route) {
   }
   if (route === 'grocery') (await import('./grocery.js')).renderGrocery(state, root);
   if (route === 'members') (await import('./members.js')).renderMembers(state, root, currentMemberId());
-  if (route === 'annual') (await import('./annual.js')).renderAnnual(state, root);
+  if (route === 'annual') {
+    (await import('./annual.js')).renderAnnual(state, root);
+    // Annual (v63): the year-in-numbers card loads on demand into
+    // its slot, same pattern as the bill-per-day card — every
+    // figure on it is computed live from the same functions the
+    // pages it links to already use.
+    fillYearNumbersSlot();
+  }
   if (route === 'savings') {
     (await import('./savings.js')).renderSavings(state, root);
     // Savings (v46): the savings-milestones card loads on demand
@@ -346,6 +353,18 @@ async function fillSubMonthSlot() {
   const sbm = await import('./subbymonth.js');
   const slot = $('#sub-bymonth-slot', $('#view-subscriptions'));
   if (slot) slot.innerHTML = sbm.subByMonthHTML(state);
+}
+
+// Year in numbers (v63): fills the Annual page's slot from the
+// lazy yearnumbers.js module. Called on a full route render; the
+// card reads the current transactions, so a new transaction or an
+// edited budget moves every figure on it at once; the card has no
+// picker, only live figures.
+async function fillYearNumbersSlot() {
+  if (currentRoute() !== 'annual') return;
+  const yn = await import('./yearnumbers.js');
+  const slot = $('#annual-yearnumbers-slot', $('#view-annual'));
+  if (slot) slot.innerHTML = yn.yearNumbersHTML(state);
 }
 
 // Bill cost per day (v62): fills the Bills page's slot from

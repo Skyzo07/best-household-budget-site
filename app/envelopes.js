@@ -36,7 +36,14 @@ export function setEnvFill(state, key, envId, value) {
 export function toggleEnvRollover(state, envId) {
   const store = envelopeStore(state);
   const on = store.rolloverOn[envId] !== false;
-  store.rolloverOn[envId] = !on;
+  // Toggling back to the default (on) removes the key instead of
+  // storing an explicit `true`, so two clicks restore the stored
+  // state exactly — the toggle is a true involution, and the only
+  // reader (data.js envelopeRollover, `=== false`) treats an
+  // absent key the same as `true` (v63 fuzz: double-click left
+  // `{"groceries": true}` where the state started as `{}`).
+  if (on) store.rolloverOn[envId] = false;
+  else delete store.rolloverOn[envId];
   state.sample = false;
 }
 

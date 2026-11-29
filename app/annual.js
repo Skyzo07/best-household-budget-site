@@ -88,6 +88,10 @@ export function renderAnnual(state, root) {
     + '<div class="card kpi good"><div class="kpi-label">Saved, year to date</div><div class="kpi-value num">' + money(totSaved) + '</div><div class="kpi-sub">' + rate.toFixed(1) + '% savings rate · ' + money(avgSaved) + ' a month on average</div></div>'
     + '<div class="card kpi"><div class="kpi-label">Best month</div><div class="kpi-value num">' + esc(shortMonth(best.key)) + ' ' + money0(best.saved) + '</div><div class="kpi-sub">Saved the most · tightest was ' + esc(shortMonth(worst.key)) + ' (' + money(worst.saved) + ')</div></div>'
     + '</div>'
+    // Year in numbers (v63): the at-a-glance card loads on demand
+    // into its slot — the same pattern as the bill-per-day card on
+    // the Bills page, so the Annual page stays first-load.
+    + '<div id="annual-yearnumbers-slot" style="margin-top:16px"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Income vs spending — every month of ' + year + '</h2><div class="chart-wrap"><canvas id="chart-annual" class="chart" height="280"></canvas></div>'
     + '<p class="muted small">Green bars are income, gold bars are spending, the red line is what stayed saved. ' + esc(monthLabel(biggestSpendMonth.key)) + ' was the biggest-spending month at ' + money(biggestSpendMonth.expense) + '.</p></div>'
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Month by month</h2><p class="muted small" style="margin-top:0">Press any month to open its breakdown — top categories and biggest transactions.</p><div class="table-scroll"><table><thead><tr><th>Month</th><th class="amount">Income</th><th class="amount">Spent</th><th class="amount">Saved</th></tr></thead><tbody>'

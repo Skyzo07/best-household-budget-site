@@ -623,3 +623,16 @@ tr.flash td { background: var(--gold-soft, #fbf3dd); }
   .trend-chart { height: 160px; }
   .trend-val { font-size: .62rem; }
 }
+
+/* Year in numbers (v63): on a phone the four-column table is wider
+   than the screen, so the detail column hides and each row's link
+   shrinks to an arrow — the figure and the value are what the card
+   is for, and the link text stays in the DOM for screen readers.
+   Found by the v63 phone screenshot: the link column was clipped
+   mid-word ("Trans…") at 390 px. */
+@media (max-width: 560px) {
+  #year-numbers-card th:nth-child(3), #year-numbers-card td:nth-child(3) { display: none; }
+  #year-numbers-card td:nth-child(4) { white-space: nowrap; }
+  #year-numbers-card td:nth-child(4) a { font-size: 0; line-height: 0; }
+  #year-numbers-card td:nth-child(4) a::after { content: '→'; font-size: 16px; line-height: 1; }
+}
