@@ -464,7 +464,10 @@ export function renderGoals(state, root) {
           + '<div class="goal-actions"><button class="btn small" data-add-goal="' + g.id + '">+ $100</button><button class="btn small" data-goal-topup="' + g.id + '">Top up $100 from unassigned</button><button class="btn small ghost" data-edit-goal="' + g.id + '">Edit</button><button class="btn small danger" data-del-goal="' + g.id + '">Delete</button></div></div>';
       }).join('')
     + '</div>'
-    + '<div class="card" style="margin-top:16px"><h2>How to reach a goal faster</h2><p>Pick the date first, then work backwards: a $2,400 holiday in 8 months is $300 a month — less than most households spend on takeaway. Automate the transfer on payday, and round every grocery shop down to the nearest $10 and move the difference here.</p><p class="muted small">Press <strong>+ $100</strong> on a card to record a contribution, or Edit to change the target, the amount saved, or the date.</p></div>';
+    + '<div class="card" style="margin-top:16px"><h2>How to reach a goal faster</h2><p>Pick the date first, then work backwards: a $2,400 holiday in 8 months is $300 a month — less than most households spend on takeaway. Automate the transfer on payday, and round every grocery shop down to the nearest $10 and move the difference here.</p><p class="muted small">Press <strong>+ $100</strong> on a card to record a contribution, or Edit to change the target, the amount saved, or the date.</p></div>'
+    // Goal progress timeline (v46): the dated contributions behind
+    // each goal, filled on demand from the lazy goaltimeline.js.
+    + '<div id="goal-timeline-slot"></div>';
 }
 
 export function renderInsights(state, root) {

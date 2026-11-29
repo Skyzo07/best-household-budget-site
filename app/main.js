@@ -78,7 +78,12 @@ async function showView(route) {
     // their slot — the same pattern as the Transactions detector.
     fillPaceSlot();
   }
-  if (route === 'goals') renderGoals(state, root);
+  if (route === 'goals') {
+    renderGoals(state, root);
+    // Goals (v46): the progress timeline loads on demand into its
+    // slot — the same pattern as the Net worth line chart.
+    fillGoalTimelineSlot();
+  }
   if (route === 'insights') {
     renderInsights(state, root);
     // Insights (v34): the Top 10 and the creep cards load on demand
@@ -100,7 +105,12 @@ async function showView(route) {
   if (route === 'grocery') (await import('./grocery.js')).renderGrocery(state, root);
   if (route === 'members') (await import('./members.js')).renderMembers(state, root, currentMemberId());
   if (route === 'annual') (await import('./annual.js')).renderAnnual(state, root);
-  if (route === 'savings') (await import('./savings.js')).renderSavings(state, root);
+  if (route === 'savings') {
+    (await import('./savings.js')).renderSavings(state, root);
+    // Savings (v46): the savings-milestones card loads on demand
+    // into its slot, same pattern as the Goals timeline.
+    fillSaveMilestonesSlot();
+  }
   if (route === 'envelopes') (await import('./envelopes.js')).renderEnvelopes(state, root);
   if (route === 'envelope-review') (await import('./envelopereview.js')).renderEnvelopeReview(state, root);
   if (route === 'score') (await import('./score.js')).renderScore(state, root);
@@ -201,6 +211,27 @@ async function fillCpuSlot() {
   const cpu = await import('./costperuse.js');
   const slot = $('#sub-costperuse-slot', $('#view-subscriptions'));
   if (slot) slot.innerHTML = cpu.costPerUseHTML(state);
+}
+
+// Goal progress timeline (v46): fills the Goals page's slot from
+// the lazy goaltimeline.js module. Called on a full route render
+// and on a live re-render — a +$100 press re-renders the page,
+// which would otherwise wipe the timeline, and the picker
+// selection survives because it lives in goaltimeline.js.
+async function fillGoalTimelineSlot() {
+  if (currentRoute() !== 'goals') return;
+  const gt = await import('./goaltimeline.js');
+  const slot = $('#goal-timeline-slot', $('#view-goals'));
+  if (slot) slot.innerHTML = gt.goalTimelineHTML(state);
+}
+
+// Savings milestones (v46): fills the Savings page's slot from
+// the lazy savemilestones.js module.
+async function fillSaveMilestonesSlot() {
+  if (currentRoute() !== 'savings') return;
+  const sm = await import('./savemilestones.js');
+  const slot = $('#save-milestones-slot', $('#view-savings'));
+  if (slot) slot.innerHTML = sm.saveMilestonesHTML(state);
 }
 
 // Monthly net-worth line chart (v41): fills the Net worth page's
@@ -793,6 +824,16 @@ app.addEventListener('click', async (e) => {
     const ah = await import('./audithistory.js');
     ah.setSelectedAuditRun(Number(ahRun.dataset.auditHistoryRun));
     renderAuditLive();
+    return;
+  }
+  // ---- Goal progress timeline (v46): pick a goal — swap the
+  // timeline in its slot only, no full re-render, so the scroll
+  // position and the rest of the page stay where they are.
+  const goalTlBtn = t.closest('[data-goal-tl]');
+  if (goalTlBtn) {
+    const gt = await import('./goaltimeline.js');
+    gt.setSelectedGoal(goalTlBtn.dataset.goalTl);
+    fillGoalTimelineSlot();
     return;
   }
   // ---- Cost per use (v42): an "Audit row →" link jumps to the
@@ -1520,7 +1561,12 @@ app.addEventListener('click', async (e) => {
   const addGoal = t.closest('[data-add-goal]');
   if (addGoal) {
     const g = state.goals.find((x) => x.id === addGoal.dataset.addGoal);
-    if (g) { g.saved = Math.round((g.saved + 100) * 100) / 100; state.sample = false; persist(); rerender(); }
+    if (g) {
+      g.saved = Math.round((g.saved + 100) * 100) / 100;
+      // v46: date the contribution on the goal timeline.
+      (await import('./goaltimeline.js')).recordGoalEvent(state, g.id, 100, '+ $100 contribution');
+      state.sample = false; persist(); rerender();
+    }
     return;
   }
   // ---- Goals top-up from unassigned cash (v19): move $100 of the
@@ -1536,6 +1582,8 @@ app.addEventListener('click', async (e) => {
     if (!g) return;
     if (unassigned < 100) { window.alert('Only ' + money(Math.max(0, unassigned)) + ' of unassigned cash is left — less than the $100 top-up. Save more this month and it grows again.'); return; }
     g.saved = Math.round((g.saved + 100) * 100) / 100;
+    // v46: date the contribution on the goal timeline.
+    (await import('./goaltimeline.js')).recordGoalEvent(state, g.id, 100, 'Top-up $100 from unassigned cash');
     state.sample = false;
     persist();
     rerender();
@@ -1647,6 +1695,12 @@ app.addEventListener('click', async (e) => {
   }
   if (t.closest('[data-pot-to-goal]')) {
     const moved = savings.movePotToGoal(state);
+    // v46: date the pot move on the goal timeline — it lands in
+    // the emergency fund (or the first goal, if there is none).
+    if (moved > 0) {
+      const dest = (state.goals || []).find((x) => /emergency/i.test(x.name)) || (state.goals || [])[0];
+      if (dest) (await import('./goaltimeline.js')).recordGoalEvent(state, dest.id, moved, 'Round-up pot moved into the goal');
+    }
     persist();
     rerender();
     if (moved > 0) window.alert('Moved ' + money(moved) + ' from the pot into the emergency fund goal.');

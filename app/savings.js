@@ -299,5 +299,9 @@ export function renderSavings(state, root) {
 
     + '<div class="card" style="margin-top:16px"><h2>Why small challenges work</h2>'
     + '<p>The 52-week challenge ends the year with ' + money(challengeTarget('grow')) + ' from deposits most weeks barely notice. No-spend days attack the spending you never planned — the average household leaks ' + money(dailyVariable) + ' a day on variable spending, so five quiet days a month is roughly ' + money(Math.round(dailyVariable * 5 * 100) / 100) + ' kept. Round-ups are the gentlest of all: ' + money(ru.total) + ' this month from purchases you already made. Stack all three and the household saves hundreds a year without a single big sacrifice.</p>'
-    + '<p class="muted small">Tip: pay the 52-week deposit on payday, the same day the salary lands — what leaves first never gets spent.</p></div>';
+    + '<p class="muted small">Tip: pay the 52-week deposit on payday, the same day the salary lands — what leaves first never gets spent.</p></div>'
+    // Savings milestones (v46): the $5,000 crossings on the road
+    // to what the household has saved, filled on demand from the
+    // lazy savemilestones.js.
+    + '<div id="save-milestones-slot"></div>';
 }
