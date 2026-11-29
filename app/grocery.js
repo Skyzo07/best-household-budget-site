@@ -7,6 +7,7 @@ import { categorySpend, money, money0, monthLabel, uid, todayISO } from './data.
 import { mealPlanHTML } from './mealplan.js';
 import { pantryValueHTML } from './pantryvalue.js';
 import { groceryTrendHTML, drawGroceryTrendChart } from './grocerytrend.js';
+import { groceryStoreHTML } from './grocerystore.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -319,7 +320,8 @@ export function renderGrocery(state, root) {
     + pantryValueHTML(state)
     + alertCard
     + priceCard
-    + '<div class="card" id="grocery-trend-card" style="margin-top:16px">' + groceryTrendHTML(state) + '</div>';
+    + '<div class="card" id="grocery-trend-card" style="margin-top:16px">' + groceryTrendHTML(state) + '</div>'
+    + '<div class="card" id="grocery-store-card" style="margin-top:16px">' + groceryStoreHTML(state) + '</div>';
   drawGroceryTrendChart(state, root);
 }
 

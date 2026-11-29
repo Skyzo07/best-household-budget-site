@@ -290,7 +290,9 @@ export function renderNextmonth(state, root) {
     + '<p class="muted small">Total ' + money(plan.billsTotal) + (plan.biggestBill ? ' — ' + esc(plan.biggestBill.name) + ' alone is ' + money(plan.biggestBill.amount) + ' of it.' : '') + ' <a href="#/bills">Bills &amp; recurring →</a></p></div></div>'
 
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Coming up — big purchases</h2>'
-    + '<p class="muted small" style="margin-top:0">Nothing is actually due in ' + monthLabel(plan.nextKey) + ' — the nearest is the school fees on ' + fmtDate(plan.buyRows[0].target) + '. Set aside ' + money(plan.buyTotalNeeded) + ' a month between the four of them and every one lands on time; the household saves about ' + money0(plan.buySpare) + ' a month more than that, so the plan fits with room to spare.</p>'
+    + '<p class="muted small" style="margin-top:0">' + (plan.buyRows.length
+      ? 'Nothing is actually due in ' + monthLabel(plan.nextKey) + ' — the nearest is the ' + esc(plan.buyRows[0].name) + ' on ' + fmtDate(plan.buyRows[0].target) + '. Set aside ' + money(plan.buyTotalNeeded) + ' a month between the ' + plan.buyRows.length + ' of them and every one lands on time; the household saves about ' + money0(plan.buySpare) + ' a month more than that, so the plan fits with room to spare.'
+      : 'No big purchases are planned — add one on the <a href="#/bigbuys">Big purchases page</a> and the set-aside maths appears here.') + '</p>'
     + '<div class="table-scroll"><table><thead><tr><th>Purchase</th><th class="amount">Cost</th><th class="amount">Set aside</th><th class="amount">To go</th><th class="amount">Per month</th><th>Ready</th></tr></thead><tbody>' + buyTable + '</tbody></table></div>'
     + '<p class="muted small">Plus the 52-week challenge: week ' + plan.challengeWeek + ' (' + money(plan.challengeAmount) + ') is next — ' + plan.challengeWeeks + ' weeks paid so far, ' + money(plan.challengeSaved) + ' saved. The money meeting is on ' + fmtDate(plan.meetingDate) + ' — <a href="#/meeting">Money meeting →</a></p></div>'
     + '<div class="card"><h2>Money in &amp; auto-save — ' + monthLabel(plan.nextKey) + '</h2>'

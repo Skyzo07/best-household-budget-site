@@ -704,6 +704,25 @@
 // and the December suggested fills of $1,310.00 agreeing with
 // the history card and the Envelope review. First load stays 6
 // files; the new code loads only when its page opens.
+// v60 adds autosaverule.js and grocerystore.js (both lazy): an
+// auto-save-by-rule table on the Savings page — the four rules
+// split apart, per-rule 2026 actuals (runs times amount, the
+// round-up rule from its ledger) summing to $1,894.60, November
+// $230.00, and 2027 projections summing to $2,760.00, with the
+// washing-machine rule named as the gap (3 runs in 11 months,
+// $640 short of a full rhythm) and the round-up rule's missing
+// projection stated plainly, a rule picker that shows one rule's
+// detail, and the honest note that the monthly ledgers record
+// only November (and September for the round-ups) — and a
+// grocery-by-store table on the Groceries page — every
+// Groceries-category transaction grouped by the same storeForTx()
+// the frequency card uses, SuperMart $6,719.10 in 19 shops
+// (97.9%), Market Hall $142.75 in 1, Bakery Corner and Fish
+// Market $0.00 with no 2026 visits, the four rows summing to the
+// trend card's $6,861.85 in 20 shops and the 20 shops reconciled
+// against the frequency card's 64 visits (44 non-grocery), a
+// store picker that shows that store's grocery charges. First
+// load stays 6 files; the new code loads only when its page opens.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

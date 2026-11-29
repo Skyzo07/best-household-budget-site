@@ -1288,6 +1288,28 @@ app.addEventListener('click', async (e) => {
     rerender();
     return;
   }
+  // ---- Grocery spend by store (v60): pick a store ----
+  // The picked store lives in grocerystore.js module state, so
+  // it survives the re-render — the same pattern as the trend
+  // picker above it.
+  const gsBtn = t.closest('[data-gs-store]');
+  if (gsBtn) {
+    const gs = await import('./grocerystore.js');
+    gs.setGroceryStorePick(gsBtn.dataset.gsStore);
+    rerender();
+    return;
+  }
+  // ---- Auto-save, rule by rule (v60): pick a rule ----
+  // The picked rule lives in autosaverule.js module state, so
+  // it survives the re-render — the same pattern as the pickers
+  // above it.
+  const asrBtn = t.closest('[data-asr-rule]');
+  if (asrBtn) {
+    const asr = await import('./autosaverule.js');
+    asr.setAutosaveRulePick(asrBtn.dataset.asrRule);
+    rerender();
+    return;
+  }
   // ---- House rule detail (v51): pick a rule ----
   // The picked rule lives in ruledetail.js module state, so it
   // survives the re-render — the same pattern as the pickers

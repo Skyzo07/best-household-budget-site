@@ -13,6 +13,7 @@ import { money, money0, monthLabel, monthTotals, monthTransactions, categorySpen
 import { ringSVG } from './charts.js';
 import { challengeGridHTML } from './challengegrid.js';
 import { projection2027HTML } from './autosave2027.js';
+import { autosaveRuleHTML } from './autosaverule.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -260,6 +261,11 @@ export function renderSavings(state, root) {
     // the 2026 actual beside it — read live off the rule records,
     // and a Run all button that feeds the comparison at once.
     + projection2027HTML(state)
+
+    // Auto-save, rule by rule (v60): the four rules split apart
+    // — which one did the heavy lifting, which one fell behind —
+    // read live off the same rule records as the projection above.
+    + autosaveRuleHTML(state)
 
     + '<div class="card" style="margin-top:16px"><h2>The 52-week challenge <span class="pill">' + money(ch.target) + ' by week 52</span></h2>'
     + '<p class="muted small" style="margin-top:0">Put a little aside every week. The classic plan starts at $1 and grows by a dollar a week; the reverse plan starts big while motivation is high; the flat plan is $10 every week, no thinking. Press any week to mark it paid — or unmark it if you need the money back.</p>'
