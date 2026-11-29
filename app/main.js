@@ -82,6 +82,12 @@ async function showView(route) {
     const dc = await import('./december.js');
     const dStrip = $('#dash-december-strip', root);
     if (dStrip) dStrip.innerHTML = dc.decemberHTML(state);
+    // Dashboard (v68): the top-3 money moves load on demand
+    // into their slot — the same pattern as the strips above it.
+    // Each move is the owning page's own figure, so cancelling a
+    // subscription, raising the debt extra or winning a renewal
+    // takes the move off this card at once.
+    fillTopMovesSlot();
   }
   if (route === 'transactions') {
     renderTransactions(state, root, txFilter, editingNoteTxId);
@@ -250,6 +256,19 @@ async function fillRecurringSlot() {
   const rc = await import('./recurring.js');
   const slot = $('#tx-recurring-slot', $('#view-transactions'));
   if (slot) slot.innerHTML = rc.recurringHTML(state);
+}
+
+// Top 3 money moves (v68): fills the Dashboard's slot from the
+// lazy topmoves.js module. Called on a full route render; the
+// card reads the audit, the meeting decisions and the negotiate
+// targets live, so a change on any of those pages moves this
+// card the next time the Dashboard renders — cancelling the
+// flagged subscriptions drops it to the two remaining moves.
+async function fillTopMovesSlot() {
+  if (currentRoute() !== 'dashboard') return;
+  const tm = await import('./topmoves.js');
+  const slot = $('#dash-topmoves-strip', $('#view-dashboard'));
+  if (slot) slot.innerHTML = tm.topMovesHTML(state);
 }
 
 // Re-render just the Transactions view (used after opening,

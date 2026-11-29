@@ -127,8 +127,8 @@ export function renderReports(state, root) {
         : '<strong>At the minimums alone this debt never clears</strong> — the minimum payment does not cover the monthly interest. Raise the payment or the extra amount above.')
     + '</div><div class="tip">'
     + (extra > 0 && minOnly.months > 0
-        ? '<strong>Paying $' + extra + ' extra saves ' + money(savedInterest) + ' of interest</strong> and finishes ' + monthsSaved + ' months sooner than minimums only (' + minOnly.months + ' months, ' + money(minOnly.interest) + ' interest).'
-        : 'Paying only the minimums takes ' + (minOnly.months > 0 ? minOnly.months + ' months and costs ' + money(minOnly.interest) + ' in interest.' : '—') + ' Try an extra amount above to see what it saves.')
+        ? '<strong>Paying $' + extra + ' extra saves ' + money(savedInterest) + ' of interest</strong> and finishes ' + monthsSaved + ' months sooner than minimums only (' + minOnly.months + ' months, ' + money(minOnly.interest) + ' interest, debt-free ' + monthLabel(minOnly.payoffKey) + ').'
+        : 'Paying only the minimums takes ' + (minOnly.months > 0 ? minOnly.months + ' months and costs ' + money(minOnly.interest) + ' in interest, debt-free ' + monthLabel(minOnly.payoffKey) + '.' : '—') + ' Try an extra amount above to see what it saves.')
     + '</div></div>'
     + (withOneOff && withOneOff.months > 0
       ? '<p class="tip good" style="margin-top:12px">Plus <b>' + money(oneOff) + ' extra in ' + monthLabel(shiftMonth(key, 1)) + '</b>, booked on the <a href="#/debtfree">Debt-free calendar</a> — with it the plan ends <b>' + monthLabel(withOneOff.payoffKey) + '</b>, ' + withOneOff.months + ' months, ' + money(withOneOff.interest) + ' of interest.</p>'

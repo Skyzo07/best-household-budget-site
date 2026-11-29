@@ -130,16 +130,23 @@ export function calendarEvents(state, key) {
     }
   }
   // Subscriptions — a monthly one renews on the day of the month it
-  // was last used; a yearly one on its anniversary. The household's
-  // records hold no other renewal date, so the last-used date is the
-  // honest source — change it on the Subscriptions page and the
-  // renewal moves with it.
+  // was last used, and the Today card reads that same day for "due
+  // today", so the two can never disagree. A yearly one renews on
+  // its own anniversary — its renewMonth and renewDay from the
+  // record, the billing date on the household's statement — not in
+  // the month it was last used: Amazon Prime was last used in
+  // November but renews every January on the 20th, and the old
+  // last-used test put its $139 in November, so the month's
+  // planned renewals read $332.35 against the $193.35 the
+  // Subscriptions page charges for every other month (v68 walk).
+  // Change a last-used date on the Subscriptions page and the
+  // monthly renewal moves with it.
   for (const s of subscriptionStore(state)) {
     if (s.status !== 'active') continue;
     const [ly, lm, ld] = String(s.lastUsed || '').split('-').map(Number);
     if (!ly || !lm || !ld) continue;
     if (s.billed === 'yearly') {
-      if (lm === Number(key.slice(5, 7))) add(ld, 'sub', s.name + ' renews', -subYearly(s), 'Yearly renewal · ' + money(subYearly(s)) + ' a year', '#/subscriptions');
+      if ((Number(s.renewMonth) || 1) === Number(key.slice(5, 7))) add(Math.min(Number(s.renewDay) || 1, 28), 'sub', s.name + ' renews', -subYearly(s), 'Yearly renewal · ' + money(subYearly(s)) + ' a year', '#/subscriptions');
     } else {
       add(ld, 'sub', s.name + ' renews', -subMonthly(s), 'Monthly renewal · ' + money(subMonthly(s)) + ' a month', '#/subscriptions');
     }
