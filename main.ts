@@ -533,6 +533,29 @@
 // 0 FAIL, 1,402 controls clicked, 0 JS errors, 0 external requests;
 // phone scrollWidth 390 on Dashboard, Transactions, Members,
 // Meeting, Insights, Audit and Review.
+// v41 adds nwchart.js and pace.js (both lazy): a monthly net-worth
+// line chart on #/networth — the same Jan–Nov series the page
+// already works out, drawn as a line so the crossing shows (the year
+// opens $7,438 under water, turns positive in April at +$886, reaches
+// $20,077.76 in November; dashed $25,000 target line with the January
+// 2027 date from the target card below it) plus a month picker showing
+// that month's owns / owes / net worth — and November pace alerts on
+// #/budgets: spent so far against the prorated budget for the days
+// elapsed (29 of 30 on 29 Nov), Ahead / On pace / Under pace per
+// category with a projected month-end (groceries ahead at $619.35 of a
+// $599.33 prorated budget, projected $640.71, linked to its envelope
+// and to the "Groceries under $620" house rule; rent ahead because it
+// is paid in full on the 1st, so the projection is corrected to a
+// $3,113.95 month-end, $686.05 under the $3,800 plan). The two
+// pre-existing Net worth tables now scroll inside .table-scroll on a
+// phone. First load 6 files, target ≤ ~104 KB; later by import()
+// 51 files; whole app 58 files. Screenshots re-shot fresh for v41:
+// dashboard, net-worth chart, pace alerts, and the net-worth chart
+// at phone size. Verified: ~/workspace/makefun/
+// best-household-budget-site-20261126-1457/v41-verify.mjs, 162 PASS,
+// 0 FAIL, 1,429 controls clicked, 0 JS errors, 0 external requests;
+// phone scrollWidth 390 on Dashboard, Transactions, Budgets,
+// Net worth, Members, Meeting, Insights, Audit and Review.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

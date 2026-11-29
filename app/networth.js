@@ -66,17 +66,20 @@ export function renderNetworth(state, root) {
     + '<div class="grid two" style="margin-top:16px">'
     + '<div class="card"><h2>What the household owns — ' + money(s.assets) + '</h2><p class="muted small" style="margin-top:0">The same ' + money(s.assets) + ' the year in review counts as saved, split by where it sits right now. Move money into a goal and the split moves — the total only moves when the household saves or spends.</p>' + assetRows + '</div>'
     + '<div class="card"><h2>What the household owes — ' + money(s.liabilities) + '</h2><p class="muted small" style="margin-top:0">The three debts at their current balance. The car loan is ' + (s.liabilities ? Math.round(Math.max.apply(null, s.debts.map((d) => d.balance)) / s.liabilities * 100) : 0) + '% of everything owed — that is why net worth stayed negative until April.</p>'
-    + '<table><thead><tr><th>Debt</th><th class="amount">Owed</th><th class="amount">APR</th><th class="amount">Minimum</th><th>Share</th></tr></thead><tbody>' + debtRows
+    + '<div class="table-scroll"><table><thead><tr><th>Debt</th><th class="amount">Owed</th><th class="amount">APR</th><th class="amount">Minimum</th><th>Share</th></tr></thead><tbody>' + debtRows
     + '<tr><td><b>Total owed</b></td><td class="amount"><b>' + money(s.liabilities) + '</b></td><td></td><td class="amount"><b>' + money(s.debts.reduce((a, d) => a + d.min, 0)) + ' / mo</b></td><td><b>100%</b></td></tr>'
-    + '</tbody></table>'
+    + '</tbody></table></div>'
     + '<p class="muted small">Minimum payments alone are ' + money(s.debts.reduce((a, d) => a + d.min, 0)) + ' a month. The payoff planner on the Reports page compares the snowball and avalanche orders and names the cheaper one for this household — and every dollar of principal paid down adds a dollar to net worth.</p>'
     + '<p><a class="btn small ghost" href="#/reports">Open the payoff planner</a></p></div>'
     + '</div>'
     + '<div class="card" style="margin-top:16px"><h2>Net worth, month by month — ' + s.year + '</h2><p class="muted small" style="margin-top:0">' + turnedLine + ' The debts are held flat in this chart because no debt payment is recorded in Transactions yet — record a payment as a transaction and the owed line falls, and the green starts sooner.</p>'
     + '<div class="nw-chart">' + trendRows + '</div>'
-    + '<table style="margin-top:12px"><thead><tr><th>Month</th><th class="amount">Saved that month</th><th class="amount">Cash kept so far</th><th class="amount">Owed</th><th class="amount">Net worth</th></tr></thead><tbody>' + monthRows
+    + '<div class="table-scroll"><table style="margin-top:12px"><thead><tr><th>Month</th><th class="amount">Saved that month</th><th class="amount">Cash kept so far</th><th class="amount">Owed</th><th class="amount">Net worth</th></tr></thead><tbody>' + monthRows
     + '<tr><td><b>Now — ' + esc(monthLabel(state.currentMonth)) + '</b></td><td class="amount"><b>' + money(s.months[s.months.length - 1].saved) + '</b></td><td class="amount"><b>' + money(s.assets) + '</b></td><td class="amount"><b>' + money(s.liabilities) + '</b></td><td class="amount"><b class="' + (s.net >= 0 ? 'pos' : 'neg') + '">' + (s.net >= 0 ? '' : '−') + money(Math.abs(s.net)) + '</b></td></tr>'
-    + '</tbody></table></div>'
+    + '</tbody></table></div></div>'
+    // Monthly net-worth line chart (v41): the slot the chart fills
+    // on demand from the lazy nwchart.js module.
+    + '<div id="nw-chart-slot"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Your net-worth target</h2>'
     + '<p class="muted small" style="margin-top:0">Pick a number and the page works out when the household gets there at the pace it actually kept — ' + money(s.pace) + ' a month. Leave it blank and the page measures against the next $5,000 milestone above today’s net worth (' + money(s.milestone) + '). The target saves as you type.</p>'
     + '<div class="grid three"><div><label>Net-worth target ($)<input type="number" min="0" step="1000" value="' + s.target + '" data-nw-target aria-label="Net-worth target"></label><p class="muted small">Next milestone: ' + money(s.milestone) + '</p></div>'

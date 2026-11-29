@@ -55,7 +55,12 @@ async function showView(route) {
     // into its slot — the same pattern as the Insights lazy cards.
     fillRecurringSlot();
   }
-  if (route === 'budgets') renderBudgets(state, root);
+  if (route === 'budgets') {
+    renderBudgets(state, root);
+    // Budgets (v41): the November pace alerts load on demand into
+    // their slot — the same pattern as the Transactions detector.
+    fillPaceSlot();
+  }
   if (route === 'goals') renderGoals(state, root);
   if (route === 'insights') {
     renderInsights(state, root);
@@ -92,7 +97,12 @@ async function showView(route) {
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
   if (route === 'review') (await import('./review.js')).renderReview(state, root);
   if (route === 'audit') (await import('./audit.js')).renderAudit(state, root);
-  if (route === 'networth') (await import('./networth.js')).renderNetworth(state, root);
+  if (route === 'networth') {
+    (await import('./networth.js')).renderNetworth(state, root);
+    // Net worth (v41): the monthly line chart loads on demand into
+    // its slot, same pattern as the Budgets pace card.
+    fillNwChartSlot();
+  }
   if (route === 'whatif') (await import('./whatif.js')).renderWhatif(state, root);
   if (route === 'checkin') (await import('./checkin.js')).renderCheckin(state, root);
   if (route === 'bigbuys') (await import('./bigbuys.js')).renderBigbuys(state, root);
@@ -130,6 +140,31 @@ function renderTransactionsLive() {
   if (currentRoute() !== 'transactions') return;
   renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
   fillRecurringSlot();
+}
+
+// November pace alerts (v41): fills the Budgets page's slot from
+// the lazy pace.js module. Called on a full route render and after
+// a budget edit, because a new limit moves every prorated figure
+// on the card — the import is cached after the first load, so the
+// refill is cheap, and the card always reads the current budgets.
+async function fillPaceSlot() {
+  if (currentRoute() !== 'budgets') return;
+  const pc = await import('./pace.js');
+  const slot = $('#budgets-pace-slot', $('#view-budgets'));
+  if (slot) slot.innerHTML = pc.paceHTML(state);
+}
+
+// Monthly net-worth line chart (v41): fills the Net worth page's
+// slot from the lazy nwchart.js module and draws the chart. Called
+// on a full route render and on a live re-render — typing a target
+// re-renders the page, which would otherwise wipe the chart, and
+// the picker selection survives because it lives in nwchart.js.
+async function fillNwChartSlot() {
+  if (currentRoute() !== 'networth') return;
+  const nc = await import('./nwchart.js');
+  const slot = $('#nw-chart-slot', $('#view-networth'));
+  if (slot) slot.innerHTML = nc.nwChartHTML(state);
+  nc.drawNwChart(state, $('#view-networth'));
 }
 
 // Re-render just the Meeting view (used after changing the next date).
@@ -259,6 +294,9 @@ async function renderAuditLive() {
 async function renderNetworthLive() {
   if (currentRoute() !== 'networth') return;
   (await import('./networth.js')).renderNetworth(state, $('#view-networth'));
+  // v41: the live re-render replaces the chart slot too — refill
+  // it, or the line chart vanishes on the first keystroke.
+  fillNwChartSlot();
 }
 
 // Re-render just the What-if view (used while typing a lever).
@@ -697,6 +735,13 @@ app.addEventListener('click', async (e) => {
       window.alert('Audit re-run — last audited ' + todayISO() + '. Every finding is computed live from the records, so anything that changed since the last run is already in the list.');
       return;
     }
+  }
+  // ---- Net-worth month picker (v41) ----
+  const nwMonthBtn = t.closest('[data-nw-month]');
+  if (nwMonthBtn) {
+    const nc = await import('./nwchart.js');
+    nc.pickNwMonth(state, $('#view-networth'), nwMonthBtn.dataset.nwMonth);
+    return;
   }
   // ---- Net worth target (v11) ----
   const nwAimBtn = t.closest('[data-nw-aim]');
@@ -2105,6 +2150,9 @@ app.addEventListener('input', (e) => {
       state.budgets[t.dataset.budget] = v;
       state.sample = false;
       persist();
+      // v41: a new limit moves every prorated figure on the pace
+      // card — refill the slot so it tracks the edit as it is typed.
+      fillPaceSlot();
     }
   }
   if (t.dataset && t.dataset.envFill) {
