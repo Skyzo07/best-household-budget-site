@@ -565,3 +565,29 @@ planner and the chrome all stay off the paper. */
   body.print-annual-only #annual-statement-card { border: none; }
   body.print-annual-only .table-scroll { overflow: visible; }
 }
+
+/* ---- v37: renewal calendar + challenge progress grid ---- */
+.renew-week-head { margin: 18px 0 6px; font-size: 1rem; }
+.renew-paused td { color: var(--muted); background: #f2f4f2; }
+.linklike { background: none; border: none; padding: 0; color: var(--green); font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+.linklike:hover { text-decoration: underline; }
+tr.flash td { background: var(--gold-soft, #fbf3dd); }
+.cg-grid { display: grid; grid-template-columns: repeat(13, 1fr); gap: 6px; }
+.cg-cell { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 2px; cursor: pointer; display: grid; gap: 1px; justify-items: center; }
+.cg-cell:hover { border-color: var(--green); }
+.cg-cell .cg-num { font-size: .72rem; color: var(--muted); }
+.cg-cell .cg-amt { font-size: .82rem; font-weight: 700; }
+.cg-cell.paid { background: var(--green-soft); border-color: var(--green); }
+.cg-cell.paid .cg-num { color: var(--green-deep); }
+.cg-cell.slipped { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+.cg-cell.next { outline: 2px solid var(--gold); outline-offset: 1px; }
+.cg-cell.sel { outline: 2px solid var(--green); outline-offset: 1px; }
+.cg-detail { background: var(--green-soft); border-radius: 10px; padding: 12px 14px; }
+.cg-key { margin-right: 14px; white-space: nowrap; }
+.cg-key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.cg-key-paid { background: var(--green-soft); border: 1px solid var(--green); }
+.cg-key-slipped { background: #fff; border: 1px solid var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+.cg-key-next { background: #fff; border: 1px solid var(--gold); outline: 1px solid var(--gold); }
+@media (max-width: 700px) {
+  .cg-grid { grid-template-columns: repeat(7, 1fr); }
+}

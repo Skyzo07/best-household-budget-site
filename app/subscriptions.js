@@ -7,6 +7,7 @@
 // view — Bills is the due-date view, this one is the do-we-still-need-
 // it view. Loaded on demand, so it stays out of the first load.
 import { money, money0, monthEndISO, monthLabel, sampleSubscriptions, subMonthly, subTotals, subVerdict, subYearly, subscriptionStore, todayISO, uid } from './data.js';
+import { renewalCalendarHTML } from './renewalcalendar.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -90,8 +91,11 @@ export function undoDowngrade(state, id) {
 
 // Add a subscription from the form on the page. Returns the new
 // subscription, or false when the form is not filled in properly —
-// the reason is shown on the page, not swallowed.
-export function addSub(state, name, cost, category, lastUsed, billed) {
+// the reason is shown on the page, not swallowed. The billing day
+// is the day of the month the charge lands (1–28); a new
+// subscription renews on that day, so the renewal calendar can
+// place its first charge without guessing.
+export function addSub(state, name, cost, category, lastUsed, billed, renewDay) {
   subError = '';
   const cleanName = String(name || '').trim();
   const amount = Number(cost);
@@ -99,12 +103,13 @@ export function addSub(state, name, cost, category, lastUsed, billed) {
   if (!Number.isFinite(amount) || amount <= 0) { subError = 'The cost must be more than $0.'; return false; }
   if (!lastUsed) { subError = 'Please pick the date it was last used — the audit judges it on that date.'; return false; }
   if (lastUsed > monthEndISO(state.currentMonth)) { subError = 'Last used cannot be after the end of ' + monthLabel(state.currentMonth) + '.'; return false; }
+  const day = Math.min(28, Math.max(1, Math.round(Number(renewDay)) || 1));
   const monthly = billed === 'yearly' ? Math.round((amount / 12) * 100) / 100 : Math.round(amount * 100) / 100;
   const sub = {
     id: uid('sub'), name: cleanName, category: category || 'Apps',
     monthly, billed: billed === 'yearly' ? 'yearly' : 'monthly',
     yearly: billed === 'yearly' ? Math.round(amount * 100) / 100 : 0,
-    lastUsed, status: 'active', downgraded: false,
+    lastUsed, status: 'active', downgraded: false, renewDay: day, paused: false,
   };
   subscriptionStore(state).push(sub);
   state.sample = false;
@@ -159,7 +164,7 @@ function subRow(state, ref, s, totals) {
             ? '<span class="pill">Downgraded — now ' + money(mo) + '/mo</span> <button type="button" class="btn small ghost" data-sub-undowngrade="' + s.id + '">Undo downgrade</button>'
             : '<button type="button" class="btn small" data-sub-downgrade="' + s.id + '">Downgrade — save ' + money(yr / 2) + '/yr</button> <button type="button" class="btn small ghost" data-sub-cancel="' + s.id + '">Cancel instead</button> <button type="button" class="btn small ghost" data-sub-used="' + s.id + '">I used it — keep</button>')
           : '<button type="button" class="btn small ghost" data-sub-cancel="' + s.id + '">Cancel</button>');
-  return '<tr><td><span class="cat-dot" style="background:' + color + '"></span><b>' + esc(s.name) + '</b><span class="muted small" style="display:block">' + esc(s.category) + ' · ' + billedNote + (s.downgraded ? ' · on the cheaper tier' : '') + '</span></td>'
+  return '<tr id="audit-' + s.id + '"><td><span class="cat-dot" style="background:' + color + '"></span><b>' + esc(s.name) + '</b><span class="muted small" style="display:block">' + esc(s.category) + ' · ' + billedNote + (s.downgraded ? ' · on the cheaper tier' : '') + (s.paused ? ' · <b>paused in the renewal calendar</b>' : '') + '</span></td>'
     + '<td class="amount">' + money(mo) + '<span class="muted small" style="display:block">/ month</span></td>'
     + '<td class="amount">' + money(yr) + '<span class="muted small" style="display:block">/ year</span></td>'
     + '<td>' + fmtDate(s.lastUsed) + '<span class="muted small" style="display:block">' + v.days + ' days ago</span><span class="muted small" style="display:block">Used ' + (s.uses || []).length + '× logged: ' + (s.uses || []).slice(0, 3).map(fmtShort).join(' · ') + '</span></td>'
@@ -214,14 +219,15 @@ export function renderSubscriptions(state, root) {
     + '<div class="card" style="margin-top:16px"><h2>Every subscription, judged</h2>'
     + '<p class="muted small" style="margin-top:0">Sorted by longest unused first. Cancel removes it from the monthly total at once and moves it to the Cancelled list below — Restore brings it straight back, so nothing here is final. Every row also shows its usage log — the last dates anyone actually opened it — and “I used it — keep” adds today to the log and flips the verdict to Keep at once.</p>'
     + (active.length
-      ? '<table><thead><tr><th>Subscription</th><th class="amount">Monthly</th><th class="amount">Yearly</th><th>Last used</th><th>Verdict</th><th>Do it</th></tr></thead><tbody>' + activeRows + '</tbody></table>'
+      ? '<div class="table-scroll"><table><thead><tr><th>Subscription</th><th class="amount">Monthly</th><th class="amount">Yearly</th><th>Last used</th><th>Verdict</th><th>Do it</th></tr></thead><tbody>' + activeRows + '</tbody></table></div>'
       : '<p class="empty">No active subscriptions — everything is cancelled. Add one below, or reset the sample list.</p>')
     + '</div>'
     + (cancelled.length
       ? '<div class="card" style="margin-top:16px"><h2>Cancelled — ' + money(t.cancelledYearly) + ' a year no longer going out</h2>'
         + '<p class="muted small" style="margin-top:0">These stay listed so the saving is visible, and so a cancelled subscription is one press away from coming back.</p>'
-        + '<table><thead><tr><th>Subscription</th><th class="amount">Monthly</th><th class="amount">Yearly</th><th>Last used</th><th>Verdict</th><th>Do it</th></tr></thead><tbody>' + cancelledRows + '</tbody></table></div>'
+        + '<div class="table-scroll"><table><thead><tr><th>Subscription</th><th class="amount">Monthly</th><th class="amount">Yearly</th><th>Last used</th><th>Verdict</th><th>Do it</th></tr></thead><tbody>' + cancelledRows + '</tbody></table></div></div>'
       : '')
+    + '<div class="card" id="renewal-calendar-card" style="margin-top:16px">' + renewalCalendarHTML(state) + '</div>'
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Where the subscription money goes</h2>' + catRows
     + '<p class="muted small">' + (topCat ? esc(topCat[0]) + ' is the biggest slice at ' + money(topCat[1]) + ' a month — ' + (topCat[0] === 'Streaming' ? 'three video services is where most households quietly double-pay.' : 'worth one look a year, even when the audit is clean.') : 'Add a subscription to see the split.') + '</p></div>'
     + '<div class="card"><h2>Add a subscription</h2>'
@@ -230,7 +236,8 @@ export function renderSubscriptions(state, root) {
     + '<p class="move-row"><span class="inline-label">Cost $ <input id="sub-add-cost" type="number" min="0.01" step="0.01" placeholder="9.99" aria-label="Subscription cost"></span>'
     + '<span class="inline-label"> <select id="sub-add-billed" aria-label="Billed monthly or yearly"><option value="monthly">per month</option><option value="yearly">per year</option></select></span></p>'
     + '<p class="move-row"><span class="inline-label">Category <select id="sub-add-cat" aria-label="Subscription category">' + cats.map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('') + '</select></span>'
-    + '<span class="inline-label">Last used <input id="sub-add-used" type="date" value="2026-11-20" aria-label="Date last used"></span></p>'
+    + '<span class="inline-label">Last used <input id="sub-add-used" type="date" value="2026-11-20" aria-label="Date last used"></span>'
+    + '<span class="inline-label">Billed on day <input id="sub-add-day" type="number" min="1" max="28" step="1" value="1" aria-label="Day of the month the charge lands" style="width:4.5em"></span></p>'
     + '<p><button type="button" class="btn small" data-sub-add="1">Add subscription</button></p>'
     + (subError ? '<p class="form-error">' + esc(subError) + '</p>' : '')
     + '</div></div>'

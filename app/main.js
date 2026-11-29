@@ -1311,6 +1311,39 @@ app.addEventListener('click', async (e) => {
     rerender();
     return;
   }
+  // ---- 52-week challenge grid (v37): press a cell to see that week
+  // in place — no re-render, so the selection survives (the heatmap
+  // pattern). Pay marks the week paid for real and re-renders, so
+  // the Savings page, the Dashboard and the Year-end checklist all
+  // move together; Undo puts exactly that week back.
+  const cg = await import('./challengegrid.js');
+  const cgWeekBtn = t.closest('[data-cg-week]');
+  if (cgWeekBtn) {
+    const detail = document.querySelector('#cg-detail');
+    if (detail) detail.innerHTML = cg.weekDetailHTML(state, Number(cgWeekBtn.dataset.cgWeek));
+    for (const c of document.querySelectorAll('[data-cg-week]')) c.classList.toggle('sel', c === cgWeekBtn);
+    return;
+  }
+  const cgPayBtn = t.closest('[data-cg-pay]');
+  if (cgPayBtn) {
+    const week = Number(cgPayBtn.dataset.cgPay);
+    const paid = cg.payGridWeek(state, week);
+    persist();
+    rerender();
+    if (paid) {
+      const ch = savings.challengeSaved(state);
+      window.alert('Week ' + week + ' paid — ' + money(ch.saved) + ' saved in the challenge now, ' + (52 - ch.weeksDone) + ' weeks to go. Undo is on the grid card if you need it back.');
+    } else window.alert('Week ' + week + ' is already paid.');
+    return;
+  }
+  if (t.closest('[data-cg-undo]')) {
+    const undone = cg.undoGridPay(state);
+    persist();
+    rerender();
+    if (undone) window.alert('Week ' + undone + ' is unpaid again — the challenge total is back where it was.');
+    else window.alert('Nothing to undo — no week was paid from the grid.');
+    return;
+  }
   if (t.closest('[data-ch-pay-next]')) {
     const next = savings.nextUnpaidWeek(state);
     if (next) { savings.toggleWeek(state, next); persist(); rerender(); }
@@ -1440,12 +1473,56 @@ app.addEventListener('click', async (e) => {
       return;
     }
     if (subBtn.dataset.subAdd !== undefined) {
-      const added = subs.addSub(state, $('#sub-add-name').value, $('#sub-add-cost').value, $('#sub-add-cat').value, $('#sub-add-used').value, $('#sub-add-billed').value);
+      const added = subs.addSub(state, $('#sub-add-name').value, $('#sub-add-cost').value, $('#sub-add-cat').value, $('#sub-add-used').value, $('#sub-add-billed').value, $('#sub-add-day') ? $('#sub-add-day').value : 1);
       persist();
       rerender();
       if (added) window.alert('Added: ' + added.name + ' — ' + money(added.monthly) + ' a month. The audit has already judged it.');
       return;
     }
+  }
+  // ---- Renewal calendar (v37): Pause takes a subscription out of
+  // the coming-due total without cancelling it; Restore and Undo
+  // bring it straight back. Goto scrolls to the subscription's own
+  // audit row above and highlights it — no re-render, so the page
+  // stays exactly where the calendar is.
+  const renewBtn = t.closest('[data-renew-pause],[data-renew-restore],[data-renew-undo]');
+  if (renewBtn) {
+    const rc = await import('./renewalcalendar.js');
+    if (renewBtn.dataset.renewPause !== undefined) {
+      const s = (state.subscriptions || []).find((x) => x.id === renewBtn.dataset.renewPause);
+      rc.pauseSub(state, renewBtn.dataset.renewPause);
+      persist();
+      rerender();
+      if (s) window.alert('Paused ' + s.name + ' — its renewals are out of the coming-due total until you restore it. Undo is on the calendar card.');
+      return;
+    }
+    if (renewBtn.dataset.renewRestore !== undefined) {
+      const s = (state.subscriptions || []).find((x) => x.id === renewBtn.dataset.renewRestore);
+      rc.restorePausedSub(state, renewBtn.dataset.renewRestore);
+      persist();
+      rerender();
+      if (s) window.alert('Restored ' + s.name + ' — its renewals count toward the coming-due total again.');
+      return;
+    }
+    if (renewBtn.dataset.renewUndo !== undefined) {
+      const id = rc.undoPause(state);
+      const s = (state.subscriptions || []).find((x) => x.id === id);
+      persist();
+      rerender();
+      if (s) window.alert('Pause undone — ' + s.name + ' counts toward the coming-due total again.');
+      else window.alert('Nothing to undo — no subscription was paused from the calendar.');
+      return;
+    }
+  }
+  const renewGoto = t.closest('[data-renew-goto]');
+  if (renewGoto) {
+    const row = document.getElementById('audit-' + renewGoto.dataset.renewGoto);
+    if (row) {
+      row.scrollIntoView({ block: 'center' });
+      row.classList.add('flash');
+      setTimeout(() => row.classList.remove('flash'), 1600);
+    }
+    return;
   }
   // ---- Bank unspent allowance into the emergency fund (members) ----
   const bankBtn = t.closest('[data-bank-unspent]');

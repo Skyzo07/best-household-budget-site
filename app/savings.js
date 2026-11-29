@@ -11,6 +11,7 @@
 // Loaded on demand, so it stays out of the first load.
 import { money, money0, monthLabel, monthTotals, monthTransactions, categorySpend, todayISO } from './data.js';
 import { ringSVG } from './charts.js';
+import { challengeGridHTML } from './challengegrid.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -20,6 +21,9 @@ export function challenges(state) {
   if (!state.challenges) state.challenges = { fiftyTwo: { mode: 'grow', paid: [] }, noSpend: {}, roundUp: { pot: 0, swept: [] } };
   if (!state.challenges.fiftyTwo) state.challenges.fiftyTwo = { mode: 'grow', paid: [] };
   if (!Array.isArray(state.challenges.fiftyTwo.paid)) state.challenges.fiftyTwo.paid = [];
+  // v37: when a week was paid. Weeks paid before this page kept dates
+  // have no entry — the grid says so instead of inventing a date.
+  if (!state.challenges.fiftyTwo.paidOn || typeof state.challenges.fiftyTwo.paidOn !== 'object') state.challenges.fiftyTwo.paidOn = {};
   if (!state.challenges.noSpend) state.challenges.noSpend = {};
   if (!state.challenges.roundUp) state.challenges.roundUp = { pot: 0, swept: [] };
   return state.challenges;
@@ -86,7 +90,7 @@ export function catchUpMissed(state) {
   const mode = c.mode || 'grow';
   const missed = missedWeeks(state);
   let amount = 0;
-  for (const w of missed) { c.paid.push(w); amount += weekAmount(mode, w); }
+  for (const w of missed) { c.paid.push(w); amount += weekAmount(mode, w); if (!c.paidOn) c.paidOn = {}; c.paidOn[w] = todayISO(); }
   c.paid.sort((a, b) => a - b);
   lastCatchUpWeeks = missed.slice();
   state.sample = false;
@@ -98,6 +102,7 @@ export function undoCatchUp(state) {
   const c = challenges(state).fiftyTwo;
   const gone = new Set(lastCatchUpWeeks);
   c.paid = c.paid.filter((w) => !gone.has(w));
+  if (c.paidOn && typeof c.paidOn === 'object') for (const w of gone) delete c.paidOn[w];
   const n = lastCatchUpWeeks.length;
   lastCatchUpWeeks = [];
   state.sample = false;
@@ -121,7 +126,14 @@ function weekRanges(weeks) {
 export function toggleWeek(state, week) {
   const c = challenges(state).fiftyTwo;
   const i = c.paid.indexOf(week);
-  if (i >= 0) c.paid.splice(i, 1); else c.paid.push(week);
+  if (i >= 0) {
+    c.paid.splice(i, 1);
+    if (c.paidOn && typeof c.paidOn === 'object') delete c.paidOn[week];
+  } else {
+    c.paid.push(week);
+    if (!c.paidOn || typeof c.paidOn !== 'object') c.paidOn = {};
+    c.paidOn[week] = todayISO();
+  }
   c.paid.sort((a, b) => a - b);
   state.sample = false;
 }
@@ -257,6 +269,8 @@ export function renderSavings(state, root) {
     + '<div class="week-grid" role="group" aria-label="52 weeks">' + weekCells.join('') + '</div></div>'
     + '<p class="muted small">Paid weeks are green. ' + money(ch.target - ch.saved) + ' still to go — at ' + money(weekAmount(mode, Math.max(1, next || 52))) + ' a week, the rest takes about ' + (next ? Math.max(1, 52 - ch.weeksDone) : 0) + ' more weeks. The money is yours to hold wherever you keep savings; this page is the record.</p>'
     + '<p class="muted small">It is week ' + cw.week + ' of ' + cw.year + ', so weeks 1–' + cw.week + ' should be paid by now. ' + (missed.length ? missed.length + ' of them slipped — weeks ' + weekRanges(missed) + ' — and catching up costs ' + money(missedTotal) + ' and marks them all paid at once. Weeks after this one have not slipped, they just have not come round yet, so they stay unpaid until their turn. Caught up by mistake? Undo puts exactly those weeks back to unpaid.' : 'No weeks have slipped — every week up to this one is paid.') + '</p></div>'
+
+    + '<div class="card" id="challenge-grid-card" style="margin-top:16px">' + challengeGridHTML(state) + '</div>'
 
     + '<div class="grid two" style="margin-top:16px">'
     + '<div class="card"><h2>No-spend days — ' + monthLabel(key) + '</h2>'

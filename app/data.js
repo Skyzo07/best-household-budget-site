@@ -424,25 +424,31 @@ export function ensureV2(state) {
 
 export function sampleSubscriptions() {
   // Every subscription the Hartono household pays for, with the date it
-  // was last actually used. The audit's verdicts come from that date:
-  // used in the last 30 days -> keep; 31-60 days -> downgrade to a
-  // cheaper tier; over 60 days -> cancel. Amazon Prime is billed once a
-  // year ($139), the rest monthly; the monthly figure shown for Prime is
-  // its yearly price split across 12 months ($11.58).
+  // was last actually used and the day of the month its charge lands
+  // (`renewDay`, the billing day on the household's own statement —
+  // the gym's 12th matches its bill, day 12). The audit's verdicts
+  // come from the last-used date: used in the last 30 days -> keep;
+  // 31-60 days -> downgrade to a cheaper tier; over 60 days -> cancel.
+  // Amazon Prime is billed once a year ($139, renewing every January
+  // on the 20th), the rest monthly; the monthly figure shown for Prime
+  // is its yearly price split across 12 months ($11.58). `paused`
+  // is the renewal calendar's pause flag — a paused subscription is
+  // still counted in the audit totals, it is only left out of the
+  // calendar's coming-due total until it is restored.
   return [
-    { id: 'sub-netflix', name: 'Netflix — Standard', category: 'Streaming', monthly: 15.49, billed: 'monthly', yearly: 0, lastUsed: '2026-11-27', status: 'active', downgraded: false },
-    { id: 'sub-spotify', name: 'Spotify — Family', category: 'Music', monthly: 16.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-28', status: 'active', downgraded: false },
-    { id: 'sub-disney', name: 'Disney+', category: 'Streaming', monthly: 13.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-02', status: 'active', downgraded: false },
-    { id: 'sub-youtube', name: 'YouTube Premium', category: 'Streaming', monthly: 13.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-25', status: 'active', downgraded: false },
-    { id: 'sub-icloud', name: 'iCloud+ — 200 GB', category: 'Cloud storage', monthly: 2.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-29', status: 'active', downgraded: false },
-    { id: 'sub-googleone', name: 'Google One — 100 GB', category: 'Cloud storage', monthly: 9.99, billed: 'monthly', yearly: 0, lastUsed: '2026-10-20', status: 'active', downgraded: false },
-    { id: 'sub-prime', name: 'Amazon Prime', category: 'Shopping', monthly: 11.58, billed: 'yearly', yearly: 139, lastUsed: '2026-11-24', status: 'active', downgraded: false },
-    { id: 'sub-gym', name: 'Riverside Fitness — gym', category: 'Health', monthly: 45, billed: 'monthly', yearly: 0, lastUsed: '2026-11-20', status: 'active', downgraded: false },
-    { id: 'sub-xbox', name: 'Xbox Game Pass', category: 'Gaming', monthly: 16.99, billed: 'monthly', yearly: 0, lastUsed: '2026-10-26', status: 'active', downgraded: false },
-    { id: 'sub-audible', name: 'Audible', category: 'Books & audio', monthly: 14.95, billed: 'monthly', yearly: 0, lastUsed: '2026-10-05', status: 'active', downgraded: false },
-    { id: 'sub-duolingo', name: 'Duolingo Plus', category: 'Learning', monthly: 12.99, billed: 'monthly', yearly: 0, lastUsed: '2026-09-28', status: 'active', downgraded: false },
-    { id: 'sub-natgeo', name: 'National Geographic — magazine', category: 'Magazines', monthly: 6.99, billed: 'monthly', yearly: 0, lastUsed: '2026-09-12', status: 'active', downgraded: false },
-    { id: 'sub-adobe', name: 'Adobe Creative Cloud', category: 'Apps', monthly: 22.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-22', status: 'active', downgraded: false },
+    { id: 'sub-netflix', name: 'Netflix — Standard', category: 'Streaming', monthly: 15.49, billed: 'monthly', yearly: 0, lastUsed: '2026-11-27', status: 'active', downgraded: false, renewDay: 3, paused: false },
+    { id: 'sub-spotify', name: 'Spotify — Family', category: 'Music', monthly: 16.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-28', status: 'active', downgraded: false, renewDay: 5, paused: false },
+    { id: 'sub-disney', name: 'Disney+', category: 'Streaming', monthly: 13.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-02', status: 'active', downgraded: false, renewDay: 8, paused: false },
+    { id: 'sub-youtube', name: 'YouTube Premium', category: 'Streaming', monthly: 13.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-25', status: 'active', downgraded: false, renewDay: 11, paused: false },
+    { id: 'sub-icloud', name: 'iCloud+ — 200 GB', category: 'Cloud storage', monthly: 2.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-29', status: 'active', downgraded: false, renewDay: 14, paused: false },
+    { id: 'sub-googleone', name: 'Google One — 100 GB', category: 'Cloud storage', monthly: 9.99, billed: 'monthly', yearly: 0, lastUsed: '2026-10-20', status: 'active', downgraded: false, renewDay: 17, paused: false },
+    { id: 'sub-prime', name: 'Amazon Prime', category: 'Shopping', monthly: 11.58, billed: 'yearly', yearly: 139, lastUsed: '2026-11-24', status: 'active', downgraded: false, renewDay: 20, renewMonth: 1, paused: false },
+    { id: 'sub-gym', name: 'Riverside Fitness — gym', category: 'Health', monthly: 45, billed: 'monthly', yearly: 0, lastUsed: '2026-11-20', status: 'active', downgraded: false, renewDay: 12, paused: false },
+    { id: 'sub-xbox', name: 'Xbox Game Pass', category: 'Gaming', monthly: 16.99, billed: 'monthly', yearly: 0, lastUsed: '2026-10-26', status: 'active', downgraded: false, renewDay: 21, paused: false },
+    { id: 'sub-audible', name: 'Audible', category: 'Books & audio', monthly: 14.95, billed: 'monthly', yearly: 0, lastUsed: '2026-10-05', status: 'active', downgraded: false, renewDay: 24, paused: false },
+    { id: 'sub-duolingo', name: 'Duolingo Plus', category: 'Learning', monthly: 12.99, billed: 'monthly', yearly: 0, lastUsed: '2026-09-28', status: 'active', downgraded: false, renewDay: 26, paused: false },
+    { id: 'sub-natgeo', name: 'National Geographic — magazine', category: 'Magazines', monthly: 6.99, billed: 'monthly', yearly: 0, lastUsed: '2026-09-12', status: 'active', downgraded: false, renewDay: 27, paused: false },
+    { id: 'sub-adobe', name: 'Adobe Creative Cloud', category: 'Apps', monthly: 22.99, billed: 'monthly', yearly: 0, lastUsed: '2026-11-22', status: 'active', downgraded: false, renewDay: 28, paused: false },
   ];
 }
 
@@ -1096,6 +1102,13 @@ export function subscriptionStore(state) {
   // month further back, up to four entries — and every "I used it"
   // press from now on appends a real date to the log.
   for (const s of state.subscriptions) {
+    // v37: billing day + pause flag. Older saves and subscriptions
+    // added before the calendar existed have neither, so they renew
+    // on the 1st and are not paused — the calendar says so plainly
+    // instead of guessing a day.
+    if (!Number.isFinite(s.renewDay) || s.renewDay < 1 || s.renewDay > 28) s.renewDay = 1;
+    if (s.billed === 'yearly' && (!Number.isFinite(s.renewMonth) || s.renewMonth < 1 || s.renewMonth > 12)) s.renewMonth = 1;
+    if (typeof s.paused !== 'boolean') s.paused = false;
     if (Array.isArray(s.uses)) continue;
     const log = [];
     let d = Date.parse(s.lastUsed + 'T00:00:00Z');
@@ -1170,6 +1183,73 @@ export function subTotals(state, key) {
     totalSaving: round(cancelSaving + downgradeSaving),
     cancelledYearly: round(cancelled.reduce((a, s) => a + subYearly(s), 0)),
   };
+}
+
+// ---- Subscription renewals (v37) ----
+// What one renewal actually charges: a downgraded subscription pays
+// half, and a yearly one pays its whole yearly price on the day.
+export function renewalCharge(sub) {
+  return sub.billed === 'yearly' ? subYearly(sub) : subMonthly(sub);
+}
+
+function isoOf(y, m, d) {
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+
+// The next renewal of one subscription after `fromISO` — strictly
+// after today, so a charge landing today reads as due today only in
+// the calendar's own "today" row, never as a future renewal.
+export function nextRenewalISO(sub, fromISO) {
+  const [fy, fm] = fromISO.split('-').map(Number);
+  const day = Math.min(Number(sub.renewDay) || 1, 28);
+  if (sub.billed === 'yearly') {
+    const rm = Number(sub.renewMonth) || 1;
+    let cand = isoOf(fy, rm, day);
+    if (cand <= fromISO) cand = isoOf(fy + 1, rm, day);
+    return cand;
+  }
+  const last = new Date(fy, fm, 0).getDate();
+  let cand = isoOf(fy, fm, Math.min(day, last));
+  if (cand <= fromISO) {
+    const ny = fm === 12 ? fy + 1 : fy;
+    const nm = fm === 12 ? 1 : fm + 1;
+    const nlast = new Date(ny, nm, 0).getDate();
+    cand = isoOf(ny, nm, Math.min(day, nlast));
+  }
+  return cand;
+}
+
+export function addDaysISO(iso, n) {
+  const d = new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000);
+  return d.toISOString().slice(0, 10);
+}
+
+// Every renewal landing in the next `days` days, computed live from
+// each subscription's own billing day and cycle — never a fixed list.
+// Cancelled subscriptions do not renew. Paused ones are listed with
+// paused: true and are left out of every total by the callers.
+export function renewalsInWindow(state, days) {
+  const from = todayISO();
+  const end = addDaysISO(from, days);
+  const out = [];
+  for (const s of subscriptionStore(state)) {
+    if (s.status === 'cancelled') continue;
+    let date = nextRenewalISO(s, from);
+    while (date <= end) {
+      out.push({ sub: s, date, amount: renewalCharge(s), paused: !!s.paused });
+      date = s.billed === 'yearly'
+        ? nextRenewalISO(s, addDaysISO(date, 1))
+        : nextRenewalISO(s, date);
+    }
+  }
+  out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.sub.name < b.sub.name ? -1 : 1));
+  return out;
+}
+
+// Renewals landing in the next 7 days, still counting — the
+// Dashboard strip's "renewing this week".
+export function renewalsThisWeek(state) {
+  return renewalsInWindow(state, 7).filter((r) => !r.paused);
 }
 
 export function reviewStore(state) {

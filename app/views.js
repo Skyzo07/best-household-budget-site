@@ -1,6 +1,6 @@
 // Hearth & Home Budget — views: dashboard, transactions, budgets,
 // savings goals and insights. Each view renders from state + current month.
-import { CATEGORIES, categoryById, envelopeTotals, money, money0, monthLabel, monthTotals, monthTransactions, categorySpend, lastMonths, networthSummary, shiftMonth, subTotals, todayISO } from './data.js';
+import { CATEGORIES, categoryById, envelopeTotals, money, money0, monthLabel, monthTotals, monthTransactions, categorySpend, lastMonths, networthSummary, renewalsThisWeek, shiftMonth, subTotals, todayISO } from './data.js';
 import { drawDonut, drawBars, drawTrend, ringSVG } from './charts.js';
 
 function esc(s) {
@@ -51,6 +51,17 @@ function budgetBars(state, key) {
       + '<div class="bar"><i class="' + cls + '" style="width:' + Math.min(100, pct).toFixed(1) + '%"></i></div></div>';
   }).join('');
   return rows;
+}
+
+// v37: the Dashboard's "renewing this week" line — the renewals
+// landing in the next 7 days, read live off the subscription
+// records, with their total. Paused subscriptions never appear.
+function renewWeekLine(state) {
+  const week = renewalsThisWeek(state);
+  if (!week.length) return 'Nothing renews in the next 7 days — <a href="#/subscriptions">see the 90-day calendar →</a>';
+  const total = week.reduce((a, r) => a + r.amount, 0);
+  const bits = week.map((r) => esc(r.sub.name) + ' ' + money(r.amount) + ' on ' + fmtDate(r.date)).join(' · ');
+  return 'Renewing this week: <b>' + bits + '</b> — ' + money(Math.round(total * 100) / 100) + ' due · <a href="#/subscriptions">90-day calendar →</a>';
 }
 
 export function renderDashboard(state, root) {
@@ -144,7 +155,7 @@ export function renderDashboard(state, root) {
   // Subscription audit at a glance: what the household pays every
   // month for subscriptions, and what the audit says could be saved.
   const subT = subTotals(state, key);
-  const subStrip = '<div class="card" style="margin-top:16px"><h2>Subscription audit <a href="#/subscriptions">Audit subscriptions →</a></h2><div class="savings-strip"><p style="margin:0">' + subT.activeCount + ' subscriptions cost <b>' + money(subT.monthly) + ' a month</b> · ' + money(subT.yearly) + ' a year</p><p style="margin:0">' + (subT.totalSaving > 0 ? 'Cancel the ' + subT.cancelCount + ' unused and downgrade the ' + subT.downgradeCount + ' barely-used to save <b>' + money(subT.totalSaving) + ' a year</b>' : 'Every subscription earned its place this month — nothing to cancel') + '</p><p style="margin:0"><a class="btn small ghost" href="#/subscriptions">See the verdicts</a></p></div></div>';
+  const subStrip = '<div class="card" style="margin-top:16px"><h2>Subscription audit <a href="#/subscriptions">Audit subscriptions →</a></h2><div class="savings-strip"><p style="margin:0">' + subT.activeCount + ' subscriptions cost <b>' + money(subT.monthly) + ' a month</b> · ' + money(subT.yearly) + ' a year</p><p style="margin:0">' + (subT.totalSaving > 0 ? 'Cancel the ' + subT.cancelCount + ' unused and downgrade the ' + subT.downgradeCount + ' barely-used to save <b>' + money(subT.totalSaving) + ' a year</b>' : 'Every subscription earned its place this month — nothing to cancel') + '</p><p style="margin:0">' + renewWeekLine(state) + '</p><p style="margin:0"><a class="btn small ghost" href="#/subscriptions">See the verdicts</a></p></div></div>';
 
   // Forecast at a glance: next month on current form — the six-month
   // average spend against the three-month average income, and when the
