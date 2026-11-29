@@ -151,10 +151,20 @@ async function showView(route) {
   }
   if (route === 'streaks') (await import('./streaks.js')).renderStreaks(state, root);
   if (route === 'autosave') (await import('./autosave.js')).renderAutosave(state, root);
-  if (route === 'meeting') (await import('./meeting.js')).renderMeeting(state, root);
+  if (route === 'meeting') {
+    (await import('./meeting.js')).renderMeeting(state, root);
+    // Meeting (v53): the history card loads on demand into its
+    // slot — the same pattern as the Transactions payee ranking.
+    fillMeetingHistorySlot();
+  }
   if (route === 'nextmonth') (await import('./nextmonth.js')).renderNextmonth(state, root);
   if (route === 'rules') (await import('./rules.js')).renderRules(state, root);
-  if (route === 'stores') (await import('./stores.js')).renderStores(state, root);
+  if (route === 'stores') {
+    (await import('./stores.js')).renderStores(state, root);
+    // Stores (v53): the visit-frequency table loads on demand
+    // into its slot — the same pattern as the payee ranking.
+    fillStoresFrequencySlot();
+  }
   if (route === 'debtfree') (await import('./debtfree.js')).renderDebtfree(state, root);
   if (route === 'calendar') (await import('./calendar.js')).renderCalendar(state, root);
   if (route === 'when') (await import('./when.js')).renderWhen(state, root);
@@ -197,6 +207,29 @@ async function fillPayeesSlot() {
   const py = await import('./payees.js');
   const slot = $('#tx-payees-slot', $('#view-transactions'));
   if (slot) slot.innerHTML = py.payeeHTML(state);
+}
+
+// Meeting history (v53): fills the Meeting page's slot from the
+// lazy meetinghistory.js module. Called on a full route render
+// and on a live re-render, because re-rendering the view
+// replaces the slot's contents — the same pattern as the payee
+// ranking above it.
+async function fillMeetingHistorySlot() {
+  if (currentRoute() !== 'meeting') return;
+  const mh = await import('./meetinghistory.js');
+  const slot = $('#meeting-history-slot', $('#view-meeting'));
+  if (slot) slot.innerHTML = mh.meetingHistoryHTML(state);
+}
+
+// Store visit frequency (v53): fills the Stores page's slot
+// from the lazy storefrequency.js module. Called on a full route
+// render and on a live re-render — the picked shop and the sort
+// live in storefrequency.js, so the detail survives the refill.
+async function fillStoresFrequencySlot() {
+  if (currentRoute() !== 'stores') return;
+  const sf = await import('./storefrequency.js');
+  const slot = $('#stores-frequency-slot', $('#view-stores'));
+  if (slot) slot.innerHTML = sf.storeFrequencyHTML(state);
 }
 
 // November pace alerts (v41): fills the Budgets page's slot from
@@ -301,6 +334,7 @@ async function fillIncomeBarsSlot() {
 async function renderMeetingLive() {
   if (currentRoute() !== 'meeting') return;
   (await import('./meeting.js')).renderMeeting(state, $('#view-meeting'));
+  fillMeetingHistorySlot();
 }
 
 // Re-render just the Next month view (used after adopting or undoing).
@@ -320,6 +354,7 @@ async function renderRulesLive() {
 async function renderStoresLive() {
   if (currentRoute() !== 'stores') return;
   (await import('./stores.js')).renderStores(state, $('#view-stores'));
+  fillStoresFrequencySlot();
 }
 
 // Re-render just the Debt-free calendar view (used after changing the
@@ -930,6 +965,49 @@ app.addEventListener('click', async (e) => {
     const py = await import('./payees.js');
     py.setSelectedPayee('');
     await fillPayeesSlot();
+    return;
+  }
+  // ---- Meeting history (v53): a carried-over decision's
+  // "See it on the decision tracker" button jumps to that
+  // decision's row in the tracker at the top of this page — a
+  // plain anchor would change the hash and re-render the view,
+  // losing the scroll, so the click is caught here and the row
+  // is scrolled into view instead, like the cost-per-use links.
+  const mtTrackerBtn = t.closest('[data-mt-tracker]');
+  if (mtTrackerBtn) {
+    e.preventDefault();
+    const row = document.getElementById('tracker-' + mtTrackerBtn.dataset.mtTracker);
+    if (row) {
+      row.scrollIntoView({ block: 'center' });
+      row.style.outline = '2px solid var(--green-deep)';
+      setTimeout(() => { row.style.outline = ''; }, 1600);
+    }
+    return;
+  }
+  // ---- Store visit frequency (v53): a row's "View" button, the
+  // picker's "Clear", or a sort button opens that shop's charges
+  // under the table. A slot refill, not a full re-render, so the
+  // picker choice survives and the page never jumps back to the top.
+  const freqPickBtn = t.closest('[data-freq-pick]');
+  if (freqPickBtn) {
+    const sf = await import('./storefrequency.js');
+    sf.setFreqStore(freqPickBtn.dataset.freqPick);
+    await fillStoresFrequencySlot();
+    const detail = document.querySelector('#freq-detail');
+    if (detail) detail.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (t.closest('[data-freq-clear]')) {
+    const sf = await import('./storefrequency.js');
+    sf.setFreqStore('');
+    await fillStoresFrequencySlot();
+    return;
+  }
+  const freqSortBtn = t.closest('[data-freq-sort]');
+  if (freqSortBtn) {
+    const sf = await import('./storefrequency.js');
+    sf.setFreqSort(freqSortBtn.dataset.freqSort);
+    await fillStoresFrequencySlot();
     return;
   }
   // ---- Net-worth month picker (v41) ----
@@ -2821,6 +2899,19 @@ app.addEventListener('change', (e) => {
       py.setSelectedPayee(e.target.value);
       await fillPayeesSlot();
       const detail = document.querySelector('#payee-detail');
+      if (detail) detail.scrollIntoView({ block: 'start' });
+    });
+    return;
+  }
+  // Store visit frequency (v53): picking a shop in the
+  // frequency table's picker shows that shop's charges under the
+  // table — a slot refill, not a full re-render, so the sort
+  // above keeps its state.
+  if (e.target.id === 'store-freq-pick') {
+    import('./storefrequency.js').then(async (sf) => {
+      sf.setFreqStore(e.target.value);
+      await fillStoresFrequencySlot();
+      const detail = document.querySelector('#freq-detail');
       if (detail) detail.scrollIntoView({ block: 'start' });
     });
     return;

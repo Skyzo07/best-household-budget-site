@@ -380,6 +380,10 @@ export function renderMeeting(state, root) {
     + '<p>A yes already happened — the subscription is cancelled, the extra payment is raised, the $100 has moved, the week is paid. Check the pages they landed on: <a href="#/subscriptions">Subscriptions</a>, <a href="#/reports">Reports</a>, <a href="#/bigbuys">Big purchases</a>, <a href="#/streaks">Streaks &amp; wins</a>. A no or a later is just a record — the question comes back at the next meeting with fresh figures.</p>'
     + '<p class="muted small">The meeting is monthly because the budget is monthly: the figures it reads are ' + monthLabel(key) + '’s. Switch months with the switcher at the top and the agenda rebuilds from that month’s own records — last month’s decisions stay with last month, they never leak forward.</p>'
     + '<p><a class="btn ghost" href="#/checkin">Weekly check-in →</a> <a class="btn plain" href="#/streaks">Streaks &amp; wins →</a></p></div>'
-    + '</div>';
+    + '</div>'
+    // Meeting history (v53): the slot the history card fills on
+    // demand from the lazy meetinghistory.js module — the same
+    // pattern as the Transactions page's payee ranking.
+    + '<div id="meeting-history-slot"></div>';
 }
 
