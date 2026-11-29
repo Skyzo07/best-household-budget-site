@@ -337,7 +337,11 @@ export function renderTransactions(state, root, filter, editingNoteId) {
     + '<div id="tx-payees-slot"></div>'
     // Income by source (v58): the slot the source table fills
     // on demand — same lazy pattern as the payee ranking above it.
-    + '<div id="tx-income-slot"></div>';
+    + '<div id="tx-income-slot"></div>'
+    // Spending by time of month (v59): the slot the thirds
+    // table fills on demand — same lazy pattern as the income
+    // table above it.
+    + '<div id="tx-third-slot"></div>';
 }
 
 // ---- Transactions filtering (v32) ----

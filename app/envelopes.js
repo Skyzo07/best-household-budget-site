@@ -7,8 +7,10 @@
 // Loaded on demand, so it stays out of the first load.
 import { ENVELOPE_DEFS, categoryById, envelopeFill, envelopeRollover, envelopeSpend, envelopeStore, envelopeTotals, money, monthLabel, monthTransactions, shiftMonth } from './data.js';
 import { envelopeHistoryHTML, setHistoryEnv } from './envelopehistory.js';
+import { envMonthHTML, setEnvMonth } from './envmonth.js';
 
 export { setHistoryEnv as setEnvelopeHistoryEnv };
+export { setEnvMonth as setEnvelopeMonth };
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -140,5 +142,6 @@ export function renderEnvelopes(state, root) {
     + '<div class="card"><h2>How envelopes keep a household honest</h2>'
     + '<p>Budgets are numbers on a page; envelopes are cash you can see. When Groceries is down to ' + money(Math.max(0, envelopeFill(state, key, ENVELOPE_DEFS[0]) - envelopeSpend(state, key, ENVELOPE_DEFS[0]))) + ' with two weeks to go, the household cooks from the pantry instead of topping up — and the ' + money(envelopeRollover(state, key, ENVELOPE_DEFS[1])) + ' that rolled into Dining out is still there because October ate at home. The trick is the rollover: a frugal month is not punished with a smaller budget next month, it is rewarded with a fatter envelope.</p>'
     + '<p class="muted small">Tip: fill the envelopes on payday, in this order — Groceries, Transport, Kids — and whatever is left at month’s end, sweep into the emergency fund from the Savings challenges page.</p></div></div>'
-    + '<div class="card" id="envelope-history-card" style="margin-top:16px">' + envelopeHistoryHTML(state) + '</div>';
+    + '<div class="card" id="envelope-history-card" style="margin-top:16px">' + envelopeHistoryHTML(state) + '</div>'
+    + '<div class="card" id="envelope-month-card" style="margin-top:16px">' + envMonthHTML(state) + '</div>';
 }

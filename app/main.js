@@ -74,6 +74,9 @@ async function showView(route) {
     // Transactions (v58): the income-by-source table loads on
     // demand into its own slot, below the payee ranking.
     fillIncomeSourceSlot();
+    // Transactions (v59): the spending-by-third table loads on
+    // demand into its own slot, below the income table.
+    fillThirdSlot();
   }
   if (route === 'budgets') {
     renderBudgets(state, root);
@@ -207,6 +210,7 @@ function renderTransactionsLive() {
   fillRecurringSlot();
   fillPayeesSlot();
   fillIncomeSourceSlot();
+  fillThirdSlot();
 }
 
 // Top payees (v43): fills the Transactions page's slot from the
@@ -245,6 +249,19 @@ async function fillIncomeSourceSlot() {
   const ic = await import('./incomesource.js');
   const slot = $('#tx-income-slot', $('#view-transactions'));
   if (slot) slot.innerHTML = ic.incomeSourceHTML(state);
+}
+
+// Spending by time of month (v59): fills the Transactions
+// page's slot from the lazy thirdmonth.js module. Called on a
+// full route render and on a live re-render, because re-rendering
+// the view replaces the slot's contents — the import is cached
+// after the first load, and the picked third lives in
+// thirdmonth.js, so the detail survives the refill.
+async function fillThirdSlot() {
+  if (currentRoute() !== 'transactions') return;
+  const tm = await import('./thirdmonth.js');
+  const slot = $('#tx-third-slot', $('#view-transactions'));
+  if (slot) slot.innerHTML = tm.thirdMonthHTML(state);
 }
 
 // Store visit frequency (v53): fills the Stores page's slot
@@ -1097,6 +1114,19 @@ app.addEventListener('click', async (e) => {
     const ic = await import('./incomesource.js');
     ic.setIncomeSource('');
     await fillIncomeSourceSlot();
+    return;
+  }
+  // ---- Spending by time of month (v59): a row's "View" button
+  // opens that third's charges under the table. A slot refill,
+  // not a full re-render, so the picker choice survives and the
+  // page never jumps back to the top.
+  const thirdPickBtn = t.closest('[data-third-pick]');
+  if (thirdPickBtn) {
+    const tm = await import('./thirdmonth.js');
+    tm.setThird(thirdPickBtn.dataset.thirdPick);
+    await fillThirdSlot();
+    const detail = document.querySelector('#third-detail');
+    if (detail) detail.scrollIntoView({ block: 'start' });
     return;
   }
   // ---- Net-worth month picker (v41) ----
@@ -2256,6 +2286,16 @@ app.addEventListener('click', async (e) => {
     rerender();
     return;
   }
+  // ---- Envelope of the month (v59): pick a month and see its
+  // full six-envelope over/under ranking. The picked month lives
+  // in envmonth.js module state; a full re-render, like the
+  // history picker above it.
+  const envMonthBtn = t.closest('[data-envmonth-month]');
+  if (envMonthBtn) {
+    envelopes.setEnvelopeMonth(envMonthBtn.dataset.envmonthMonth);
+    rerender();
+    return;
+  }
   const envAdd = t.closest('[data-env-add]');
   if (envAdd) {
     pendingCategory = envAdd.dataset.envAdd;
@@ -3077,6 +3117,29 @@ app.addEventListener('change', (e) => {
       await fillIncomeSourceSlot();
       const detail = document.querySelector('#incsrc-detail');
       if (detail) detail.scrollIntoView({ block: 'start' });
+    });
+    return;
+  }
+  // Spending by time of month (v59): picking a third in the
+  // thirds table's picker shows that third's charges under the
+  // table — a slot refill, like the income picker above it.
+  if (e.target.id === 'third-pick') {
+    import('./thirdmonth.js').then(async (tm) => {
+      tm.setThird(e.target.value);
+      await fillThirdSlot();
+      const detail = document.querySelector('#third-detail');
+      if (detail) detail.scrollIntoView({ block: 'start' });
+    });
+    return;
+  }
+  // Envelope of the month (v59): picking a month in the
+  // envelope-of-the-month picker shows that month's full
+  // six-envelope ranking — a full re-render, like the history
+  // picker on the same page.
+  if (e.target.id === 'env-month-pick') {
+    import('./envmonth.js').then((em) => {
+      em.setEnvMonth(e.target.value);
+      rerender();
     });
     return;
   }

@@ -685,6 +685,25 @@
 // not the year's actual other-income average of $31.82 a month.
 // First load stays 6 files; the new code loads only when its
 // page opens.
+// v59 adds thirdmonth.js and envmonth.js (both lazy): a
+// spending-by-time-of-month table on the Transactions page —
+// every 2026 expense in its third of the month, early 1–10, mid
+// 11–20, late 21–end, the three thirds summing to $32,322.24
+// across 97 charges and cross-checked against the day-of-month
+// table, with the plain statement that early leads only because
+// Rent lands on the 1st (without rent, mid is heaviest), a third
+// picker that shows one third's charges, and the calendar note
+// that "late" covers 11 days in a 31-day month, 10 in a 30-day
+// month and 8 in February — and an envelope-of-the-month table
+// on the Envelopes page — one most-over and most-under envelope
+// per month, January to November 2026, from the same
+// per-envelope-per-month spend the history card computes, with
+// the seven months where no envelope ran over saying so plainly,
+// a month picker that shows that month's full six-envelope
+// ranking with the fill column kept honest ("no fill recorded"),
+// and the December suggested fills of $1,310.00 agreeing with
+// the history card and the Envelope review. First load stays 6
+// files; the new code loads only when its page opens.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
