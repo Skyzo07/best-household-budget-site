@@ -658,6 +658,19 @@
 // of 2026 with a bar chart, a table and a week picker, summing
 // to the same $32,322.24 as the rest of the app. First load stays
 // 6 files; the new code loads only when its page opens.
+// v57 adds catmonth.js and decemberbycat.js (both lazy): a
+// category-of-the-month table on the Insights page — one winner
+// per month, January to November 2026, from the same
+// per-category-per-month table the trends card renders, with the
+// most one-sided and most even months named and a month picker
+// that shows that month's full ten-category ranking — and a
+// December-by-category table on the Forecast page — November
+// actual against December's plan from nextmonthPlan(), the
+// change in dollars and percent, the eight trimmed budgets
+// named from → to, and the plain statement that December's
+// $3,090.00 plan is $31.51 MORE than November's $3,058.49
+// actual. First load stays 6 files; the new code loads only
+// when its page opens.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

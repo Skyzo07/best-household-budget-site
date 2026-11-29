@@ -534,6 +534,10 @@ export function renderInsights(state, root) {
     + '<div class="card" style="margin-top:16px" id="insight-top10-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-creep-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-trends-slot"></div>'
+    // Category of the month (v57): one winner per month from the
+    // same trends table, filled on demand from the lazy
+    // catmonth.js — the same pattern as the trends card above.
+    + '<div class="card" style="margin-top:16px" id="insight-catmonth-slot"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Drill into a category</h2><p class="muted small" style="margin-top:0">Pick a category and see it up close — six months of bars and this month’s five biggest spends in it. The buttons show what each category cost this month.</p><p>' + drillButtons + '</p></div>'
     + drillCard;
   drawTrend(root.querySelector('#chart-trend'), points);

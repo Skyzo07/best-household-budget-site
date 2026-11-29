@@ -102,6 +102,12 @@ async function showView(route) {
     const ct = await import('./categorytrends.js');
     const s3 = $('#insight-trends-slot', root);
     if (s3) { s3.innerHTML = ct.trendsHTML(state); ct.drawTrendChart(state, root); }
+    // Insights (v57): the category-of-the-month card loads on
+    // demand — one winner per month, from the same trends table
+    // the card above renders, so the two can never disagree.
+    const cm = await import('./catmonth.js');
+    const s4 = $('#insight-catmonth-slot', root);
+    if (s4) s4.innerHTML = cm.catMonthHTML(state);
     // Insights (v48): the income-vs-spending bars load on demand
     // into their slot — the same pattern as the trends card.
     fillIncomeBarsSlot();
@@ -1153,6 +1159,17 @@ app.addEventListener('click', async (e) => {
   if (t.closest('[data-trend-close]')) {
     const ct = await import('./categorytrends.js');
     ct.setTrendCat('');
+    rerender();
+    return;
+  }
+  // ---- Insights category of the month (v57): pick a month and
+  // see its full ten-category ranking. The picked month lives in
+  // catmonth.js module state, so it survives the re-render — the
+  // same pattern as the trends picker above it.
+  const catMonthBtn = t.closest('[data-catmonth-month]');
+  if (catMonthBtn) {
+    const cm = await import('./catmonth.js');
+    cm.setCatMonth(catMonthBtn.dataset.catmonthMonth);
     rerender();
     return;
   }
