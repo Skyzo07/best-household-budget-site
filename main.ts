@@ -671,6 +671,20 @@
 // $3,090.00 plan is $31.51 MORE than November's $3,058.49
 // actual. First load stays 6 files; the new code loads only
 // when its page opens.
+// v58 adds storemonth.js and incomesource.js (both lazy): a
+// store-of-the-month table on the Stores page — one winning shop
+// per month, January to November 2026, from the same storeForTx()
+// grouping the frequency card uses, with the most one-sided and
+// most even months named and a month picker that shows that
+// month's full nineteen-shop ranking — and an income-by-source
+// table on the Transactions page — the combined payday, Maya's
+// and Daniel's salaries, and the market stall, with the salaries
+// subtotal against the other income, a source picker that shows
+// one source's charges, and the plain statement that the
+// Forecast's $5,766.67 a month is a three-month plan figure,
+// not the year's actual other-income average of $31.82 a month.
+// First load stays 6 files; the new code loads only when its
+// page opens.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

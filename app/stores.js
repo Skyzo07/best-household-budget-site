@@ -295,5 +295,9 @@ export function renderStores(state, root) {
     // Store visit frequency (v53): the slot the frequency table
     // fills on demand from the lazy storefrequency.js module —
     // the same pattern as the Transactions page's payee ranking.
-    + '<div id="stores-frequency-slot"></div>';
+    + '<div id="stores-frequency-slot"></div>'
+    // Store of the month (v58): the slot the month-winner table
+    // fills on demand from the lazy storemonth.js module — the
+    // same pattern as the frequency slot above it.
+    + '<div id="stores-month-slot"></div>';
 }

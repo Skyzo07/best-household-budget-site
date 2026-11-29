@@ -71,6 +71,9 @@ async function showView(route) {
     // Transactions (v43): the top-payees ranking loads on demand
     // into its own slot, right below the detector.
     fillPayeesSlot();
+    // Transactions (v58): the income-by-source table loads on
+    // demand into its own slot, below the payee ranking.
+    fillIncomeSourceSlot();
   }
   if (route === 'budgets') {
     renderBudgets(state, root);
@@ -170,6 +173,9 @@ async function showView(route) {
     // Stores (v53): the visit-frequency table loads on demand
     // into its slot — the same pattern as the payee ranking.
     fillStoresFrequencySlot();
+    // Stores (v58): the store-of-the-month table loads on demand
+    // into its slot, below the frequency table.
+    fillStoreMonthSlot();
   }
   if (route === 'debtfree') (await import('./debtfree.js')).renderDebtfree(state, root);
   if (route === 'calendar') (await import('./calendar.js')).renderCalendar(state, root);
@@ -200,6 +206,7 @@ function renderTransactionsLive() {
   renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
   fillRecurringSlot();
   fillPayeesSlot();
+  fillIncomeSourceSlot();
 }
 
 // Top payees (v43): fills the Transactions page's slot from the
@@ -227,6 +234,19 @@ async function fillMeetingHistorySlot() {
   if (slot) slot.innerHTML = mh.meetingHistoryHTML(state);
 }
 
+// Income by source (v58): fills the Transactions page's slot
+// from the lazy incomesource.js module. Called on a full route
+// render and on a live re-render, because re-rendering the view
+// replaces the slot's contents — the import is cached after the
+// first load, and the picked source lives in incomesource.js, so
+// the detail survives the refill.
+async function fillIncomeSourceSlot() {
+  if (currentRoute() !== 'transactions') return;
+  const ic = await import('./incomesource.js');
+  const slot = $('#tx-income-slot', $('#view-transactions'));
+  if (slot) slot.innerHTML = ic.incomeSourceHTML(state);
+}
+
 // Store visit frequency (v53): fills the Stores page's slot
 // from the lazy storefrequency.js module. Called on a full route
 // render and on a live re-render — the picked shop and the sort
@@ -236,6 +256,17 @@ async function fillStoresFrequencySlot() {
   const sf = await import('./storefrequency.js');
   const slot = $('#stores-frequency-slot', $('#view-stores'));
   if (slot) slot.innerHTML = sf.storeFrequencyHTML(state);
+}
+
+// Store of the month (v58): fills the Stores page's slot from
+// the lazy storemonth.js module. Called on a full route render
+// and on a live re-render — the picked month lives in
+// storemonth.js, so the detail survives the refill.
+async function fillStoreMonthSlot() {
+  if (currentRoute() !== 'stores') return;
+  const sm = await import('./storemonth.js');
+  const slot = $('#stores-month-slot', $('#view-stores'));
+  if (slot) slot.innerHTML = sm.storeMonthHTML(state);
 }
 
 // November pace alerts (v41): fills the Budgets page's slot from
@@ -361,6 +392,7 @@ async function renderStoresLive() {
   if (currentRoute() !== 'stores') return;
   (await import('./stores.js')).renderStores(state, $('#view-stores'));
   fillStoresFrequencySlot();
+  fillStoreMonthSlot();
 }
 
 // Re-render just the Debt-free calendar view (used after changing the
@@ -1034,6 +1066,37 @@ app.addEventListener('click', async (e) => {
     const sf = await import('./storefrequency.js');
     sf.setFreqSort(freqSortBtn.dataset.freqSort);
     await fillStoresFrequencySlot();
+    return;
+  }
+  // ---- Store of the month (v58): pick a month and see its full
+  // nineteen-shop ranking. The picked month lives in
+  // storemonth.js module state, so it survives the refill — a
+  // slot refill, not a full re-render, so the page never jumps
+  // back to the top.
+  const storeMonthBtn = t.closest('[data-storemonth-month]');
+  if (storeMonthBtn) {
+    const sm = await import('./storemonth.js');
+    sm.setStoreMonth(storeMonthBtn.dataset.storemonthMonth);
+    await fillStoreMonthSlot();
+    return;
+  }
+  // ---- Income by source (v58): a row's "View" button, or the
+  // picker's "Clear", opens that source's charges under the
+  // table. A slot refill, not a full re-render, so the picker
+  // choice survives and the page never jumps back to the top.
+  const incSrcPickBtn = t.closest('[data-incsrc-pick]');
+  if (incSrcPickBtn) {
+    const ic = await import('./incomesource.js');
+    ic.setIncomeSource(incSrcPickBtn.dataset.incsrcPick);
+    await fillIncomeSourceSlot();
+    const detail = document.querySelector('#incsrc-detail');
+    if (detail) detail.scrollIntoView({ block: 'start' });
+    return;
+  }
+  if (t.closest('[data-incsrc-clear]')) {
+    const ic = await import('./incomesource.js');
+    ic.setIncomeSource('');
+    await fillIncomeSourceSlot();
     return;
   }
   // ---- Net-worth month picker (v41) ----
@@ -3000,6 +3063,19 @@ app.addEventListener('change', (e) => {
       sf.setFreqStore(e.target.value);
       await fillStoresFrequencySlot();
       const detail = document.querySelector('#freq-detail');
+      if (detail) detail.scrollIntoView({ block: 'start' });
+    });
+    return;
+  }
+  // Income by source (v58): picking a source in the income
+  // table's picker shows that source's charges under the table
+  // — a slot refill, not a full re-render, so the filter bar
+  // above keeps its text.
+  if (e.target.id === 'income-src-pick') {
+    import('./incomesource.js').then(async (ic) => {
+      ic.setIncomeSource(e.target.value);
+      await fillIncomeSourceSlot();
+      const detail = document.querySelector('#incsrc-detail');
       if (detail) detail.scrollIntoView({ block: 'start' });
     });
     return;
