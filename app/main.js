@@ -77,6 +77,9 @@ async function showView(route) {
     // Budgets (v41): the November pace alerts load on demand into
     // their slot — the same pattern as the Transactions detector.
     fillPaceSlot();
+    // Budgets (v49): the budget-vs-actual year table loads on
+    // demand into its slot — the same pattern as the pace card.
+    fillBvaSlot();
   }
   if (route === 'goals') {
     renderGoals(state, root);
@@ -206,6 +209,19 @@ async function fillPaceSlot() {
   const pc = await import('./pace.js');
   const slot = $('#budgets-pace-slot', $('#view-budgets'));
   if (slot) slot.innerHTML = pc.paceHTML(state);
+}
+
+// Budget vs actual by month (v49): fills the Budgets page's slot
+// from the lazy budgetvsactual.js module. Called on a full route
+// render and after a budget edit, because a new limit moves every
+// cell in the year table — the import is cached after the first
+// load, and the picked category survives because it lives in
+// budgetvsactual.js.
+async function fillBvaSlot() {
+  if (currentRoute() !== 'budgets') return;
+  const bva = await import('./budgetvsactual.js');
+  const slot = $('#budgets-bva-slot', $('#view-budgets'));
+  if (slot) slot.innerHTML = bva.budgetVsActualHTML(state);
 }
 
 // Cost per use (v42): fills the Subscriptions page's slot from
@@ -1042,6 +1058,17 @@ app.addEventListener('click', async (e) => {
     rerender();
     return;
   }
+  // ---- Budget vs actual by month (v49): pick a category ----
+  // The picked category lives in budgetvsactual.js module state,
+  // so it survives the re-render — the same pattern as the trend
+  // picker and the income-bars month picker.
+  const bvaBtn = t.closest('[data-bva-cat]');
+  if (bvaBtn) {
+    const bva = await import('./budgetvsactual.js');
+    bva.setBvaCat(bvaBtn.dataset.bvaCat);
+    rerender();
+    return;
+  }
   // ---- Income vs spending bars (v48): pick a month ----
   // The picked month lives in incomebars.js module state, so it
   // survives the re-render — the same pattern as the trend picker.
@@ -1432,6 +1459,15 @@ app.addEventListener('click', async (e) => {
     window.print();
     return;
   }
+  // ---- Statements archive (v49): print the opened month's
+  // statement alone ---- the same pattern as the monthly and
+  // annual statement Print buttons: add the body class, print,
+  // afterprint takes it off again.
+  if (t.id === 'btn-print-archive') {
+    document.body.classList.add('print-archive-only');
+    window.print();
+    return;
+  }
   // ---- Annual statement (v36): jump to a month ----
   const annJump = t.closest('[data-annstmt-jump]');
   if (annJump) {
@@ -1441,6 +1477,24 @@ app.addEventListener('click', async (e) => {
       const tb = document.querySelector('.topbar');
       window.scrollBy(0, -((tb ? tb.getBoundingClientRect().height : 64) + 12));
     }
+    return;
+  }
+  // ---- Monthly statements archive (v49): open a month's full
+  // statement, or close it back to the archive ---- the opened
+  // month lives in statementsarchive.js module state, so it
+  // survives the re-render — the same pattern as the other
+  // pickers.
+  const archBtn = t.closest('[data-arch-month]');
+  if (archBtn) {
+    const sa = await import('./statementsarchive.js');
+    sa.setOpenedMonth(archBtn.dataset.archMonth);
+    rerender();
+    return;
+  }
+  if (t.closest('[data-arch-close]')) {
+    const sa = await import('./statementsarchive.js');
+    sa.setOpenedMonth('');
+    rerender();
     return;
   }
   if (t.id === 'btn-post-due') {
@@ -2467,6 +2521,9 @@ app.addEventListener('input', (e) => {
       // v41: a new limit moves every prorated figure on the pace
       // card — refill the slot so it tracks the edit as it is typed.
       fillPaceSlot();
+      // v49: a new limit moves every cell in the budget-vs-actual
+      // year table too — refill that slot on the same edit.
+      fillBvaSlot();
     }
   }
   if (t.dataset && t.dataset.envFill) {
@@ -2800,5 +2857,5 @@ $('#month-next').addEventListener('click', () => {
 
 window.addEventListener('hashchange', () => showView(currentRoute()));
 // After printing only a statement, drop the print-only class again.
-window.addEventListener('afterprint', () => document.body.classList.remove('print-statement-only', 'print-annual-only'));
+window.addEventListener('afterprint', () => document.body.classList.remove('print-statement-only', 'print-annual-only', 'print-archive-only'));
 showView(currentRoute());

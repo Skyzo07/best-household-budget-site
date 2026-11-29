@@ -400,6 +400,9 @@ export function renderBudgets(state, root) {
     // November pace alerts (v41): the slot the pace card fills on
     // demand from the lazy pace.js module.
     + '<div id="budgets-pace-slot"></div>'
+    // Budget vs actual by month (v49): the slot the year table
+    // fills on demand from the lazy budgetvsactual.js module.
+    + '<div id="budgets-bva-slot"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Six-month history</h2><p class="muted small" style="margin-top:0">What each category actually cost, ' + monthLabel(lastMonths(key, 6)[0]) + ' to ' + monthLabel(key) + ' — the line is the trend, the dot is this month.</p>'
     + CATEGORIES.filter((c) => c.budget > 0).map((c) => {
         const vals = lastMonths(key, 6).map((k) => categorySpend(state, k)[c.id] || 0);

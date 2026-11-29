@@ -565,6 +565,16 @@ planner and the chrome all stay off the paper. */
   body.print-annual-only #annual-statement-card { border: none; }
   body.print-annual-only .table-scroll { overflow: visible; }
 }
+/* v49 — print only the opened archive statement: the "Print this
+statement" button on an opened month adds print-archive-only to
+the body, and afterprint takes it off again, so the archive table,
+the summary, the planner and the chrome all stay off the paper. */
+@media print {
+  body.print-archive-only header, body.print-archive-only footer, body.print-archive-only .page-head { display: none !important; }
+  body.print-archive-only #app .card:not(#archive-statement-card) { display: none !important; }
+  body.print-archive-only #archive-statement-card { border: none; }
+  body.print-archive-only .table-scroll { overflow: visible; }
+}
 
 /* ---- v37: renewal calendar + challenge progress grid ---- */
 .renew-week-head { margin: 18px 0 6px; font-size: 1rem; }

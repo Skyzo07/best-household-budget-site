@@ -110,6 +110,11 @@ export function renderReports(state, root) {
     + '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="amount">In</th><th class="amount">Out</th><th class="amount">Balance</th></tr></thead><tbody>' + stmtRows + '<tr><td></td><td><b>Month total</b></td><td></td><td class="amount"><b>' + money(t.income) + '</b></td><td class="amount"><b>' + money(t.expense) + '</b></td><td class="amount"><b>' + money(t.saved) + '</b></td></tr></tbody></table></div>'
     + '<div class="grid two-even" style="margin-top:14px"><div><h3>Spending by category</h3><table><thead><tr><th>Category</th><th class="amount">Spent</th></tr></thead><tbody>' + stmtCatRows + '<tr><td><b>Total</b></td><td class="amount"><b>' + money(t.expense) + '</b></td></tr></tbody></table></div>'
     + '<div><h3>Sign-off</h3><p>Checked by ____________________ on ' + printedOn + '.</p><p>The totals above agree with the monthly summary: income ' + money(t.income) + ', spent ' + money(t.expense) + ', saved ' + money(t.saved) + ' (' + (t.income ? (t.saved / t.income * 100).toFixed(1) : '0') + '% of income). ' + overCats.length + ' categor' + (overCats.length === 1 ? 'y' : 'ies') + ' over budget (' + (overCats.map((c) => esc(c.label)).join(', ') || 'none') + '), ' + billsPaid + ' of ' + billsTotal + ' bills paid.</p><p class="muted small">Hearth &amp; Home Budget · Hartono household · ' + monthTx.length + ' transactions in ' + monthName(key) + '.</p></div></div></div>'
+    // Monthly statements archive (v49): the slot the archive
+    // fills on demand from the lazy statementsarchive.js module —
+    // the archive is the eleven monthly statements, so it sits
+    // between this month's statement and the annual one.
+    + '<div id="reports-archive-slot"></div>'
     + annualStatementHTML(state)
     + '<div class="card" style="margin-top:16px"><h2>Debt payoff planner — ' + method + ' method</h2>'
     + '<p class="muted">Total owed: <b>' + money(totalDebt) + '</b> across ' + debts.length + ' debts · minimums add up to <b>' + money(minTotal) + ' a month</b>. The plan pays the minimum on everything, then throws every spare dollar at one target debt until it clears. Pick the method — the comparison below shows what the other one would cost.</p>'
@@ -136,4 +141,14 @@ export function renderReports(state, root) {
     + '<p class="muted small">Try it: raise the extra payment to $100 above and watch both totals fall — or add a debt with a low APR and a small balance and see the two methods trade places. The recommendation above is recomputed from your own debts every time.</p></div>';
   const chart = root.querySelector('#chart-report');
   if (chart && topSpend.length) drawBars(chart, topSpend, { valueLabel: (v) => money0(v) });
+  // Monthly statements archive (v49): fills the slot above from
+  // the lazy statementsarchive.js module — the import is cached
+  // after the first load, and the opened month survives because
+  // it lives in statementsarchive.js, so a payoff-planner
+  // re-render (which re-runs this whole function) never closes
+  // an open statement.
+  import('./statementsarchive.js').then((sa) => {
+    const slot = root.querySelector('#reports-archive-slot');
+    if (slot) slot.innerHTML = sa.archiveHTML(state);
+  });
 }
