@@ -556,6 +556,31 @@
 // 0 FAIL, 1,429 controls clicked, 0 JS errors, 0 external requests;
 // phone scrollWidth 390 on Dashboard, Transactions, Budgets,
 // Net worth, Members, Meeting, Insights, Audit and Review.
+// v42 adds today.js and costperuse.js (both lazy): a "Today" card
+// on the Dashboard — the bills and subscription renewals the Money
+// calendar puts on today (iCloud+ $2.99 on 29 Nov, nothing else),
+// the money Transactions actually recorded today ($0.00 in, $0.00
+// out on 29 Nov, said plainly), and the next bill or renewal still
+// to come (Rent $1,450 on 1 Dec 2026, in 2 days), each due item
+// linked to its Bills or Subscriptions page — plus a cost-per-use
+// ranking on the Subscriptions page: monthly cost divided by the
+// uses in the v14 usage log, best value first (iCloud #1 at $0.75
+// a use, gym #13 at $11.25; Disney+ and YouTube tie at #6, Spotify
+// and Xbox at #10), each row linked to its audit row, a
+// subscription with no uses logged listed unranked instead of
+// ranked on invented data, and a cancelled one left out of the
+// ranking. First load 6 files, 75,132 bytes gzip-9 (v41: 74,545,
+// +587, target ≤ ~106 KB ✓); later by import() 53 files, 260,113
+// bytes gzip-9 (v41: 51 files, 254,586, +5,527 — today.js 2,437 +
+// costperuse.js 2,999 lazy); whole app 60 files, 1,126,104 bytes
+// (v41: 58 files, 1,108,728, +17,376). Screenshots re-shot fresh
+// for v42: dashboard (Today card), cost-per-use ranking, pace
+// alerts, and the Today card at phone size. Verified:
+// ~/workspace/makefun/best-household-budget-site-20261126-1457/
+// v42-verify.mjs, 195 PASS, 0 FAIL, 1,443 controls clicked,
+// 0 JS errors, 0 external requests; phone scrollWidth 390 on
+// Dashboard, Transactions, Budgets, Net worth, Members, Meeting,
+// Insights, Audit, Review and Subscriptions.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

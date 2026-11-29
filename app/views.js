@@ -202,6 +202,10 @@ export function renderDashboard(state, root) {
     + '<div><button class="btn ghost" id="btn-add-tx">+ Add transaction</button> <button class="btn plain" id="btn-export">Export CSV</button> <button class="btn plain" id="btn-reset">Reset sample data</button></div></div>'
     + (over.length ? '<div class="alert" role="alert"><strong>Heads up:</strong> ' + over.map((c) => esc(c.label)).join(', ') + ' ' + (over.length > 1 ? 'are' : 'is') + ' over budget this month. See Budgets for the detail.</div>'
       : '<div class="alert ok"><strong>All budgets on track.</strong> No category is over its monthly limit.</div>')
+    // Today card (v42): the slot the lazy today.js module fills —
+    // what today itself holds, first on the page so it reads at a
+    // glance. The Dashboard stays first-load; only the slot is here.
+    + '<div id="dash-today-strip"></div>'
     + '<div id="dash-score-strip"></div>'
     + '<div id="dash-yearend-strip"></div>'
     + '<div class="grid kpis">'

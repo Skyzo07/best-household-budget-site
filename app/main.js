@@ -42,6 +42,13 @@ async function showView(route) {
   // the Money score page shows, dropped into its empty slot.
   if (route === 'dashboard') {
     renderDashboard(state, root);
+    // Dashboard (v42): the Today card loads on demand into its
+    // slot — the same pattern as the score strip below it. It
+    // reads the calendar and today's transactions, so it always
+    // agrees with the Money calendar and the Transactions page.
+    const td = await import('./today.js');
+    const tstrip = $('#dash-today-strip', root);
+    if (tstrip) tstrip.innerHTML = td.todayHTML(state);
     const sc = await import('./score.js');
     const strip = $('#dash-score-strip', root);
     if (strip) strip.innerHTML = sc.scoreStripHTML(state);
@@ -92,7 +99,12 @@ async function showView(route) {
   if (route === 'backup') (await import('./backup.js')).renderBackup(state, root);
   if (route === 'yearend') (await import('./yearend.js')).renderYearend(state, root);
   if (route === 'timeline') (await import('./timeline.js')).renderTimeline(state, root);
-  if (route === 'subscriptions') (await import('./subscriptions.js')).renderSubscriptions(state, root);
+  if (route === 'subscriptions') {
+    (await import('./subscriptions.js')).renderSubscriptions(state, root);
+    // Subscriptions (v42): the cost-per-use ranking loads on
+    // demand into its slot, same pattern as the Budgets pace card.
+    fillCpuSlot();
+  }
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
   if (route === 'review') (await import('./review.js')).renderReview(state, root);
@@ -152,6 +164,19 @@ async function fillPaceSlot() {
   const pc = await import('./pace.js');
   const slot = $('#budgets-pace-slot', $('#view-budgets'));
   if (slot) slot.innerHTML = pc.paceHTML(state);
+}
+
+// Cost per use (v42): fills the Subscriptions page's slot from
+// the lazy costperuse.js module. Called on a full route render;
+// every subscription action re-renders the whole view, so the
+// ranking always reads the current subscriptions and usage log —
+// cancelling one drops it from the ranking, "I used it" adds a
+// use and moves it.
+async function fillCpuSlot() {
+  if (currentRoute() !== 'subscriptions') return;
+  const cpu = await import('./costperuse.js');
+  const slot = $('#sub-costperuse-slot', $('#view-subscriptions'));
+  if (slot) slot.innerHTML = cpu.costPerUseHTML(state);
 }
 
 // Monthly net-worth line chart (v41): fills the Net worth page's
@@ -735,6 +760,22 @@ app.addEventListener('click', async (e) => {
       window.alert('Audit re-run — last audited ' + todayISO() + '. Every finding is computed live from the records, so anything that changed since the last run is already in the list.');
       return;
     }
+  }
+  // ---- Cost per use (v42): an "Audit row →" link jumps to the
+  // same subscription's audit row on this page. A plain anchor
+  // would change the hash and re-render the view, losing the
+  // scroll — so the click is caught here and the row is scrolled
+  // into view instead, with a brief outline so it is easy to spot.
+  const cpuAuditBtn = t.closest('[data-cpu-audit]');
+  if (cpuAuditBtn) {
+    e.preventDefault();
+    const row = document.getElementById('audit-' + cpuAuditBtn.dataset.cpuAudit);
+    if (row) {
+      row.scrollIntoView({ block: 'center' });
+      row.style.outline = '2px solid var(--green-deep)';
+      setTimeout(() => { row.style.outline = ''; }, 1600);
+    }
+    return;
   }
   // ---- Net-worth month picker (v41) ----
   const nwMonthBtn = t.closest('[data-nw-month]');

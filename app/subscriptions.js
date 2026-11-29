@@ -227,6 +227,10 @@ export function renderSubscriptions(state, root) {
         + '<p class="muted small" style="margin-top:0">These stay listed so the saving is visible, and so a cancelled subscription is one press away from coming back.</p>'
         + '<div class="table-scroll"><table><thead><tr><th>Subscription</th><th class="amount">Monthly</th><th class="amount">Yearly</th><th>Last used</th><th>Verdict</th><th>Do it</th></tr></thead><tbody>' + cancelledRows + '</tbody></table></div></div>'
       : '')
+    // Cost per use (v42): the slot the lazy costperuse.js module
+    // fills — every subscription ranked by what each use costs,
+    // linked back to its audit row above.
+    + '<div id="sub-costperuse-slot"></div>'
     + '<div class="card" id="renewal-calendar-card" style="margin-top:16px">' + renewalCalendarHTML(state) + '</div>'
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Where the subscription money goes</h2>' + catRows
     + '<p class="muted small">' + (topCat ? esc(topCat[0]) + ' is the biggest slice at ' + money(topCat[1]) + ' a month — ' + (topCat[0] === 'Streaming' ? 'three video services is where most households quietly double-pay.' : 'worth one look a year, even when the audit is clean.') : 'Add a subscription to see the split.') + '</p></div>'
