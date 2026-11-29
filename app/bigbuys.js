@@ -117,6 +117,43 @@ export function addToPot(state, id, amount) {
   return amount;
 }
 
+// The last set-aside, so the countdown card can offer Undo (v48).
+// Module state, like the other pickers — it survives a re-render of
+// the page, and it is cleared the moment it is undone, so Undo only
+// ever puts back the one action it names.
+let lastPotAddRec = null;
+
+export function recordPotAdd(state, id, amount) {
+  const b = bigbuyStore(state).find((x) => x.id === id);
+  if (!b || !amount || amount <= 0) { lastPotAddRec = null; return; }
+  lastPotAddRec = { id, amount: Math.round(amount * 100) / 100, name: b.name, goalId: b.goalId || '' };
+}
+
+export function lastPotAdd() {
+  return lastPotAddRec;
+}
+
+// Take the last set-aside back out of the pot it went into — the
+// goal's balance when the purchase is linked to a goal, its own pot
+// otherwise — and clear the record. Returns true when something was
+// put back.
+export function undoPotAdd(state) {
+  if (!lastPotAddRec) return false;
+  const rec = lastPotAddRec;
+  lastPotAddRec = null;
+  const b = bigbuyStore(state).find((x) => x.id === rec.id);
+  if (!b) return false;
+  if (b.goalId) {
+    const g = (state.goals || []).find((x) => x.id === b.goalId);
+    if (!g) return false;
+    g.saved = Math.round(Math.max(0, g.saved - rec.amount) * 100) / 100;
+  } else {
+    b.saved = Math.round(Math.max(0, (Number(b.saved) || 0) - rec.amount) * 100) / 100;
+  }
+  state.sample = false;
+  return true;
+}
+
 export function removeBigBuy(state, id) {
   const list = bigbuyStore(state);
   const before = list.length;
@@ -182,7 +219,7 @@ export function renderBigbuys(state, root) {
         : 'No pace left for this one — it waits until an earlier purchase is done';
     return '<tr><td><span class="cat-dot" style="background:' + color + '"></span><b>' + esc(r.b.name) + '</b>'
       + '<span class="muted small" style="display:block">Needed by ' + fmtDate(r.b.target) + (r.b.goalId ? ' · set aside in the ' + esc(goalName(r.b.goalId)) + ' goal' : ' · its own pot') + '</span>'
-      + '<span class="bar-row" style="margin-top:6px"><span class="bar"><i style="width:' + r.pct + '%;background:' + color + '"></i></span></span></td>'
+      + '<span class="bar-row" style="display:block;margin-top:6px"><span class="bar" style="display:block"><i style="width:' + r.pct + '%;background:' + color + '"></i></span></span></td>'
       + '<td class="amount">' + money(r.b.cost) + '</td>'
       + '<td class="amount">' + money(r.saved) + '<span class="muted small" style="display:block">' + r.pct + '% saved</span></td>'
       + '<td class="amount">' + money(r.remaining) + '<span class="muted small" style="display:block">' + r.monthsLeft + ' month' + (r.monthsLeft === 1 ? '' : 's') + ' to go</span></td>'
@@ -198,10 +235,15 @@ export function renderBigbuys(state, root) {
     + '<div><a class="btn ghost" href="#/goals">Savings goals →</a> <a class="btn plain" href="#/forecast">Forecast →</a></div></div>'
     + verdict
     + '<div class="grid kpis" style="margin-top:16px">' + kpiCards + '</div>'
+    // Funding countdown (v48): when each purchase is fully funded
+    // at the plan's $437-a-month set-aside, filled on demand from
+    // the lazy bigbuycountdown.js — the same pattern as the Net
+    // worth line chart.
+    + '<div id="bb-countdown-slot" style="margin-top:16px"></div>'
     + '<div class="card" style="margin-top:16px"><h2>Still to save, purchase by purchase</h2><p class="muted small" style="margin-top:0">The pace is handed out by earliest date first — school fees before the sofa — so the urgent things are funded before the ones that can wait.</p><div class="chart-wrap"><canvas id="chart-bigbuys" class="chart" height="200" aria-label="Still to save per purchase"></canvas></div></div>'
     + '<div class="card" style="margin-top:16px"><h2>The plan</h2>'
     + (plan.rows.length
-      ? '<table><thead><tr><th>Purchase</th><th class="amount">Cost</th><th class="amount">Set aside</th><th class="amount">Still to save</th><th class="amount">A month</th><th>Ready by</th><th>Do it</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>'
+      ? '<div class="table-scroll"><table><thead><tr><th>Purchase</th><th class="amount">Cost</th><th class="amount">Set aside</th><th class="amount">Still to save</th><th class="amount">A month</th><th>Ready by</th><th>Do it</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>'
       : '<p class="empty">No big purchases planned yet — add the first one below.</p>')
     + '<p class="muted small">“A month” is what is still to save, divided by the months until the target date. “Gets” is the share of the saving pace this purchase actually receives — the earliest target is funded first, so a later purchase can get less than it needs and slip. Press + $25 or + $50 to move money into a pot; the ready date moves at once.</p></div>'
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Plan a big purchase</h2>'
@@ -210,7 +252,7 @@ export function renderBigbuys(state, root) {
     + '<p class="move-row"><span class="inline-label">Cost $ <input id="bb-add-cost" type="number" min="1" step="1" placeholder="800" aria-label="Purchase cost"></span>'
     + '<span class="inline-label">Needed by <input id="bb-add-target" type="date" value="2027-06-30" aria-label="Target date"></span></p>'
     + '<p class="move-row"><span class="inline-label">Already set aside $ <input id="bb-add-saved" type="number" min="0" step="1" placeholder="0" aria-label="Already set aside"></span>'
-    + '<span class="inline-label">Set aside in <select id="bb-add-goal" aria-label="Savings goal to link">' + goalOpts + '</select></span></p>'
+    + '<span class="inline-label" style="max-width:100%">Set aside in <select id="bb-add-goal" style="max-width:100%" aria-label="Savings goal to link">' + goalOpts + '</select></span></p>'
     + '<p><button type="button" class="btn small" data-bb-add="1">Add purchase</button></p>'
     + (bbError ? '<p class="form-error">' + esc(bbError) + '</p>' : '')
     + '</div>'

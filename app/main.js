@@ -99,6 +99,9 @@ async function showView(route) {
     const ct = await import('./categorytrends.js');
     const s3 = $('#insight-trends-slot', root);
     if (s3) { s3.innerHTML = ct.trendsHTML(state); ct.drawTrendChart(state, root); }
+    // Insights (v48): the income-vs-spending bars load on demand
+    // into their slot — the same pattern as the trends card.
+    fillIncomeBarsSlot();
   }
   // New sections load on demand so the first load stays small.
   if (route === 'bills') (await import('./bills.js')).renderBills(state, root);
@@ -137,7 +140,12 @@ async function showView(route) {
   }
   if (route === 'whatif') (await import('./whatif.js')).renderWhatif(state, root);
   if (route === 'checkin') (await import('./checkin.js')).renderCheckin(state, root);
-  if (route === 'bigbuys') (await import('./bigbuys.js')).renderBigbuys(state, root);
+  if (route === 'bigbuys') {
+    (await import('./bigbuys.js')).renderBigbuys(state, root);
+    // Big purchases (v48): the funding countdown loads on demand
+    // into its slot — the same pattern as the Net worth line chart.
+    fillBbCountdownSlot();
+  }
   if (route === 'streaks') (await import('./streaks.js')).renderStreaks(state, root);
   if (route === 'autosave') (await import('./autosave.js')).renderAutosave(state, root);
   if (route === 'meeting') (await import('./meeting.js')).renderMeeting(state, root);
@@ -245,6 +253,32 @@ async function fillNwChartSlot() {
   const slot = $('#nw-chart-slot', $('#view-networth'));
   if (slot) slot.innerHTML = nc.nwChartHTML(state);
   nc.drawNwChart(state, $('#view-networth'));
+}
+
+// Big-purchase funding countdown (v48): fills the Big purchases
+// page's slot from the lazy bigbuycountdown.js module. Called on a
+// full route render and on a live re-render — a + $25 press
+// re-renders the page, which would otherwise wipe the countdown,
+// and the Undo record survives because it lives in bigbuys.js.
+async function fillBbCountdownSlot() {
+  if (currentRoute() !== 'bigbuys') return;
+  const cd = await import('./bigbuycountdown.js');
+  const slot = $('#bb-countdown-slot', $('#view-bigbuys'));
+  if (slot) slot.innerHTML = cd.countdownHTML(state);
+}
+
+// Income vs spending bars (v48): fills the Insights page's slot
+// from the lazy incomebars.js module and draws the chart. Called on
+// a full route render and on a live re-render — picking a month
+// re-renders the page, which would otherwise wipe the chart, and
+// the picked month survives because it lives in incomebars.js.
+async function fillIncomeBarsSlot() {
+  if (currentRoute() !== 'insights') return;
+  const ib = await import('./incomebars.js');
+  const slot = $('#insight-incomebars-slot', $('#view-insights'));
+  if (slot) slot.innerHTML = ib.incomeBarsHTML(state);
+  const canvas = $('#chart-income-spending', $('#view-insights'));
+  if (canvas) ib.drawIncomeBars(canvas, ib.incomeBarsData(state).months);
 }
 
 // Re-render just the Meeting view (used after changing the next date).
@@ -1008,18 +1042,43 @@ app.addEventListener('click', async (e) => {
     rerender();
     return;
   }
+  // ---- Income vs spending bars (v48): pick a month ----
+  // The picked month lives in incomebars.js module state, so it
+  // survives the re-render — the same pattern as the trend picker.
+  const ibBtn = t.closest('[data-ib-month]');
+  if (ibBtn) {
+    const ib = await import('./incomebars.js');
+    ib.setSelectedMonth(ibBtn.dataset.ibMonth);
+    rerender();
+    return;
+  }
   // ---- Big purchases planner (v14): add to a pot, add, remove ----
   const bbPotBtn = t.closest('[data-bb-pot]');
   if (bbPotBtn) {
     const bb = await import('./bigbuys.js');
     const [id, amt] = bbPotBtn.dataset.bbPot.split(':');
     const added = bb.addToPot(state, id, Number(amt));
+    if (added > 0) bb.recordPotAdd(state, id, added);
     persist();
     rerender();
     if (added > 0) {
       const b = state.bigbuys.find((x) => x.id === id);
       const left = b ? Math.max(0, Math.round((b.cost - bb.effectiveSaved(state, b)) * 100) / 100) : 0;
       window.alert('Added ' + money(added) + ' to the pot — ' + money(left) + ' still to save for that one.');
+    }
+    return;
+  }
+  // ---- Funding countdown (v48): Undo the last set-aside ----
+  // Puts the exact amount back into the pot (or the linked goal)
+  // it came from, then re-renders so the countdown shows the
+  // restored funded months.
+  if (t.closest('[data-bb-pot-undo]')) {
+    const bb = await import('./bigbuys.js');
+    const before = bb.lastPotAdd();
+    if (before && bb.undoPotAdd(state)) {
+      persist();
+      rerender();
+      window.alert('Undone — ' + money(before.amount) + ' taken back out of ' + before.name + '. The countdown is back where it was.');
     }
     return;
   }

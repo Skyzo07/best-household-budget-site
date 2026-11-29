@@ -524,6 +524,10 @@ export function renderInsights(state, root) {
     + '<p class="muted small">Month over month: income ' + (prev.income ? ((cur.income - prev.income) / prev.income * 100).toFixed(1) : '0') + '% · spending ' + (prev.expense ? ((cur.expense - prev.expense) / prev.expense * 100).toFixed(1) : '0') + '% vs ' + monthLabel(shiftMonth(key, -1)) + '.</p></div></div>'
     + '<div class="card" style="margin-top:16px"><h2>Savings rate — last 6 months</h2><div class="chart-wrap"><canvas id="chart-saverate" class="chart" height="200"></canvas></div>'
     + '<p class="muted small">Share of income saved each month. Green is at or above the 20% rule of thumb; gold is below it. Months above 20% are the ones building the emergency fund.</p></div>'
+    // Income vs spending bars (v48): eleven months of levels,
+    // filled on demand from the lazy incomebars.js — the same
+    // pattern as the category trends card below.
+    + '<div id="insight-incomebars-slot" style="margin-top:16px"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-top10-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-creep-slot"></div>'
     + '<div class="card" style="margin-top:16px" id="insight-trends-slot"></div>'
