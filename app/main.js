@@ -55,6 +55,13 @@ async function showView(route) {
     const ye = await import('./yearend.js');
     const yeStrip = $('#dash-yearend-strip', root);
     if (yeStrip) yeStrip.innerHTML = ye.yearendStripHTML(state);
+    // Dashboard (v44): the December preview loads on demand
+    // into its slot — the same pattern as the strips above it.
+    // It reads the Next month plan and the Money calendar's
+    // December, so it always agrees with both of those pages.
+    const dc = await import('./december.js');
+    const dStrip = $('#dash-december-strip', root);
+    if (dStrip) dStrip.innerHTML = dc.decemberHTML(state);
   }
   if (route === 'transactions') {
     renderTransactions(state, root, txFilter, editingNoteTxId);
@@ -1187,6 +1194,17 @@ app.addEventListener('click', async (e) => {
     const delta = t.closest('[data-cal-prev]') ? -1 : 1;
     state.currentMonth = shiftMonth(state.currentMonth, delta);
     persist();
+    rerender();
+    return;
+  }
+  // ---- December preview (v44): "December on the Money
+  // calendar" jumps the calendar to next month — the same month
+  // shift its own Next button does — then opens the calendar on
+  // December itself, so the card's events are right there.
+  if (t.closest('[data-dec-cal]')) {
+    state.currentMonth = shiftMonth(state.currentMonth, 1);
+    persist();
+    location.hash = '#/calendar';
     rerender();
     return;
   }

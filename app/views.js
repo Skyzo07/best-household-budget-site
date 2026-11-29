@@ -208,6 +208,10 @@ export function renderDashboard(state, root) {
     + '<div id="dash-today-strip"></div>'
     + '<div id="dash-score-strip"></div>'
     + '<div id="dash-yearend-strip"></div>'
+    // December preview (v44): the slot the lazy december.js
+    // module fills — December 2026 at a glance, from the Next
+    // month plan and the Money calendar's own December.
+    + '<div id="dash-december-strip"></div>'
     + '<div class="grid kpis">'
     + '<div class="card kpi good"><div class="kpi-label">Income</div><div class="kpi-value num">' + money(t.income) + '</div><div class="kpi-sub">' + (incomeDelta >= 0 ? '<span class="delta-up">▲ ' + incomeDelta.toFixed(1) + '%</span>' : '<span class="delta-down">▼ ' + Math.abs(incomeDelta).toFixed(1) + '%</span>') + ' vs ' + monthLabel(shiftMonth(key, -1)) + '</div></div>'
     + '<div class="card kpi ' + (t.expense > t.income ? 'warn' : '') + '"><div class="kpi-label">Spent</div><div class="kpi-value num">' + money(t.expense) + '</div><div class="kpi-sub">' + (spendDelta <= 0 ? '<span class="delta-up">▼ ' + Math.abs(spendDelta).toFixed(1) + '%</span> vs last month' : '<span class="delta-down">▲ ' + spendDelta.toFixed(1) + '%</span> vs last month') + ' · budget ' + money(totalBudget) + '</div></div>'

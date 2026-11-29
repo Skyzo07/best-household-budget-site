@@ -615,6 +615,29 @@
 // requests; phone scrollWidth 390 on Dashboard, Transactions,
 // Grocery, Budgets, Net worth, Members, Meeting, Insights,
 // Audit, Review and Subscriptions.
+// v44 adds december.js and autosave2027.js (both lazy): a
+// December preview card on the Dashboard — the Next month plan's
+// own figures ($3,090 planned against $3,800, $710 freed,
+// $2,760 projected saved, the 8 trimmed budgets named) with
+// December's big events read off the Money calendar's own
+// December (35 events, $5,850 in / $3,500.31 out, Rent $1,450 on
+// 1 Dec, the money meeting 6 Dec, car insurance renewing 22 Dec
+// at $95 a month, busiest day 1 Dec) and a button that jumps the
+// calendar to December itself — the card calls the same
+// nextmonthPlan() the Next month page renders, so Adopt/Undo
+// moves it at once — plus a 2027 auto-save projection on the
+// Savings page: each active fixed rule at its amount times
+// twelve monthly runs ($100 → $1,200, $80 → $960, $50 → $600,
+// $2,760 in total against $1,894.60 actually auto-saved in 2026,
+// +$865.40), the round-up rule honestly unprojected (no fixed
+// amount in state), and a Run all button whose $235.51 feeds the
+// comparison live (2026 actual $2,130.11, gap $629.89). First
+// load 6 files, target ≤ ~110 KB; later by import() 57 files;
+// whole app 64 files. Verified: ~/workspace/makefun/
+// best-household-budget-site-20261126-1457/v44-verify.mjs, 0 JS
+// errors, 0 external requests; phone scrollWidth 390 on
+// Dashboard, Transactions, Grocery, Budgets, Net worth, Members,
+// Meeting, Insights, Audit, Review and Subscriptions.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
