@@ -238,7 +238,13 @@ async function showView(route) {
     fillStoreMonthSlot();
   }
   if (route === 'debtfree') (await import('./debtfree.js')).renderDebtfree(state, root);
-  if (route === 'calendar') (await import('./calendar.js')).renderCalendar(state, root);
+  if (route === 'calendar') {
+    (await import('./calendar.js')).renderCalendar(state, root);
+    // Calendar (v69): the reconciliation card loads on demand
+    // into its slot — the same pattern as the Dashboard's Top 3
+    // money moves.
+    fillCalReconSlot();
+  }
   if (route === 'when') (await import('./when.js')).renderWhen(state, root);
   window.scrollTo(0, 0);
 }
@@ -269,6 +275,20 @@ async function fillTopMovesSlot() {
   const tm = await import('./topmoves.js');
   const slot = $('#dash-topmoves-strip', $('#view-dashboard'));
   if (slot) slot.innerHTML = tm.topMovesHTML(state);
+}
+
+// Calendar vs actual (v69): fills the Money calendar's slot
+// from the lazy calrecon.js module. Called on a full route
+// render and on a live re-render, because re-rendering the view
+// replaces the slot's contents — the import is cached after the
+// first load, and the card reads the calendar's own events and
+// the month's transactions live, so marking a bill paid or
+// adding a transaction moves the reconciliation at once.
+async function fillCalReconSlot() {
+  if (currentRoute() !== 'calendar') return;
+  const rc = await import('./calrecon.js');
+  const slot = $('#cal-recon-slot', $('#view-calendar'));
+  if (slot) slot.innerHTML = rc.calReconHTML(state);
 }
 
 // Re-render just the Transactions view (used after opening,
@@ -644,6 +664,9 @@ async function renderYearendLive() {
 async function renderCalendarLive() {
   if (currentRoute() !== 'calendar') return;
   (await import('./calendar.js')).renderCalendar(state, $('#view-calendar'));
+  // v69: the live re-render replaces the reconciliation slot
+  // too — refill it, or the card vanishes on the first day pick.
+  fillCalReconSlot();
 }
 
 // Re-render just the Reports view (used while typing in the payoff planner).
@@ -1850,6 +1873,27 @@ app.addEventListener('click', async (e) => {
     const delta = t.closest('[data-cal-prev]') ? -1 : 1;
     state.currentMonth = shiftMonth(state.currentMonth, delta);
     persist();
+    rerender();
+    return;
+  }
+  // ---- Calendar vs actual (v69): a month row's "Calendar →"
+  // jumps the Money calendar to that month — the same month
+  // shift its own Prev/Next buttons do — and "Statement →"
+  // opens that month in the statements archive on Reports, the
+  // same open-month call the archive's own buttons use.
+  const reconMonthBtn = t.closest('[data-calrecon-month]');
+  if (reconMonthBtn) {
+    state.currentMonth = reconMonthBtn.dataset.calreconMonth;
+    persist();
+    location.hash = '#/calendar';
+    rerender();
+    return;
+  }
+  const reconStmtBtn = t.closest('[data-calrecon-stmt]');
+  if (reconStmtBtn) {
+    const sa = await import('./statementsarchive.js');
+    sa.setOpenedMonth(reconStmtBtn.dataset.calreconStmt);
+    location.hash = '#/reports';
     rerender();
     return;
   }

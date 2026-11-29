@@ -344,5 +344,10 @@ export function renderCalendar(state, root) {
     + '<div class="table-scroll"><table><thead><tr><th>Week starting</th><th class="amount">Money in</th><th class="amount">Money out</th><th class="amount">Net</th></tr></thead><tbody>'
     + weeks.map((w) => '<tr><td><b>' + esc(fmtDate(w.start)) + '</b></td><td class="amount">' + (w.inflow > 0 ? '<span class="pos">+' + money(w.inflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td><td class="amount">' + (w.outflow > 0 ? '<span class="neg">−' + money(w.outflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td><td class="amount"><b class="' + (w.inflow - w.outflow >= 0 ? 'pos' : 'neg') + '">' + money(w.inflow - w.outflow) + '</b></td></tr>').join('')
     + '</tbody></table></div>'
-    + '<p class="muted small">Month total: ' + money(totals.inflow) + ' in, ' + money(totals.outflow) + ' out, ' + money(round2(totals.inflow - totals.outflow)) + ' left over on the plan. The real month-end will differ — the “spent” lines on the grid are the running truth.</p></div>';
+    + '<p class="muted small">Month total: ' + money(totals.inflow) + ' in, ' + money(totals.outflow) + ' out, ' + money(round2(totals.inflow - totals.outflow)) + ' left over on the plan. The real month-end will differ — the “spent” lines on the grid are the running truth.</p></div>'
+    // Calendar vs actual (v69): the reconciliation card loads on
+    // demand into its slot — the same pattern as the Dashboard's
+    // Top 3 money moves — so the calendar's plan is checked
+    // against Transactions on the same page that shows the plan.
+    + '<div id="cal-recon-slot"></div>';
 }
