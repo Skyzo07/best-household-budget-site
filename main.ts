@@ -647,6 +647,17 @@
 // with its rise on last year, its negotiate ask, and a button
 // that opens that policy's own call script. First load stays 6
 // files; the new code loads only when its page opens.
+// v56 adds goalcontrib.js and weekyear.js (both lazy): a
+// contributions-by-member breakdown on the Goals page — each
+// goal's recorded money split into member-tagged (banked
+// allowance, plus +$100 / top-up / pot-move presses tagged to
+// the member picked when pressed) and household (payday
+// auto-save, round-up sweeps), with a goal picker and a member
+// picker that shows one member across all three goals — and
+// spending by ISO week of the year on the When page — weeks 1–48
+// of 2026 with a bar chart, a table and a week picker, summing
+// to the same $32,322.24 as the rest of the app. First load stays
+// 6 files; the new code loads only when its page opens.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

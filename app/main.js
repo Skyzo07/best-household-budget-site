@@ -932,6 +932,26 @@ app.addEventListener('click', async (e) => {
     fillGoalTimelineSlot();
     return;
   }
+  // ---- Goal contributions by member (v56): pick a goal for the
+  // breakdown — it follows the same goal as the timeline above
+  // it, so the two pickers can never disagree — or pick a member
+  // to see that member's contributions across all three goals.
+  const goalContribBtn = t.closest('[data-goal-contrib]');
+  if (goalContribBtn) {
+    const gt = await import('./goaltimeline.js');
+    const gc = await import('./goalcontrib.js');
+    gt.setSelectedGoal(goalContribBtn.dataset.goalContrib);
+    gc.setSelectedContribGoal(goalContribBtn.dataset.goalContrib);
+    fillGoalTimelineSlot();
+    return;
+  }
+  const goalMemberBtn = t.closest('[data-goal-member]');
+  if (goalMemberBtn) {
+    const gc = await import('./goalcontrib.js');
+    gc.setSelectedContribMember(goalMemberBtn.dataset.goalMember);
+    fillGoalTimelineSlot();
+    return;
+  }
   // ---- Cost per use (v42): an "Audit row →" link jumps to the
   // same subscription's audit row on this page. A plain anchor
   // would change the hash and re-render the view, losing the
@@ -1177,6 +1197,17 @@ app.addEventListener('click', async (e) => {
   if (domBtn) {
     const dp = await import('./daypattern.js');
     dp.setPickedDay(domBtn.dataset.domDay);
+    rerender();
+    return;
+  }
+  // ---- Spending by ISO week of the year (v56): pick a week ----
+  // The picked week lives in weekyear.js module state, so it
+  // survives the re-render — the same pattern as the picker
+  // above it. An empty id shows all weeks with no detail.
+  const wyBtn = t.closest('[data-wy-week]');
+  if (wyBtn) {
+    const wy = await import('./weekyear.js');
+    wy.setPickedWeek(wyBtn.dataset.wyWeek);
     rerender();
     return;
   }
@@ -1808,8 +1839,11 @@ app.addEventListener('click', async (e) => {
     const g = state.goals.find((x) => x.id === addGoal.dataset.addGoal);
     if (g) {
       g.saved = Math.round((g.saved + 100) * 100) / 100;
-      // v46: date the contribution on the goal timeline.
-      (await import('./goaltimeline.js')).recordGoalEvent(state, g.id, 100, '+ $100 contribution');
+      // v46: date the contribution on the goal timeline. v56:
+      // tag it to the member picked in the contributions card,
+      // so the per-member breakdown moves at once.
+      const gc56 = await import('./goalcontrib.js');
+      (await import('./goaltimeline.js')).recordGoalEvent(state, g.id, 100, '+ $100 contribution', gc56.selectedContribMember());
       state.sample = false; persist(); rerender();
     }
     return;
@@ -1827,8 +1861,10 @@ app.addEventListener('click', async (e) => {
     if (!g) return;
     if (unassigned < 100) { window.alert('Only ' + money(Math.max(0, unassigned)) + ' of unassigned cash is left — less than the $100 top-up. Save more this month and it grows again.'); return; }
     g.saved = Math.round((g.saved + 100) * 100) / 100;
-    // v46: date the contribution on the goal timeline.
-    (await import('./goaltimeline.js')).recordGoalEvent(state, g.id, 100, 'Top-up $100 from unassigned cash');
+    // v46: date the contribution on the goal timeline. v56: tag
+    // it to the member picked in the contributions card.
+    const gc56b = await import('./goalcontrib.js');
+    (await import('./goaltimeline.js')).recordGoalEvent(state, g.id, 100, 'Top-up $100 from unassigned cash', gc56b.selectedContribMember());
     state.sample = false;
     persist();
     rerender();
@@ -1944,7 +1980,10 @@ app.addEventListener('click', async (e) => {
     // the emergency fund (or the first goal, if there is none).
     if (moved > 0) {
       const dest = (state.goals || []).find((x) => /emergency/i.test(x.name)) || (state.goals || [])[0];
-      if (dest) (await import('./goaltimeline.js')).recordGoalEvent(state, dest.id, moved, 'Round-up pot moved into the goal');
+      // v56: tag the pot move to the member picked in the
+      // contributions card, like the +$100 and top-up presses.
+      const gc56c = await import('./goalcontrib.js');
+      if (dest) (await import('./goaltimeline.js')).recordGoalEvent(state, dest.id, moved, 'Round-up pot moved into the goal', gc56c.selectedContribMember());
     }
     persist();
     rerender();

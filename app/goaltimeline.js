@@ -27,6 +27,7 @@
 // page, because they are the same goal records. Lazy-loaded with
 // the Savings goals page, so it never touches the first load.
 import { money, monthLabel, todayISO } from './data.js';
+import { goalContribHTML } from './goalcontrib.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -98,11 +99,16 @@ function derivedEvents(state) {
 // Contributions dated from v46 on: the +$100 button, the $100
 // top-up from unassigned cash and the round-up-pot move each
 // append one line here, dated today. Kept on state so the record
-// survives a reload, like the audit history.
-export function recordGoalEvent(state, goalId, amount, source) {
+// survives a reload, like the audit history. From v56 each line
+// also carries the member picked when it was pressed, so the
+// contributions-by-member card can tag it; an older line with no
+// member on it counts as household money.
+export function recordGoalEvent(state, goalId, amount, source, member) {
   if (!goalId || !(amount > 0)) return;
   if (!Array.isArray(state.goalEvents)) state.goalEvents = [];
-  state.goalEvents.push({ date: todayISO(), amount: r2(amount), goalId, source: String(source || 'Contribution') });
+  const e = { date: todayISO(), amount: r2(amount), goalId, source: String(source || 'Contribution') };
+  if (typeof member === 'string' && member) e.member = member;
+  state.goalEvents.push(e);
   state.sample = false;
 }
 
@@ -168,7 +174,10 @@ export function goalTimelineHTML(state, goalId) {
         + '<tr><td colspan="2">No dated record</td><td class="amount">' + money(unrecorded) + '</td><td class="amount">' + money(unrecorded) + '</td></tr></tfoot></table></div>'
       : '<p class="empty">No dated contribution is recorded for this goal yet — its ' + money(sel.saved) + ' arrived with no dated record. Press + $100 on its card and the contribution is dated from today.</p>')
     + '<p class="muted small">Why the running total stops short: ' + money(unrecorded) + ' of this goal’s ' + money(sel.saved) + ' was saved before these records began, or by a + $100 / top-up press made before v46 started dating contributions — the money is real and it is in the goal balance, it just has no date to plot. Auto-save runs are one line per rule, dated on the last run (' + (events.some((e) => e.dated === 'last-run') ? 'see “last run dated” above' : 'none for this goal') + '); the earlier runs happened, their dates were simply never recorded.</p>'
-    + '<p class="muted small">All three goals together: <b>' + money(totalRecorded) + '</b> of dated contributions toward <b>' + money(totalSaved) + '</b> saved — ' + money(r2(totalSaved - totalRecorded)) + ' with no dated record. The ' + money(totalSaved) + ' is the same total the Goals page shows, and the same figure the Net worth page counts inside “owns”.</p></div>';
+    + '<p class="muted small">All three goals together: <b>' + money(totalRecorded) + '</b> of dated contributions toward <b>' + money(totalSaved) + '</b> saved — ' + money(r2(totalSaved - totalRecorded)) + ' with no dated record. The ' + money(totalSaved) + ' is the same total the Goals page shows, and the same figure the Net worth page counts inside “owns”.</p></div>'
+    // v56: who put the money in — the per-member breakdown of
+    // the same dated contributions, in its own lazy module.
+    + goalContribHTML(state, sel.id);
 }
 
 function fmtDate(iso) {
