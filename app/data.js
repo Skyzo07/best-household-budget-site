@@ -699,6 +699,9 @@ export function auditStore(state) {
   if (!state.audit.dismissed || typeof state.audit.dismissed !== 'object') state.audit.dismissed = {};
   if (typeof state.audit.lastAudited !== 'string') state.audit.lastAudited = '';
   if (!state.audit.lastAudited) state.audit.lastAudited = todayISO();
+  // v45: the audit-history log — one entry per audit run, seeded
+  // with the current run the first time the audit page opens.
+  if (!Array.isArray(state.audit.history)) state.audit.history = [];
   return state.audit;
 }
 

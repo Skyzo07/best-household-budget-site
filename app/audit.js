@@ -16,6 +16,7 @@ import { houseRulesScore } from './rules.js';
 import { envelopeYearRow } from './envelopehistory.js';
 import { coverPlanSummary, LIFE_PLAN, INCOME_PLAN, daysUntil } from './cover.js';
 import { challenges, weekAmount, challengeSaved, missedWeeks } from './savings.js';
+import { seedAuditHistory, appendAuditRun, auditHistoryHTML, drawAuditHistoryChart } from './audithistory.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -83,6 +84,9 @@ export function undoAuditAction(state) {
 export function rerunAudit(state) {
   auditStore(state).lastAudited = todayISO();
   state.sample = false;
+  // v45: a re-run is a run on record — append it to the history log
+  // before the page re-renders, so the new row is already there.
+  appendAuditRun(state, auditFindings(state));
   return auditStore(state).lastAudited;
 }
 
@@ -297,6 +301,10 @@ function closedTable(rows, label) {
 
 export function renderAudit(state, root) {
   const a = auditFindings(state);
+  // v45: the run on screen seeds the history log the first time the
+  // audit page opens with an empty log — one entry per run after
+  // that, appended by Re-run.
+  seedAuditHistory(state, a);
   const undoBtn = lastAuditAction
     ? '<p style="margin:12px 0 0"><button type="button" class="btn small ghost" data-audit-undo="1">Undo — put the last finding back where it was</button></p>'
     : '';
@@ -313,6 +321,7 @@ export function renderAudit(state, root) {
     + '<div class="card kpi"><div class="kpi-label">Last audited</div><div class="kpi-value num">' + fmtLong(a.lastAudited) + '</div><div class="kpi-sub">Re-run stamps today’s date — the findings themselves are always live, whatever the date says</div></div>'
     + '</div>'
     + undoBtn
+    + auditHistoryHTML(state, a)
     + '<div class="goal-grid" style="margin-top:16px">' + openCards + '</div>'
     + closedTable(a.done, 'Marked done')
     + closedTable(a.dismissed, 'Dismissed')
@@ -322,4 +331,5 @@ export function renderAudit(state, root) {
     + '<li><b>Subscription last-used dates are the household’s own log</b> — the audit trusts them. Press “I used it” on the Subscriptions page when you open one, or the unused-subscription finding fires on stale dates.</li>'
     + '<li><b>Whether the home-insurance rebuild cost still matches the house</b> — no valuation is on file, so the audit cannot say whether the $320,000 of buildings cover is still right. The Cover page’s renewal checklist asks the same question.</li></ul>'
     + '<p class="muted small">How the score works: every open finding counts its money at stake once, on a yearly footing; the score is 100 minus that total as a percentage of a year’s income (' + money(a.yearIncome) + '). Mark a finding done or dismiss it and the score rises at once — because the money is no longer at stake, or the household has decided it never was.</p></div>';
+  drawAuditHistoryChart(state, root);
 }

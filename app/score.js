@@ -13,6 +13,7 @@ import { budgetStreak } from './streaks.js';
 import { houseRulesScore } from './rules.js';
 import { drawScoreLine } from './charts.js';
 import { scoreHistory, scoreHistoryHTML, scoreMilestones, selectedScoreMonth } from './scorehistory.js';
+import { simulatorHTML } from './scoresim.js';
 import { challengeSaved, currentWeekOfYear, nextUnpaidWeek, weekAmount } from './savings.js';
 
 function esc(s) {
@@ -248,6 +249,7 @@ export function renderScore(state, root) {
     + '</div>'
     + '<h2 style="margin:24px 0 12px">The six factors</h2>'
     + '<div class="grid two-even">' + factorCards + '</div>'
+    + simulatorHTML(state)
     + (next4.weeks.length
       ? '<div class="card" style="margin-top:16px"><h2>Keep the momentum going</h2><p class="muted" style="margin-top:0">The 52-week challenge is ' + score.challenge.weeksDone + ' weeks paid of ' + score.weeksElapsed + ' weeks so far this year. The next weeks are ' + next4.weeks.join(', ') + ' — ' + money(next4.cost) + ' between them — and paying them now moves the momentum factor today.</p>'
         + '<p class="chip-row" style="margin:0"><button type="button" class="btn primary" data-score-pay-weeks="' + next4.weeks.length + '">Pay weeks ' + next4.weeks.join(', ') + ' — ' + money(next4.cost) + '</button> <a class="btn ghost" href="#/savings">Open the savings challenges →</a></p></div>'

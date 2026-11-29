@@ -785,6 +785,16 @@ app.addEventListener('click', async (e) => {
       return;
     }
   }
+  // ---- Audit history (v45): open one run's detail below the
+  // table — which findings were open that run. Module state only;
+  // the entries themselves are the audit's own persisted log.
+  const ahRun = t.closest('[data-audit-history-run]');
+  if (ahRun) {
+    const ah = await import('./audithistory.js');
+    ah.setSelectedAuditRun(Number(ahRun.dataset.auditHistoryRun));
+    renderAuditLive();
+    return;
+  }
   // ---- Cost per use (v42): an "Audit row →" link jumps to the
   // same subscription's audit row on this page. A plain anchor
   // would change the hash and re-render the view, losing the
@@ -1870,6 +1880,91 @@ app.addEventListener('click', async (e) => {
     for (let i = 0; i < n; i++) if (streaks.payNextWeek(state)) paid++;
     if (paid) { persist(); renderScoreLive(); }
     return;
+  }
+  // ---- Money-score simulator (v45, loaded on demand) ----
+  // Tick a move: the projection re-renders from the module's
+  // ticked set — the live score never moves. Apply writes the real
+  // change through the same write paths the rest of the app uses
+  // (cancel/downgrade on the Subscriptions page, the goal balance
+  // the Goals dialog edits, the debt-free one-off extra, paying
+  // challenge weeks) and the live score follows at once — except
+  // the debt extra, which books the payment in the December plan
+  // and moves the score when the money is actually paid.
+  const simTog = t.closest('[data-sim-toggle]');
+  if (simTog) {
+    const sim = await import('./scoresim.js');
+    sim.simToggle(simTog.dataset.simToggle);
+    renderScoreLive();
+    return;
+  }
+  const simApply = t.closest('[data-sim-apply]');
+  if (simApply) {
+    const sim = await import('./scoresim.js');
+    const act = sim.simActions(state).find((a) => a.id === simApply.dataset.simApply);
+    if (!act) return;
+    if (act.id === 'cancel-unused') {
+      const subs = await import('./subscriptions.js');
+      const n = subs.cancelFlagged(state);
+      sim.simDrop(act.id);
+      persist();
+      renderScoreLive();
+      window.alert(n ? 'Cancelled ' + n + ' unused subscription' + (n === 1 ? '' : 's') + ' — ' + act.subs.map((s) => s.name).join(', ') + '. The broken “unused subscriptions” rule is fixed, so the score’s house-rules factor moves at once.' : 'Nothing flagged to cancel — the audit is clean.');
+      return;
+    }
+    if (act.id === 'downgrade') {
+      const subs = await import('./subscriptions.js');
+      let n = 0;
+      for (const s of act.subs) if (subs.downgradeSub(state, s.id)) n++;
+      sim.simDrop(act.id);
+      persist();
+      renderScoreLive();
+      window.alert(n ? 'Downgraded ' + n + ' subscription' + (n === 1 ? '' : 's') + ' to the cheaper tier — ' + act.subs.map((s) => s.name).join(', ') + '. The saving is real money; the score does not move, because it does not price the subscription bill.' : 'Nothing left to downgrade.');
+      return;
+    }
+    if (act.id === 'emergency-topup') {
+      const g = (state.goals || []).find((x) => x.id === 'goal-emergency');
+      const unassigned = networthSummary(state).unassigned;
+      if (!g || unassigned < act.toGo) {
+        window.alert('Only ' + money(Math.max(0, unassigned)) + ' of unassigned cash is sitting free — less than the ' + money(act.toGo) + ' this needs. Save more this month and the top-up opens up.');
+        return;
+      }
+      if (!window.confirm('Move ' + money(act.toGo) + ' of unassigned cash (' + money(unassigned) + ' sitting free) into the emergency fund, taking it to ' + money(g.target) + ' — 100%?')) return;
+      g.saved = g.target;
+      state.sample = false;
+      sim.simDrop(act.id);
+      persist();
+      renderScoreLive();
+      window.alert('Emergency fund is now ' + money(g.saved) + ' — 100% of its ' + money(g.target) + ' target. The score’s emergency-cover factor moves at once.');
+      return;
+    }
+    if (act.id === 'debt-500') {
+      const df = await import('./debtfree.js');
+      const before = df.simulatorResults(state, 0);
+      const prevOneOff = Number(df.debtfreeStore(state).oneOff) || 0;
+      df.setSimPrev(prevOneOff);
+      df.debtfreeStore(state).oneOff = 500;
+      state.sample = false;
+      sim.simDrop(act.id);
+      persist();
+      renderScoreLive();
+      const after = df.simulatorResults(state, 500);
+      const monthsSaved = Math.max(0, before.ava.months - after.ava.months);
+      const interestSaved = Math.max(0, Math.round((before.ava.interest - after.ava.interest) * 100) / 100);
+      window.alert('Booked: $500.00 extra in ' + monthLabel(after.firstKey) + ' — the plan now ends ' + monthLabel(after.ava.payoffKey) + ', ' + after.ava.months + ' months, ' + money(after.ava.interest) + ' of interest' + (monthsSaved ? ' (' + monthsSaved + ' month' + (monthsSaved === 1 ? '' : 's') + ' sooner, ' + money(interestSaved) + ' saved)' : '') + '. The live score does not move yet — it reads the balances, and they move when the $500 is actually paid. Undo is on the debt-free simulator if you change your mind.');
+      return;
+    }
+    if (act.id === 'finish-challenge') {
+      if (!window.confirm('Pay all ' + act.weeksLeft + ' remaining weeks of the 52-week challenge now — ' + money(act.cost) + '?')) return;
+      const streaks = await import('./streaks.js');
+      let paid = 0;
+      while (streaks.payNextWeek(state)) paid++;
+      sim.simDrop(act.id);
+      persist();
+      renderScoreLive();
+      const done = (await import('./savings.js')).challengeSaved(state);
+      window.alert(paid ? 'Paid ' + paid + ' weeks — ' + money(act.cost) + '. The challenge is ' + done.weeksDone + ' of 52 paid, ' + money(done.saved) + ' saved, and the score’s momentum factor moves at once.' : 'The challenge is already fully paid.');
+      return;
+    }
   }
   // ---- Money-score history (v31) ----
   // Pick a month: the history's breakdown below the chart switches
