@@ -109,12 +109,25 @@ export function calReconData(state) {
     if (/^\d{4}-\d{2}$/.test(k) && k > anchor) anchor = k;
   }
   if (!anchor) anchor = String(state.currentMonth || '');
-  if (!anchor) return { anchor: '', rows: [], totals: null, december: null, schoolFees: null };
+  if (!anchor) return { anchor: '', rows: [], totals: null, december: null, schoolFees: null, items: [] };
   const pinned = { ...state, currentMonth: anchor };
   const year = anchor.slice(0, 4);
   const upto = Number(anchor.slice(5, 7));
   const keys = [];
   for (let m = 1; m <= upto; m++) keys.push(year + '-' + String(m).padStart(2, '0'));
+
+  // Per-item aggregation (v70): every planned charge, by its
+  // own label, so the by-item card can rank the mismatches.
+  // Subscription labels carry a " renews" suffix on the
+  // calendar ("Netflix — Standard renews") — the item is the
+  // subscription itself, so the suffix is stripped here.
+  const itemMap = {};
+  function itemFor(label, kind) {
+    const display = String(label || '').replace(/ renews$/, '');
+    const k = display.toLowerCase();
+    if (!itemMap[k]) itemMap[k] = { label: display, kind, planned: 0, matched: 0, matchedPlanned: 0, inLumps: 0, nowhere: 0, months: new Set(), lumpMonths: [], nowhereMonths: [], diffs: [], monthDetail: [] };
+    return itemMap[k];
+  }
 
   const schoolFees = { nowhere: 0, inLumps: 0, months: 0, lumpMonths: [] };
   const rows = keys.map((key) => {
@@ -134,6 +147,7 @@ export function calReconData(state) {
     let matchedDiff = 0;
     let setAside = 0, autosave = 0, debt = 0, subs = 0, bills = 0;
     const pnrBills = [];
+    const unmatchedOther = [];
     for (const e of planned) {
       const amt = -e.amount;
       const idx = txs.findIndex((x, i) => !used.has(i) && namesMatch(x.description, e.label));
@@ -141,11 +155,11 @@ export function calReconData(state) {
         used.add(idx);
         const diff = r2(amt - txs[idx].amount);
         matchedDiff = r2(matchedDiff + diff);
-        matched.push({ label: e.label, planned: amt, actual: txs[idx].amount, diff });
-      } else if (e.kind === 'save' && e.label.startsWith('Set aside')) setAside = r2(setAside + amt);
-      else if (e.kind === 'save') autosave = r2(autosave + amt);
-      else if (e.kind === 'debt') debt = r2(debt + amt);
-      else if (e.kind === 'sub') subs = r2(subs + amt);
+        matched.push({ label: e.label, kind: e.kind, planned: amt, actual: txs[idx].amount, diff });
+      } else if (e.kind === 'save' && e.label.startsWith('Set aside')) { setAside = r2(setAside + amt); unmatchedOther.push({ label: e.label, kind: e.kind, amount: amt }); }
+      else if (e.kind === 'save') { autosave = r2(autosave + amt); unmatchedOther.push({ label: e.label, kind: e.kind, amount: amt }); }
+      else if (e.kind === 'debt') { debt = r2(debt + amt); unmatchedOther.push({ label: e.label, kind: e.kind, amount: amt }); }
+      else if (e.kind === 'sub') { subs = r2(subs + amt); unmatchedOther.push({ label: e.label, kind: e.kind, amount: amt }); }
       else if (e.kind === 'bill') { bills = r2(bills + amt); pnrBills.push({ label: e.label, amount: amt, cover: 0, nowhere: amt }); }
     }
     // Lump cover: an unmatched lump transaction absorbs unmatched
@@ -241,6 +255,38 @@ export function calReconData(state) {
         if (e.cover > 0) schoolFees.lumpMonths.push(monthName(key));
       }
     }
+    // Per-item aggregation (v70): a matched pair contributes
+    // its planned amount and its charged amount (and any price
+    // difference, with the month); an unmatched bill
+    // contributes what the lumps can cover and what sits
+    // nowhere; an unmatched sub, debt payment or saving run
+    // contributes its whole amount as nowhere — no lump can
+    // hide one, because the lumps are only utilities and kids.
+    for (const m of matched) {
+      const it = itemFor(m.label, m.kind);
+      it.planned = r2(it.planned + m.planned);
+      it.matched = r2(it.matched + m.actual);
+      it.matchedPlanned = r2(it.matchedPlanned + m.planned);
+      it.months.add(key);
+      if (Math.abs(m.diff) > 0.004) it.diffs.push({ key, short: monthName(key), planned: m.planned, actual: m.actual, diff: m.diff });
+    }
+    for (const e of pnrBills) {
+      const it = itemFor(e.label, 'bill');
+      it.planned = r2(it.planned + e.amount);
+      it.inLumps = r2(it.inLumps + e.cover);
+      it.nowhere = r2(it.nowhere + e.nowhere);
+      it.months.add(key);
+      if (e.cover > 0) it.lumpMonths.push(monthName(key));
+      if (e.nowhere > 0.004) it.nowhereMonths.push(monthName(key));
+      it.monthDetail.push({ short: monthName(key), planned: e.amount, cover: e.cover, nowhere: e.nowhere });
+    }
+    for (const o of unmatchedOther) {
+      const it = itemFor(o.label, o.kind);
+      it.planned = r2(it.planned + o.amount);
+      it.nowhere = r2(it.nowhere + o.amount);
+      it.months.add(key);
+      if (o.amount > 0.004) it.nowhereMonths.push(monthName(key));
+    }
     return {
       key, label: monthLabel(key), short: monthName(key),
       plannedIn, actualIn, incomeGap: r2(plannedIn - actualIn), stall,
@@ -305,7 +351,25 @@ export function calReconData(state) {
     actualTxns: monthTransactions(state, nextKey).length,
   };
 
-  return { anchor, rows, totals, december, schoolFees, priceNote, billsNow, driftMonths, agreeMonths };
+  // The by-item table (v70): one row per planned charge, with
+  // what Transactions actually charged for it — matched by name
+  // plus what the monthly lumps can cover — and the gap between
+  // the two. The gap is the nowhere part plus the matched price
+  // differences: planned − matched − in-lumps = nowhere +
+  // matchedDiff, so it reconciles with the month table exactly.
+  const items = Object.values(itemMap).map((it) => {
+    const actual = r2(it.matched + it.inLumps);
+    return {
+      label: it.label, kind: it.kind,
+      planned: it.planned, matched: it.matched, inLumps: it.inLumps, nowhere: it.nowhere,
+      matchedDiff: r2(it.matchedPlanned - it.matched),
+      actual, gap: r2(it.planned - actual),
+      months: it.months.size, monthNames: [...it.months].map((k) => monthName(k)),
+      lumpMonths: it.lumpMonths, nowhereMonths: it.nowhereMonths, diffs: it.diffs, monthDetail: it.monthDetail,
+    };
+  });
+
+  return { anchor, rows, totals, december, schoolFees, priceNote, billsNow, driftMonths, agreeMonths, items };
 }
 
 // One month's gap, in one line: the saving moved, the debt paid,
@@ -393,7 +457,7 @@ export function calReconHTML(state) {
     + '</div>'
     + '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Month</th><th class="amount">Planned out</th><th class="amount">Actually out</th><th class="amount">Gap</th><th style="text-align:left">What the gap is</th><th></th><th></th></tr></thead><tbody>'
     + tableRows
-    + '<tr><td><b>All ' + t.months + ' months</b></td><td class="amount"><b>' + money(t.plannedOut) + '</b></td><td class="amount"><b>' + money(t.actualOut) + '</b></td><td class="amount"><b>' + signedDiff(t.variance) + '</b></td><td style="text-align:left"><span class="muted small">saving ' + money(t.save) + ' · debt ' + money(t.debt) + ' · renewals ' + money(t.subs) + ' · bills not in Transactions ' + money(t.billsNowhere) + ' · spending the plan never books −' + money(t.anpRest) + (t.matchedDiff !== 0 ? ' · matched bills priced ' + signedDiff(t.matchedDiff) + ' vs the plan' : '') + '</span></td><td></td><td></td></tr>'
+    + '<tr><td><b>All ' + t.months + ' months</b></td><td class="amount"><b>' + money(t.plannedOut) + '</b></td><td class="amount"><b>' + money(t.actualOut) + '</b></td><td class="amount"><b>' + signedDiff(t.variance) + '</b></td><td style="text-align:left"><span class="muted small">saving ' + money(t.save) + ' · debt ' + money(t.debt) + ' · renewals ' + money(t.subs) + ' · bills not in Transactions ' + money(t.billsNowhere) + ' · spending the plan never books ' + signedDiff(-t.anpRest) + (t.matchedDiff !== 0 ? ' · matched bills priced ' + signedDiff(t.matchedDiff) + ' vs the plan' : '') + '</span></td><td></td><td></td></tr>'
     + '</tbody></table></div>'
     + '<h3 style="margin-top:16px">' + esc(anchorRow.label) + ' in full — the ' + money(anchorRow.variance) + ' gap, to the cent</h3>'
     + '<p>Planned ' + money(anchorRow.plannedOut) + ', actually out ' + money(anchorRow.actualOut) + ' — the plan runs ' + money(anchorRow.variance) + ' high. The arithmetic: <b>' + money(anchorPnr) + '</b> the plan books but Transactions never records (set-asides ' + money(anchorRow.setAside) + ' + auto-save runs ' + money(anchorRow.autosave) + ' + debt payment ' + money(anchorRow.debt) + ' + subscription renewals ' + money(anchorRow.subs) + ' + bills ' + money(anchorRow.bills) + ') minus <b>' + money(anchorRow.anpRest) + '</b> the household spent without the plan booking it (' + esc(anchorTop) + ') = <b>' + money(anchorRow.variance) + '</b>. ' + money(anchorRow.matchedTotal) + ' appears in both — ' + esc(anchorRow.matched.map((m) => m.label).join(', ')) + ' — matched by name and amount.</p>'

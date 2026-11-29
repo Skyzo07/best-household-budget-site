@@ -349,5 +349,9 @@ export function renderCalendar(state, root) {
     // demand into its slot — the same pattern as the Dashboard's
     // Top 3 money moves — so the calendar's plan is checked
     // against Transactions on the same page that shows the plan.
-    + '<div id="cal-recon-slot"></div>';
+    + '<div id="cal-recon-slot"></div>'
+    // Planned vs actual by item (v70): the reconciliation's
+    // month totals broken down to the single charge, ranked by
+    // how far each one sits from the plan.
+    + '<div id="cal-items-slot"></div>';
 }

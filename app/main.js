@@ -244,6 +244,8 @@ async function showView(route) {
     // into its slot — the same pattern as the Dashboard's Top 3
     // money moves.
     fillCalReconSlot();
+    // Calendar (v70): the by-item card loads the same way.
+    fillCalItemsSlot();
   }
   if (route === 'when') (await import('./when.js')).renderWhen(state, root);
   window.scrollTo(0, 0);
@@ -289,6 +291,18 @@ async function fillCalReconSlot() {
   const rc = await import('./calrecon.js');
   const slot = $('#cal-recon-slot', $('#view-calendar'));
   if (slot) slot.innerHTML = rc.calReconHTML(state);
+}
+
+// Planned vs actual by item (v70): fills the Money calendar's
+// second slot from the lazy calitems.js module. Same pattern as
+// the reconciliation slot above — called on a full route render
+// and on a live re-render, because re-rendering the view
+// replaces the slot's contents.
+async function fillCalItemsSlot() {
+  if (currentRoute() !== 'calendar') return;
+  const ci = await import('./calitems.js');
+  const slot = $('#cal-items-slot', $('#view-calendar'));
+  if (slot) slot.innerHTML = ci.calItemsHTML(state);
 }
 
 // Re-render just the Transactions view (used after opening,
@@ -667,6 +681,8 @@ async function renderCalendarLive() {
   // v69: the live re-render replaces the reconciliation slot
   // too — refill it, or the card vanishes on the first day pick.
   fillCalReconSlot();
+  // v70: same for the by-item slot.
+  fillCalItemsSlot();
 }
 
 // Re-render just the Reports view (used while typing in the payoff planner).
