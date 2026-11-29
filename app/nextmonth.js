@@ -15,6 +15,7 @@ import { nextRunISO, destName, ruleAmount } from './autosave.js';
 import { bigbuyPlan } from './bigbuys.js';
 import { weekRun } from './streaks.js';
 import { setEnvFill } from './envelopes.js';
+import { calendarEvents } from './calendar.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/</g, '&gt;').replace(/"/g, '&quot;');
@@ -171,6 +172,47 @@ export function nextmonthPlan(state) {
   };
 }
 
+// ---- December by week (v78): the plan's own December, cut
+// into calendar weeks from the SAME calendarEvents() the
+// Dashboard December preview reads, so the two can never
+// disagree. Weeks are Dec 1–7, 8–14, 15–21, 22–28, 29–31.
+// Payday lands on the 1st, so week 1 holds almost all the money
+// in and the later weeks read negative on their own line — they
+// are carried by week 1, and the month as a whole still leaves
+// money over. A week's biggest event is its largest single
+// planned charge out. Events with no amount (the meeting, a
+// no-spend day) count in the event tally but move no money.
+export function decemberWeeks(state) {
+  const plan = nextmonthPlan(state);
+  const nextKey = plan.nextKey;
+  const events = calendarEvents(state, nextKey);
+  const ranges = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 31]];
+  const rows = ranges.map(([from, to]) => {
+    const week = events.filter((e) => e.day >= from && e.day <= to);
+    let inflow = 0, outflow = 0, biggest = null;
+    for (const e of week) {
+      if (e.amount === null) continue;
+      if (e.amount > 0) inflow = Math.round((inflow + e.amount) * 100) / 100;
+      else {
+        outflow = Math.round((outflow + -e.amount) * 100) / 100;
+        if (!biggest || e.amount < biggest.amount) biggest = e;
+      }
+    }
+    return {
+      label: 'Dec ' + from + '–' + to, from, to, count: week.length,
+      inflow, outflow, left: Math.round((inflow - outflow) * 100) / 100,
+      biggest: biggest ? { label: biggest.label, amount: Math.round(-biggest.amount * 100) / 100, date: biggest.date } : null,
+    };
+  });
+  const inflow = Math.round(rows.reduce((a, r) => a + r.inflow, 0) * 100) / 100;
+  const outflow = Math.round(rows.reduce((a, r) => a + r.outflow, 0) * 100) / 100;
+  return {
+    nextKey, label: monthLabel(nextKey), rows,
+    events: events.length, inflow, outflow,
+    left: Math.round((inflow - outflow) * 100) / 100,
+  };
+}
+
 // ---- Adopt the plan: write the suggested budgets and envelope
 // fills into the real data. The old budgets and fills are kept in
 // the record, so Undo puts them back exactly. Adopting twice for
@@ -225,6 +267,21 @@ export function renderNextmonth(state, root) {
   const plan = nextmonthPlan(state);
   const rec = nextmonthStore(state);
   const adopted = !!(rec && rec.adoptedFor === plan.nextKey);
+  const decWeeks = decemberWeeks(state);
+  const decWeekRows = decWeeks.rows.map((w) => '<tr><td><b>' + esc(w.label) + '</b></td><td class="amount">' + w.count + '</td>'
+    + '<td class="amount">' + (w.inflow > 0 ? '<span class="pos">+' + money(w.inflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td>'
+    + '<td class="amount">' + (w.outflow > 0 ? '<span class="neg">−' + money(w.outflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td>'
+    + '<td class="amount"><b class="' + (w.left >= 0 ? 'pos' : 'neg') + '">' + (w.left >= 0 ? money(w.left) : '−' + money(Math.abs(w.left))) + '</b></td>'
+    + '<td>' + (w.biggest ? '<b>' + esc(w.biggest.label) + '</b> <span class="neg">−' + money(w.biggest.amount) + '</span> <span class="muted small">(' + fmtDate(w.biggest.date) + ')</span>' : '<span class="muted">—</span>') + '</td></tr>').join('');
+  // The set-asides as December sees them once it becomes the
+  // current month: the same calendarEvents() read with the month
+  // moved forward, on a throwaway copy — the live state is never
+  // touched. November says $437 a month; December re-plans to
+  // $558.06, which is why the week table is a November-perspective
+  // plan and says so underneath.
+  const decSetAsideNow = Math.round(calendarEvents(state, plan.nextKey).filter((e) => /Set aside/.test(e.label)).reduce((a, e) => a + -(e.amount || 0), 0) * 100) / 100;
+  const decState = Object.assign({}, state, { currentMonth: plan.nextKey });
+  const decSetAsideDec = Math.round(calendarEvents(decState, plan.nextKey).filter((e) => /Set aside/.test(e.label)).reduce((a, e) => a + -(e.amount || 0), 0) * 100) / 100;
   const cutRows = plan.budgetRows.filter((r) => r.suggested < r.budget);
   const raisedRows = plan.budgetRows.filter((r) => r.suggested > r.budget);
   const keptRows = plan.budgetRows.filter((r) => r.suggested === r.budget);
@@ -300,6 +357,14 @@ export function renderNextmonth(state, root) {
     + incomeRows
     + (plan.runs.length || plan.roundupRun ? runRows : '<p class="empty">No auto-save runs fall inside ' + monthLabel(plan.nextKey) + '.</p>')
     + '<p class="muted small">Payday moves <b>' + money(plan.fixedTotal) + '</b> on ' + fmtDate(plan.runs.length ? plan.runs[0].date : plan.nextKey + '-01') + ' — ' + plan.runs.map((x) => money(x.rule.amount) + ' to the ' + esc(destName(state, x.rule))).join(', ') + ' — before the household spends a dollar. ' + (plan.roundupRun ? 'The round-ups sweep on ' + fmtDate(plan.roundupRun.date) + '.' : '') + ' <a href="#/autosave">Auto-save →</a></p></div></div>'
+
+    + '<div class="card" id="nm-december-weeks" style="margin-top:16px"><h2>' + monthLabel(plan.nextKey).split(' ')[0] + ' by week — the plan, week by week</h2>'
+    + '<p class="muted small" style="margin-top:0">The same December the Dashboard preview shows — ' + decWeeks.events + ' events, ' + money(decWeeks.inflow) + ' in, ' + money(decWeeks.outflow) + ' out — cut into five weeks from the Money calendar’s own December events, so this table and that card can never disagree. Week 1 holds both paydays, so it carries the month: the later weeks each spend more than they take in on their own line, and the month as a whole still leaves ' + money(decWeeks.left) + ' over.</p>'
+    + '<div class="table-scroll"><table><thead><tr><th>Week</th><th class="amount">Events</th><th class="amount">Planned in</th><th class="amount">Planned out</th><th class="amount">Planned left over</th><th>Biggest event</th></tr></thead><tbody>'
+    + decWeekRows
+    + '<tr><td><b>All of ' + monthLabel(plan.nextKey) + '</b></td><td class="amount"><b>' + decWeeks.events + '</b></td><td class="amount"><b>' + money(decWeeks.inflow) + '</b></td><td class="amount"><b>' + money(decWeeks.outflow) + '</b></td><td class="amount"><b>' + money(decWeeks.left) + '</b></td><td class="muted small">Reconciles to the Dashboard preview exactly</td></tr>'
+    + '</tbody></table></div>'
+    + '<p class="muted small">What a by-week cut cannot prove: this is the November-perspective plan. The set-asides re-plan when the calendar month changes — ' + money(decSetAsideNow) + ' set aside for December as November sees it, ' + money(decSetAsideDec) + ' once December becomes the current month — so December will cost more than this table says before a dollar is spent, and the week rows will move with it. Read the table as when the money lands, not as a promise of what December will actually cost. <a href="#/calendar">Money calendar →</a></p></div>'
 
     + '<div class="card" style="margin-top:16px"><h2>What this plan does to the year</h2>'
     + '<p>At ' + money(plan.projectedSaved) + ' saved a month, twelve months of this plan puts away <b>' + money(plan.projectedSaved * 12) + '</b> — against ' + money(plan.yearSaved) + ' the household actually saved in the first ' + plan.curMonth + ' months of ' + plan.year + ' at the old budgets. The emergency fund (' + money(plan.emergencySaved) + ' of ' + money(plan.emergencyTarget) + ') reaches its target in about ' + (plan.emergencyMonthly > 0 ? Math.max(1, Math.ceil(Math.max(0, plan.emergencyTarget - plan.emergencySaved) / plan.emergencyMonthly)) : '—') + ' months at the payday auto-save pace alone.</p>'
