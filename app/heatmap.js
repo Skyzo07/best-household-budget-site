@@ -127,6 +127,85 @@ function classLabel(cls) {
   return cls === 'quiet' ? 'No-spend day' : cls === 'inside' ? 'Inside the daily budget' : cls === 'over' ? 'Over the daily budget' : 'No data yet';
 }
 
+// No-spend days by month (v74): one row per month, read off the
+// SAME day table the grid draws from — never a second count — so
+// the table and the heatmap cannot disagree. A month's quiet
+// share divides by the days that have actually happened in that
+// month, not by the days in the month: November's share is quiet
+// ÷ 29, the days elapsed so far, and the one day still to come
+// (30 Nov) sits in the future column, not in the denominator.
+// The marked column counts the gold-ring days on the no-spend
+// calendar, so marking or unmarking a day moves its month's row
+// even though the day's quiet/inside/over class does not change.
+export function monthlyQuietRows(t) {
+  const rows = [];
+  for (let m = 1; m <= t.months.length; m++) {
+    const days = t.days.filter((x) => x.month === m);
+    const c = { quiet: 0, inside: 0, over: 0, future: 0, marked: 0 };
+    let elapsed = 0;
+    for (const x of days) {
+      c[x.cls]++;
+      if (x.marked) c.marked++;
+      if (x.iso <= t.today) elapsed++;
+    }
+    rows.push({
+      month: m, label: monthLabel(t.year + '-' + String(m).padStart(2, '0')).split(' ')[0],
+      daysInMonth: days.length, elapsed,
+      quiet: c.quiet, inside: c.inside, over: c.over, future: c.future, marked: c.marked,
+      share: elapsed > 0 ? Math.round(c.quiet / elapsed * 1000) / 10 : 0,
+      insideBudget: t.months[m - 1].inside,
+    });
+  }
+  const total = rows.reduce((a, r) => ({ quiet: a.quiet + r.quiet, inside: a.inside + r.inside, over: a.over + r.over, future: a.future + r.future, marked: a.marked + r.marked }), { quiet: 0, inside: 0, over: 0, future: 0, marked: 0 });
+  const elapsedAll = rows.reduce((a, r) => a + r.elapsed, 0);
+  total.share = elapsedAll > 0 ? Math.round(total.quiet / elapsedAll * 1000) / 10 : 0;
+  total.elapsed = elapsedAll;
+  total.daysInMonth = rows.reduce((a, r) => a + r.daysInMonth, 0);
+  const best = Math.max.apply(null, rows.map((r) => r.quiet));
+  const worst = Math.max.apply(null, rows.map((r) => r.over));
+  return {
+    rows, total,
+    bestMonths: rows.filter((r) => r.quiet === best).map((r) => r.label),
+    bestQuiet: best,
+    worstMonths: rows.filter((r) => r.over === worst).map((r) => r.label),
+    worstOver: worst,
+  };
+}
+
+// The monthly table itself, with the best/worst months named in
+// plain words and the streaks the page already states reconciled
+// against it — the longest run must sit inside the month its
+// dates fall in, and the totals row must sum exactly to the
+// heatmap's own counts above.
+export function monthlyQuietHTML(t) {
+  const q = monthlyQuietRows(t);
+  const bestLine = q.bestMonths.length === 1
+    ? 'Best month: <b>' + q.bestMonths[0] + '</b> — ' + q.bestQuiet + ' quiet days, the most of any month.'
+    : 'Best months, tied: <b>' + q.bestMonths.join(', ') + '</b> — ' + q.bestQuiet + ' quiet days each, the most of any month.';
+  const worstLine = q.worstMonths.length === 1
+    ? 'Worst month: <b>' + q.worstMonths[0] + '</b> — ' + q.worstOver + ' days over the daily budget, the most of any month.'
+    : 'Worst months, tied: <b>' + q.worstMonths.join(', ') + '</b> — ' + q.worstOver + ' days over the daily budget each.';
+  const startMonth = t.longestStart ? monthLabel(t.longestStart.slice(0, 7)).split(' ')[0] : '';
+  const endMonth = t.longestEnd ? monthLabel(t.longestEnd.slice(0, 7)).split(' ')[0] : '';
+  const runLine = t.longestRun > 0
+    ? (startMonth === endMonth
+      ? 'The year’s longest quiet run — <b>' + t.longestRun + ' days, ' + fmtDay(t.longestStart) + ' to ' + fmtDay(t.longestEnd) + '</b> — sits entirely inside ' + startMonth + '’s row above.'
+      : 'The year’s longest quiet run — <b>' + t.longestRun + ' days, ' + fmtDay(t.longestStart) + ' to ' + fmtDay(t.longestEnd) + '</b> — runs from ' + startMonth + ' into ' + endMonth + '.')
+    : 'There is no quiet run yet this year.';
+  const body = q.rows.map((r) => '<tr><td>' + r.label + '</td><td class="num">' + r.daysInMonth + '</td><td class="num"><b>' + r.quiet + '</b></td><td class="num">' + r.inside + '</td><td class="num">' + r.over + '</td><td class="num">' + r.future + '</td><td class="num">' + r.marked + '</td><td class="num">' + r.share.toFixed(1) + '%</td></tr>').join('');
+  return '<div id="heat-monthly" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">'
+    + '<h3 style="margin-top:0">No-spend days by month</h3>'
+    + '<p style="margin-top:0">The same days as the grid above, added up month by month — quiet days are the days nothing was recorded as spent. ' + bestLine + ' ' + worstLine + '</p>'
+    + '<div class="table-scroll"><table id="heat-monthly-table"><thead><tr><th>Month</th><th>Days</th><th>Quiet</th><th>Inside</th><th>Over</th><th>Future</th><th>Marked</th><th>Quiet share</th></tr></thead><tbody>'
+    + body
+    + '<tr><td><b>All of 2026</b></td><td class="num"><b>' + q.total.daysInMonth + '</b></td><td class="num"><b>' + q.total.quiet + '</b></td><td class="num"><b>' + q.total.inside + '</b></td><td class="num"><b>' + q.total.over + '</b></td><td class="num"><b>' + q.total.future + '</b></td><td class="num"><b>' + q.total.marked + '</b></td><td class="num"><b>' + q.total.share.toFixed(1) + '%</b></td></tr>'
+    + '</tbody></table></div>'
+    + '<p class="muted small">Quiet share is quiet days ÷ days elapsed in that month — November divides by ' + q.rows[q.rows.length - 1].elapsed + ' of ' + q.rows[q.rows.length - 1].daysInMonth + ' days, because ' + fmtDay(t.today) + ' is today and the rest of the month has not happened yet. The totals row adds up to the heatmap above: ' + q.total.quiet + ' quiet, ' + q.total.inside + ' inside, ' + q.total.over + ' over, ' + q.total.future + ' future.</p>'
+    + '<p class="muted small">Against the streaks above: <b>' + t.monthsInside + ' of ' + t.monthCount + ' months inside</b> the ' + money(t.totalBudget) + ' plan, <b>' + t.currentRun + ' quiet days in a row</b> into today. ' + runLine + '</p>'
+    + '<p class="muted small">What this table cannot prove: a “quiet” day means no transaction was recorded that day — it is not proof nothing was spent. Cash spending leaves no record, so a quiet month can still hide cash out. The marked column is the other check: days the household actually recorded on the no-spend calendar, gold ring and all.</p>'
+    + '</div>';
+}
+
 // The detail panel for one day: what happened on it, transaction
 // by transaction. Future days and days outside the year say so.
 export function dayDetailHTML(state, iso) {
@@ -194,5 +273,6 @@ export function heatmapHTML(state) {
     + '<div class="heat-scroll"><div style="min-width:760px"><div class="heat-labels" style="grid-template-columns:repeat(' + cols + ',13px)">' + labels.join('') + '</div>'
     + '<div class="heat-grid" style="grid-template-columns:repeat(' + cols + ',13px)">' + cells.join('') + '</div></div></div>'
     + '<p class="muted small">A day’s budget is the ' + money(t.totalBudget) + ' monthly plan divided by the days in that month (' + money(Math.round(t.totalBudget / 31 * 100) / 100) + '–' + money(Math.round(t.totalBudget / 28 * 100) / 100) + ' a day). ' + longestLine + ' Click any day to see its transactions.</p>'
-    + '<div id="heat-detail" class="heat-detail"><p class="muted" style="margin:0">Pick a day above — its spending, income and transactions will show here. Try ' + fmtDay(t.today) + ' (today, ' + t.currentRun + ' quiet days in a row) or the 1st of any month (rent day).</p></div>';
+    + '<div id="heat-detail" class="heat-detail"><p class="muted" style="margin:0">Pick a day above — its spending, income and transactions will show here. Try ' + fmtDay(t.today) + ' (today, ' + t.currentRun + ' quiet days in a row) or the 1st of any month (rent day).</p></div>'
+    + monthlyQuietHTML(t);
 }
