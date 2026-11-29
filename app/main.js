@@ -94,6 +94,9 @@ async function showView(route) {
     // Transactions (v40): the recurring detector loads on demand
     // into its slot — the same pattern as the Insights lazy cards.
     fillRecurringSlot();
+    // Transactions (v72): the possible-duplicate detector loads
+    // on demand into its own slot, right below the detector.
+    fillDupesSlot();
     // Transactions (v43): the top-payees ranking loads on demand
     // into its own slot, right below the detector.
     fillPayeesSlot();
@@ -269,6 +272,20 @@ async function fillRecurringSlot() {
   if (slot) slot.innerHTML = rc.recurringHTML(state);
 }
 
+// Possible duplicates (v72): fills the Transactions page's slot
+// from the lazy dupes.js module. Called both on a full route
+// render and on a live re-render, because re-rendering the view
+// replaces the slot's contents — the import is cached after the
+// first load, and the detector always reads the current
+// transactions, so an added or deleted charge moves the card at
+// once. Dismissals survive because they live in state.dupes.
+async function fillDupesSlot() {
+  if (currentRoute() !== 'transactions') return;
+  const dp = await import('./dupes.js');
+  const slot = $('#tx-dupes-slot', $('#view-transactions'));
+  if (slot) slot.innerHTML = dp.dupesHTML(state);
+}
+
 // Top 3 money moves (v68): fills the Dashboard's slot from the
 // lazy topmoves.js module. Called on a full route render; the
 // card reads the audit, the meeting decisions and the negotiate
@@ -315,6 +332,7 @@ function renderTransactionsLive() {
   if (currentRoute() !== 'transactions') return;
   renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
   fillRecurringSlot();
+  fillDupesSlot();
   fillPayeesSlot();
   fillIncomeSourceSlot();
   fillThirdSlot();
@@ -1274,6 +1292,39 @@ app.addEventListener('click', async (e) => {
     const py = await import('./payees.js');
     py.setSelectedPayee('');
     await fillPayeesSlot();
+    return;
+  }
+  // ---- Possible duplicates (v72): a pair's "View" jumps the
+  // month switcher to the first charge's month and puts the
+  // payee in the search box, so both charges show side by side
+  // in the list above the card. Dismiss / Restore / Undo move
+  // the pair in and out of the open count and the at-stake total
+  // — the audit-dismiss pattern — and the slot is refilled in
+  // place, so the page never jumps.
+  const dupeViewBtn = t.closest('[data-dupe-view]');
+  if (dupeViewBtn) {
+    const dp = await import('./dupes.js');
+    const pair = dp.detectDupes(state).pairs.find((p) => p.id === dupeViewBtn.dataset.dupeView);
+    if (pair) {
+      txFilter.q = pair.label;
+      txFilter.cat = 'all'; txFilter.kind = 'all'; txFilter.who = 'all';
+      txFilter.from = ''; txFilter.to = ''; txFilter.notes = 'all'; txFilter.noteQ = '';
+      state.currentMonth = pair.first.date.slice(0, 7);
+      persist();
+      rerender();
+      const list = document.querySelector('#view-transactions .table-scroll');
+      if (list) list.scrollIntoView({ block: 'start' });
+    }
+    return;
+  }
+  const dupeActBtn = t.closest('[data-dupe-dismiss],[data-dupe-restore],[data-dupe-undo]');
+  if (dupeActBtn) {
+    const dp = await import('./dupes.js');
+    if (dupeActBtn.dataset.dupeDismiss !== undefined) dp.dismissPair(state, dupeActBtn.dataset.dupeDismiss);
+    else if (dupeActBtn.dataset.dupeRestore !== undefined) dp.restorePair(state, dupeActBtn.dataset.dupeRestore);
+    else dp.undoDupeAction(state);
+    persist();
+    await fillDupesSlot();
     return;
   }
   // ---- Meeting history (v53): a carried-over decision's
