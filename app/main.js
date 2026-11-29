@@ -697,6 +697,17 @@ app.addEventListener('click', async (e) => {
     }
     return;
   }
+  // ---- 2027 month-by-month picker (v47): switch the scenario the
+  // 2027 table shows, then re-render the Forecast page. The pick
+  // lives in forecast2027.js module state, so it survives the
+  // re-render — the same pattern as the goal-timeline picker.
+  const f27Btn = t.closest('[data-f27-scenario]');
+  if (f27Btn) {
+    const f27 = await import('./forecast2027.js');
+    f27.setSelectedScenario(f27Btn.dataset.f27Scenario);
+    renderForecastLive();
+    return;
+  }
   // ---- 2027 scenarios (v32): Apply trim / side income / both, Undo.
   // Apply writes real changes — lower budgets, or a recurring
   // income rule — and Undo puts each one back exactly, so the

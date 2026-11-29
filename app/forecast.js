@@ -11,6 +11,7 @@
 import { CATEGORIES, categoryById, categorySpend, lastMonths, money, money0, monthLabel, monthTotals, shiftMonth } from './data.js';
 import { drawBars } from './charts.js';
 import { buildScenarios2027, scenariosStore, trimLines, SIDE_AMOUNT, TRIM_TOTAL } from './scenarios2027.js';
+import { forecast2027HTML } from './forecast2027.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -223,7 +224,8 @@ export function renderForecast(state, root) {
     + '<p class="muted small" style="margin-top:0">Six-month average, the projection, the range it could land in, and the budget limit side by side. “Steady” means the last six months barely moved, so the projection is worth trusting; “Variable” means the months jumped around, so treat it as a rough guide.</p>'
     + '<div class="table-scroll"><table><thead><tr><th>Category</th><th class="amount">6-mo average</th><th class="amount">Projected</th><th class="amount">Range — best to worst</th><th class="amount">Budget</th><th>Confidence</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
     + '<p class="muted small">Projected spending ' + money(s.projectedSpend) + ' · projected income ' + money(s.projectedIncome) + ' · projected month-end ' + money(s.projectedSaved) + '. Method: ' + esc(METHOD_LABELS[s.method]) + '. Add a transaction, change a budget, or switch the method above — the whole page recomputes from your own figures.</p></div>'
-    + scenariosCardHTML(state);
+    + scenariosCardHTML(state)
+    + forecast2027HTML(state, forecastSummary(state, 'trend'));
   const fcCanvas = root.querySelector('#chart-forecast');
   if (fcCanvas && bars.length) drawBars(fcCanvas, bars, { valueLabel: (v) => money0(v) });
 }

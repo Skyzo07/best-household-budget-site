@@ -12,6 +12,7 @@
 // extra to the target debt), same month labels.
 import { money, monthLabel, shiftMonth } from './data.js';
 import { simulatePayoff } from './debt.js';
+import { debtMilestonesHTML } from './debtmilestones.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -291,6 +292,7 @@ export function renderDebtfree(state, root) {
       ? '<p class="muted small" style="margin:8px 0 0">Booked already: <b>' + money(oneOff) + ' extra in ' + esc(monthLabel(firstKey)) + '</b> is on the plan — the calendar below and the Reports planner both include it.</p>'
       : '<p class="muted small" style="margin:8px 0 0">Nothing extra booked yet — the slider starts at $0.00 and the calendar below is the plan on minimums plus the ' + money(extra) + ' a month.</p>')
     + '</div>'
+    + debtMilestonesHTML(state, simulatorResults(state, oneOff), simulatorResults(state, 0), oneOff)
     + '<div class="grid three" style="margin-top:16px">' + debtCards + '</div>'
     + '<div class="card" style="margin-top:16px"><h2>The calendar — ' + sched.months + ' payments to debt-free</h2>'
     + '<p class="muted small" style="margin-top:0">Press any month to see that payment split per debt — how much interest each debt charged, how much principal it paid, and what it still owes. Green is principal paid down; the balance column is what is still owed after that month.</p>'
