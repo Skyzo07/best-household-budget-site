@@ -121,7 +121,8 @@ export function decemberHTML(state) {
     .map((e) => {
       const amt = e.amount === null ? '—'
         : e.amount > 0 ? '<span class="pos">+' + money(e.amount) + '</span>'
-        : '<span class="neg">−' + money(Math.abs(e.amount)) + '</span>';
+        : e.amount < 0 ? '<span class="neg">−' + money(Math.abs(e.amount)) + '</span>'
+        : '<span class="muted">$0.00</span>';
       const kindName = e.kind === 'bill' ? 'Bill' : e.kind === 'income' ? 'Money in' : e.kind === 'debt' ? 'Debt' : e.kind === 'meeting' ? 'Meeting' : 'Auto-save';
       return '<tr><td><b>' + fmtShort(e.date) + '</b></td><td>' + esc(kindName) + '</td><td><b>' + esc(e.label) + '</b><span class="muted small" style="display:block">' + esc(e.note || '') + '</span></td><td class="amount">' + amt + '</td></tr>';
     }).join('');

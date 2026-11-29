@@ -178,7 +178,9 @@ export function storeMonthHTML(state) {
   const picker = d.months.map((k) => '<button type="button" class="btn small' + (k === pickedKey ? '' : ' ghost') + '" data-storemonth-month="' + k + '"' + (k === pickedKey ? ' aria-pressed="true"' : '') + '>' + esc(shortMonth(k)) + '</button>').join(' ');
   const detailRows = picked.ranked.map((r, idx) => '<tr><td class="num">' + (idx + 1) + '</td><td style="text-align:left"><b>' + esc(r.name) + '</b></td><td>' + esc(r.kind) + '</td><td class="num">' + r.visits + '</td><td class="num"><b>' + money(r.total) + '</b></td><td class="num">' + (picked.total > 0 ? (r.total / picked.total * 100).toFixed(1) : '0.0') + '%</td><td class="muted small">' + (r.visits === 0 ? 'no visit' : '') + '</td></tr>').join('');
   const zeroShops = picked.ranked.filter((r) => r.visits === 0).map((r) => r.name);
-  const detailHead = picked.isTie
+  const detailHead = !picked.winner
+    ? '<b>' + esc(monthLabel(picked.key)) + '</b> — no shop spending at all, so there is no winner to name. Every shop sits at $0.00 for the month; the full ranking below lists them all.'
+    : picked.isTie
     ? '<b>' + esc(monthLabel(picked.key)) + '</b> ends in a tie at the top: ' + picked.winners.map((w) => esc(w.name)).join(' and ') + ' both took ' + money(picked.winner.total) + ' (' + picked.share.toFixed(1) + '% each of ' + money(picked.total) + '). The full ranking below shows every shop, ties and all.'
     : '<b>' + esc(monthLabel(picked.key)) + '</b> — ' + esc(picked.winner.name) + ' took ' + money(picked.winner.total) + ' of ' + money(picked.total) + ' (' + picked.share.toFixed(1) + '%) across ' + picked.winner.visits + ' trip' + (picked.winner.visits === 1 ? '' : 's') + (picked.runnerUp ? ', ahead of ' + esc(picked.runnerUp.name) + ' at ' + money(picked.runnerUp.total) + ' by ' + money(picked.margin) : '') + '. The full ranking:';
   // The current month's winner can be checked against the shop

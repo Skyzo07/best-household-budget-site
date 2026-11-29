@@ -47,6 +47,16 @@ function clampDay(key, day) {
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
+// A signed amount for an event row: money in gets +, money out
+// gets −, and exactly $0.00 gets no sign at all — a round-up
+// event in a month with no spending yet used to print −$0.00
+// (v61 empty-state sweep), and a zero is neither in nor out.
+function signedAmt(amount) {
+  if (amount > 0) return '<span class="pos">+' + money(amount) + '</span>';
+  if (amount < 0) return '<span class="neg">−' + money(Math.abs(amount)) + '</span>';
+  return '<span class="muted">$0.00</span>';
+}
+
 // Which day the page has open underneath the grid, and which kind of
 // event the grid is filtered to. Module state only — it never touches
 // the saved data, so it cannot disagree with it.
@@ -259,7 +269,7 @@ export function renderCalendar(state, root) {
   const weekIn = round2(weekEvents.filter((e) => e.amount !== null && e.amount > 0).reduce((a, e) => a + e.amount, 0));
   const weekOut = round2(weekEvents.filter((e) => e.amount !== null && e.amount < 0).reduce((a, e) => a + -e.amount, 0));
   const weekTitle = (today.startsWith(key) ? 'This week' : 'First week of ' + monthLabel(key)) + ' — ' + fmtDate(weekStart) + ' to ' + fmtDate(weekEnd);
-  const weekRows = weekEvents.length ? weekEvents.map((e) => '<tr class="click-row" data-cal-day="' + e.date + '" title="Open ' + fmtDate(e.date) + '"><td><b>' + esc(fmtDate(e.date)) + '</b></td><td><span class="' + chipClass(e.kind) + '">' + esc(KIND_LABEL[e.kind]) + '</span></td><td><b>' + esc(e.label) + '</b><span class="muted small" style="display:block">' + esc(e.note) + '</span></td><td class="amount">' + (e.amount === null ? '—' : '<span class="' + (e.amount > 0 ? 'pos' : 'neg') + '">' + (e.amount > 0 ? '+' : '−') + money(Math.abs(e.amount)) + '</span>') + '</td></tr>').join('')
+  const weekRows = weekEvents.length ? weekEvents.map((e) => '<tr class="click-row" data-cal-day="' + e.date + '" title="Open ' + fmtDate(e.date) + '"><td><b>' + esc(fmtDate(e.date)) + '</b></td><td><span class="' + chipClass(e.kind) + '">' + esc(KIND_LABEL[e.kind]) + '</span></td><td><b>' + esc(e.label) + '</b><span class="muted small" style="display:block">' + esc(e.note) + '</span></td><td class="amount">' + (e.amount === null ? '—' : signedAmt(e.amount)) + '</td></tr>').join('')
     : '<tr><td colspan="4" class="muted">Nothing is booked this week — no payday, no bill, no saving run. The quietest kind of week.</td></tr>';
   const weekStrip = '<div class="card week-strip" style="margin-top:16px"><h2>' + esc(weekTitle) + '</h2>'
     + '<p class="muted small" style="margin-top:0">Planned in ' + money(weekIn) + ' · planned out ' + money(weekOut) + ' · ' + weekEvents.length + ' event' + (weekEvents.length === 1 ? '' : 's') + ' this week. Press a row to open that day below, where the bills can be marked paid and the saving runs started.</p>'
@@ -296,7 +306,7 @@ export function renderCalendar(state, root) {
         ? '<button class="btn small" data-as-run="' + e.action.slice(3) + '">Run now</button>'
         : (e.href ? '<a class="btn small ghost" href="' + e.href + '">Open →</a>' : ''));
     return '<tr><td><span class="' + chipClass(e.kind) + '">' + esc(KIND_LABEL[e.kind]) + '</span></td><td><b>' + esc(e.label) + '</b><span class="muted small" style="display:block">' + esc(e.note) + '</span></td>'
-      + '<td class="amount">' + (e.amount === null ? '—' : '<span class="' + (e.amount > 0 ? 'pos' : 'neg') + '">' + (e.amount > 0 ? '+' : '−') + money(Math.abs(e.amount)) + '</span>') + '</td><td>' + btn + '</td></tr>';
+      + '<td class="amount">' + (e.amount === null ? '—' : signedAmt(e.amount)) + '</td><td>' + btn + '</td></tr>';
   }).join('') : '<tr><td colspan="4" class="muted">Nothing is booked for this day — no payday, no bill, no saving run. The quietest kind of day.</td></tr>';
   const txRows = dayTx.length ? dayTx.map((t) => '<tr><td><b>' + esc(t.description) + '</b>' + (t.note ? '<span class="muted small" style="display:block">' + esc(t.note) + '</span>' : '') + '</td><td class="amount"><span class="' + (t.kind === 'income' ? 'pos' : 'neg') + '">' + (t.kind === 'income' ? '+' : '−') + money(t.amount) + '</span></td></tr>').join('')
     : '<tr><td colspan="2" class="muted">No transactions recorded on this day yet.</td></tr>';
@@ -325,7 +335,7 @@ export function renderCalendar(state, root) {
     + '<div class="card" style="margin-top:16px"><h2>Which week carries the money</h2>'
     + '<p class="muted small" style="margin-top:0">Planned money in against planned money out, week by week — the 1st lands heaviest, because payday, the rent, the debt payment, the auto-save runs and the set-asides all fall on it.</p>'
     + '<div class="table-scroll"><table><thead><tr><th>Week starting</th><th class="amount">Money in</th><th class="amount">Money out</th><th class="amount">Net</th></tr></thead><tbody>'
-    + weeks.map((w) => '<tr><td><b>' + esc(fmtDate(w.start)) + '</b></td><td class="amount"><span class="pos">+' + money(w.inflow) + '</span></td><td class="amount"><span class="neg">−' + money(w.outflow) + '</span></td><td class="amount"><b class="' + (w.inflow - w.outflow >= 0 ? 'pos' : 'neg') + '">' + money(w.inflow - w.outflow) + '</b></td></tr>').join('')
+    + weeks.map((w) => '<tr><td><b>' + esc(fmtDate(w.start)) + '</b></td><td class="amount"><span class="pos">+' + money(w.inflow) + '</span></td><td class="amount">' + (w.outflow > 0 ? '<span class="neg">−' + money(w.outflow) + '</span>' : '<span class="muted">$0.00</span>') + '</td><td class="amount"><b class="' + (w.inflow - w.outflow >= 0 ? 'pos' : 'neg') + '">' + money(w.inflow - w.outflow) + '</b></td></tr>').join('')
     + '</tbody></table></div>'
     + '<p class="muted small">Month total: ' + money(totals.inflow) + ' in, ' + money(totals.outflow) + ' out, ' + money(round2(totals.inflow - totals.outflow)) + ' left over on the plan. The real month-end will differ — the “spent” lines on the grid are the running truth.</p></div>';
 }

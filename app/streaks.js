@@ -167,7 +167,7 @@ export function renderStreaks(state, root) {
     const nextPct = [25, 50, 75, 100].find((p) => fundPct < p);
     if (nextPct) nextMiles.push({ label: 'Emergency fund to ' + nextPct + '%', detail: money(Math.max(0, Math.round((fund.target * nextPct / 100 - fund.saved) * 100) / 100)) + ' to go — ' + money(fund.target * nextPct / 100) + ' of ' + money(fund.target) + '.' });
   }
-  if (nw.gap > 0) nextMiles.push({ label: 'Net worth to ' + money(nw.target), detail: money(nw.gap) + ' to go — at the ' + money(nw.pace) + '-a-month pace it lands in ' + monthLabel(nw.targetKey) + '.' });
+  if (nw.gap > 0) nextMiles.push({ label: 'Net worth to ' + money(nw.target), detail: nw.targetKey ? money(nw.gap) + ' to go — at the ' + money(nw.pace) + '-a-month pace it lands in ' + monthLabel(nw.targetKey) + '.' : money(nw.gap) + ' to go — no date yet, the saving pace is ' + money(nw.pace) + ' a month with no spending recorded.' });
   if (wk.next) nextMiles.push({ label: '52-week challenge: week ' + wk.next, detail: 'Pay ' + money(wk.nextAmount) + ' and the run reaches ' + (wk.current + 1) + ' weeks — ' + money(wk.target - wk.saved - wk.nextAmount) + ' still to save after it.' });
 
   const monthDots = bs.months.map((mo) => '<span class="streak-dot' + (mo.inside ? ' in' : ' out') + '" title="' + esc(mo.label) + ' — spent ' + money(mo.spent) + ' of ' + money(bs.totalBudget) + (mo.inside ? ' · inside' : ' · over') + '">' + esc(mo.label.split(' ')[0].slice(0, 3)) + '</span>').join('');

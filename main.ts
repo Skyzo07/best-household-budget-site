@@ -723,6 +723,30 @@
 // against the frequency card's 64 visits (44 non-grocery), a
 // store picker that shows that store's grocery charges. First
 // load stays 6 files; the new code loads only when its page opens.
+// v61 adds subbymonth.js (lazy): a subscription-spend-by-month
+// table on the Subscriptions page — January $332.35 (13
+// renewals, Prime's $139 in full on 20 January) against $193.35
+// in each of the other ten months (12 renewals), the eleven
+// months summing to $2,265.85, reconciled against the audit's
+// spread figure (11 × $204.93 = $2,254.23, +$11.62, because the
+// spread counts Prime as $11.58 a month) and against the renewal
+// calendar's 90 days (December $193.35 + January $332.35 +
+// February-to-the-27th $170.36 = $696.06 across 36 renewals,
+// with Adobe's 28 February renewal named as the one that falls
+// outside the window), a month picker that shows that month's
+// per-subscription charges, and the plain statement that the
+// record holds no start dates so the table assumes every
+// subscription ran every month. v61 is also the empty-state
+// robustness pass: all 36 routes were opened and every control
+// clicked with each of eight collections emptied in turn (0
+// bills, 0 subscriptions, 0 goals, 0 envelopes, 0 transactions,
+// 0 debts, 0 big purchases, 0 members' tagged spending) — no
+// crashes and no blank views, and the one wrong total the sweep
+// found is fixed, a round-up event in a month with no spending
+// yet printing −$0.00 (money() now prints a zero as $0.00, and
+// the calendar, December strip and grocery-trend sign prefixes
+// are signless at zero). First load stays 6 files; the new code
+// loads only when its page opens.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

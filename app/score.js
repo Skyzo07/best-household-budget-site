@@ -182,7 +182,7 @@ function leverCandidates(state, score) {
   out.push({
     id: 'save', gain: saveRatePoints(t.income, t.saved + 100) - saveRatePoints(t.income, t.saved),
     title: 'Save another $100 next month',
-    detail: 'The save rate rises from ' + Math.round((t.saved / t.income) * 1000) / 10 + '% to ' + Math.round(((t.saved + 100) / t.income) * 1000) / 10 + '% of income.',
+    detail: t.income > 0 ? 'The save rate rises from ' + Math.round((t.saved / t.income) * 1000) / 10 + '% to ' + Math.round(((t.saved + 100) / t.income) * 1000) / 10 + '% of income.' : 'No income recorded, so the save rate has nothing to divide by.',
     action: 'Try it in the What-if planner', href: '#/whatif',
   });
   return out.filter((c) => c.gain > 0.05).sort((a, b) => b.gain - a.gain);
@@ -237,7 +237,7 @@ export function renderScore(state, root) {
     + '<div><a class="btn ghost" href="#/review">Year in review →</a></div></div>'
     + '<div class="grid two-even"><div class="card score-hero"><div class="score-ring" style="--p:' + pct + '"><span class="score-num">' + score.rounded + '</span><span class="score-of">/ 100</span></div>'
     + '<div><h2 style="margin-top:0">' + esc(score.grade.word) + '</h2><p class="muted" style="margin:0">' + esc(score.grade.line) + '</p>'
-    + '<p style="margin:12px 0 0">In ' + monthLabel(score.key) + ' the household saved ' + money(score.t.saved) + ' of ' + money(score.t.income) + ' (' + Math.round((score.t.saved / score.t.income) * 1000) / 10 + '%), ' + (score.streak.current > 0 ? 'stayed inside its ' + money(score.streak.totalBudget) + ' budget for the ' + ordinal(score.streak.current) + ' month in a row, and ' : 'came in over its ' + money(score.streak.totalBudget) + ' budget this month, and ') + 'kept ' + score.rules.kept + ' of ' + score.rules.total + ' house rules.' + (gaps.length ? ' The points left on the table are mostly ' + gaps.map((g) => g.label + ' (' + g.lost + ' points short)').join(' and ') + '.' : ' Nothing is short of full points.') + '</p></div></div>'
+    + '<p style="margin:12px 0 0">In ' + monthLabel(score.key) + ' the household saved ' + money(score.t.saved) + ' of ' + money(score.t.income) + ' (' + (score.t.income > 0 ? Math.round((score.t.saved / score.t.income) * 1000) / 10 + '%' : 'no income recorded') + '), ' + (score.streak.current > 0 ? 'stayed inside its ' + money(score.streak.totalBudget) + ' budget for the ' + ordinal(score.streak.current) + ' month in a row, and ' : 'came in over its ' + money(score.streak.totalBudget) + ' budget this month, and ') + 'kept ' + score.rules.kept + ' of ' + score.rules.total + ' house rules.' + (gaps.length ? ' The points left on the table are mostly ' + gaps.map((g) => g.label + ' (' + g.lost + ' points short)').join(' and ') + '.' : ' Nothing is short of full points.') + '</p></div></div>'
     + (lever
       ? '<div class="card score-lever"><h2 style="margin-top:0">Biggest lever · +' + round1(lever.gain) + ' points</h2>'
         + '<p style="margin:0 0 8px"><b>' + esc(lever.title) + '</b></p>'

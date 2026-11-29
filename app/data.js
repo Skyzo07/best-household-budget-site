@@ -22,12 +22,22 @@ export function categoryById(id) {
 }
 
 export function money(n) {
-  const v = Number(n) || 0;
+  // A zero is a plain zero: a negative zero (-0) or a sub-half-cent
+  // drift (-$0.001) must never print as $-0.00 — the calendar's
+  // round-up event hit exactly that, showing −$0.00 for a
+  // December with no spending yet (v61 empty-state sweep). Only
+  // values that round to zero at two decimals are touched, so
+  // every other figure prints exactly as before.
+  let v = Number(n) || 0;
+  if (v === 0 || (v > -0.005 && v < 0)) v = 0;
   return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function money0(n) {
-  const v = Number(n) || 0;
+  // Same zero rule at whole dollars: -$0.40 must print as $0,
+  // never $-0. Everything else prints exactly as before.
+  let v = Number(n) || 0;
+  if (v === 0 || (v > -0.5 && v < 0)) v = 0;
   return '$' + v.toLocaleString('en-US', { maximumFractionDigits: 0 });
 }
 

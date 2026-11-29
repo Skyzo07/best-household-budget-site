@@ -146,9 +146,13 @@ export function envMonthHTML(state) {
     + '<td class="num">' + overUnderCell(r.diff) + '</td></tr>').join('');
   const wm = d.worstMonth;
   const wmOver = wm && wm.mostOver.length ? wm.mostOver.map((r) => r.label).join(' + ') + ' +' + money(wm.worstOver) : 'none';
-  return '<h2>Envelope of the month — which envelope ran over, which came in under</h2>'
-    + '<p style="margin-top:0">One winner and one loser per month, January to November 2026 — the envelope that ran furthest over its budget, and the one that came in furthest under — read off the same per-envelope-per-month spend the history above computes, so the two tables can never disagree. Over and under are measured against the envelope’s budget, because the fill column is honest: no fill was ever recorded for a past month, so every month reads “no fill recorded”.</p>'
-    + '<div class="grid kpis" style="margin-top:8px">'
+  // With no budgets set at all there is nothing to measure over/under
+  // against: the KPIs and the two narrative paragraphs would read every
+  // envelope as over and quote a category that does not exist
+  // (catMostUnder is null when the budget list is empty), so the card
+  // says so plainly instead and keeps the month table below.
+  const narrative = d.totalBudget > 0
+    ? '<div class="grid kpis" style="margin-top:8px">'
     + kpi('Months with an overrun', d.monthsWithOver + ' of ' + d.months.length, d.monthsNoneOver + ' months had no envelope over budget at all')
     + kpi('Worst single month', wm ? esc(wmOver) : '—', wm ? monthLabel(wm.key) : '')
     + kpi('Over most often', esc(d.mostOverOften.label), d.mostOverOften.overCount + ' of ' + d.months.length + ' months over · ' + money(d.mostOverOften.overUnder) + ' over for the year')
@@ -156,6 +160,10 @@ export function envMonthHTML(state) {
     + '</div>'
     + '<p style="margin-top:12px"><b>Groceries is the only envelope that ever runs over.</b> It ran over in <b>' + d.mostOverOften.overCount + ' of ' + d.months.length + ' months</b> (' + d.mostOverOften.overMonths.map((k) => monthLabel(k).split(' ')[0]).join(', ') + '), worst in <b>' + monthLabel(d.mostOverOften.worstMonth) + ' at +' + money(d.mostOverOften.worstDiff) + '</b>, and it is ' + money(d.mostOverOften.overUnder) + ' over for the year — the only envelope over, of the six. Every other envelope came in under its budget in all eleven months. The other ' + d.monthsNoneOver + ' months — ' + d.perMonth.filter((m) => m.overCount === 0).map((m) => monthLabel(m.key).split(' ')[0]).join(', ') + ' — had <b>no envelope over budget at all</b>, and the table says so instead of crowning a winner that did not earn it.</p>'
     + '<p><b>The envelopes are far under, taken together.</b> All six spent ' + money(d.totalSpend) + ' of the ' + money(d.totalBudget) + ' budgeted across the year — ' + money(-(d.totalSpend - d.totalBudget)) + ' under. The envelope furthest under for the year is <b>' + esc(d.mostUnderYear.label) + ' at ' + money(-d.mostUnderYear.overUnder) + ' under</b> (' + money(d.mostUnderYear.totalSpend) + ' of ' + money(d.mostUnderYear.totalBudget) + '), and the category furthest under its budget — outside the envelopes entirely — is <b>' + esc(d.catMostUnder.label) + ' at ' + money(-d.catMostUnder.diff) + ' under</b> (' + money(d.catMostUnder.spent) + ' of ' + money(d.catMostUnder.budget) + '), the same figure the budget-vs-actual table publishes. ' + (d.onlyOver.length === 1 ? 'Only one envelope is over for the year, and it is ' + esc(d.onlyOver[0].label) + '.' : d.onlyOver.length + ' envelopes are over for the year.') + '</p>'
+    : '<p style="margin-top:12px"><b>No budgets are set.</b> Every envelope’s budget is $0.00, so over and under have nothing to measure against — with no budget, any spending reads as over. Set the budgets on the <a href="#/budgets">Budgets</a> page and this card fills in; the month table below still shows what each envelope spent.</p>';
+  return '<h2>Envelope of the month — which envelope ran over, which came in under</h2>'
+    + '<p style="margin-top:0">One winner and one loser per month, January to November 2026 — the envelope that ran furthest over its budget, and the one that came in furthest under — read off the same per-envelope-per-month spend the history above computes, so the two tables can never disagree. Over and under are measured against the envelope’s budget, because the fill column is honest: no fill was ever recorded for a past month, so every month reads “no fill recorded”.</p>'
+    + narrative
     + '<p style="margin:0 0 12px"><label class="muted small" for="env-month-pick">Show one month’s full envelope ranking: </label>'
     + '<select id="env-month-pick" style="max-width:100%" aria-label="Pick a month to show its envelope ranking">'
     + d.months.map((k) => '<option value="' + esc(k) + '"' + (picked.key === k ? ' selected' : '') + '>' + esc(monthLabel(k)) + '</option>').join('')

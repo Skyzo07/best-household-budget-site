@@ -182,8 +182,10 @@ export function yearReviewHTML(state) {
     + '<span class="pill">' + shared.monthsInside + ' of ' + shared.monthCount + ' months inside</span></div>'
     + '<p style="margin:12px 0 4px"><b>' + money(shared.spent) + '</b> spent in ' + shared.year + ' with nobody tagged — ' + Math.round(shared.spent / Math.max(hh.spent, 1) * 100) + '% of everything the household spent.</p>'
     + '<div class="bar"><i style="width:' + Math.round(shared.spent / Math.max(hh.spent, 1) * 100) + '%"></i></div>'
-    + '<p class="muted small" style="margin:10px 0 4px">Top category: <b>' + esc(shared.topCat.label) + '</b> — ' + money(shared.topCat.amount) + ' (' + Math.round(shared.topCat.amount / shared.spent * 100) + '% of shared spending).</p>'
-    + '<p class="muted small" style="margin:4px 0">Biggest single purchase: ' + esc(shared.biggest.description) + ' — ' + money(shared.biggest.amount) + ' (' + monthLabel(shared.biggest.date.slice(0, 7)) + ' ' + Number(shared.biggest.date.slice(8, 10)) + ').</p>'
+    + (shared.spent > 0
+      ? '<p class="muted small" style="margin:10px 0 4px">Top category: <b>' + esc(shared.topCat.label) + '</b> — ' + money(shared.topCat.amount) + ' (' + Math.round(shared.topCat.amount / shared.spent * 100) + '% of shared spending).</p>'
+      + '<p class="muted small" style="margin:4px 0">Biggest single purchase: ' + esc(shared.biggest.description) + ' — ' + money(shared.biggest.amount) + ' (' + monthLabel(shared.biggest.date.slice(0, 7)) + ' ' + Number(shared.biggest.date.slice(8, 10)) + ').</p>'
+      : '<p class="muted small" style="margin:10px 0 4px">No shared spending recorded in ' + shared.year + ' yet — no top category and no biggest purchase to name.</p>')
     + '<p class="muted small" style="margin:4px 0">' + shared.quietDays + ' no-spend days in ' + shared.year + ' so far (of ' + shared.daysCounted + ' days) · longest quiet run ' + shared.longestRun + ' days · ' + shared.currentRun + ' quiet days in a row into today — the same count the Streaks heatmap shows.</p>'
     + '<p style="margin:10px 0 0"><a class="btn small ghost" href="#/streaks">See the no-spend heatmap →</a></p>'
     + '</div>';

@@ -231,6 +231,10 @@ export function renderSubscriptions(state, root) {
     // fills — every subscription ranked by what each use costs,
     // linked back to its audit row above.
     + '<div id="sub-costperuse-slot"></div>'
+    // Subscription spend by month (v61): the slot the lazy
+    // subbymonth.js module fills — January to November, worked
+    // out from each subscription's own billing day and cycle.
+    + '<div id="sub-bymonth-slot"></div>'
     + '<div class="card" id="renewal-calendar-card" style="margin-top:16px">' + renewalCalendarHTML(state) + '</div>'
     + '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Where the subscription money goes</h2>' + catRows
     + '<p class="muted small">' + (topCat ? esc(topCat[0]) + ' is the biggest slice at ' + money(topCat[1]) + ' a month — ' + (topCat[0] === 'Streaming' ? 'three video services is where most households quietly double-pay.' : 'worth one look a year, even when the audit is clean.') : 'Add a subscription to see the split.') + '</p></div>'

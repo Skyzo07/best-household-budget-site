@@ -166,7 +166,7 @@ export function timelineSummary(state) {
   if (fund) {
     add(state.currentMonth + '-01', 'saving', 'Emergency fund at ' + fundPct.toFixed(0) + '% — ' + money(fund.saved) + ' of ' + money(fund.target),
       fundGap > 0
-        ? money(fundGap) + ' still to go. At the forecast pace of ' + money(fc.pace) + ' a month' + (fundDateKey ? ' it fills in ' + monthLabel(fundDateKey) + ' — ' + fundMonths + ' month' + (fundMonths === 1 ? '' : 's') + ' from now.' : ' it has no date yet — the pace is not positive.') + ' Three months of spending would be about ' + money(Math.round(totalExpense / months.length * 3)) + '; the fund covers ' + (fund.saved / (totalExpense / months.length)).toFixed(1) + ' months today.'
+        ? money(fundGap) + ' still to go. At the forecast pace of ' + money(fc.pace) + ' a month' + (fundDateKey ? ' it fills in ' + monthLabel(fundDateKey) + ' — ' + fundMonths + ' month' + (fundMonths === 1 ? '' : 's') + ' from now.' : ' it has no date yet — the pace is not positive.') + ' Three months of spending would be about ' + money(Math.round(totalExpense / months.length * 3)) + '; ' + (totalExpense > 0 ? 'the fund covers ' + (fund.saved / (totalExpense / months.length)).toFixed(1) + ' months today.' : 'no spending is recorded, so the fund’s cover in months has nothing to divide by.')
         : 'Fully funded — the target is met, and every dollar from here is a bonus.',
       '#/forecast', 'See the forecast');
   }

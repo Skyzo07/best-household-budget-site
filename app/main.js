@@ -142,6 +142,9 @@ async function showView(route) {
     // Subscriptions (v42): the cost-per-use ranking loads on
     // demand into its slot, same pattern as the Budgets pace card.
     fillCpuSlot();
+    // Subscriptions (v61): the spend-by-month table loads on
+    // demand into its slot, same pattern as the ranking above it.
+    fillSubMonthSlot();
   }
   if (route === 'reports') (await import('./reports.js')).renderReports(state, root);
   if (route === 'forecast') (await import('./forecast.js')).renderForecast(state, root);
@@ -322,6 +325,20 @@ async function fillCpuSlot() {
   const cpu = await import('./costperuse.js');
   const slot = $('#sub-costperuse-slot', $('#view-subscriptions'));
   if (slot) slot.innerHTML = cpu.costPerUseHTML(state);
+}
+
+// Subscription spend by month (v61): fills the Subscriptions
+// page's slot from the lazy subbymonth.js module. Called on a
+// full route render; every subscription action re-renders the
+// whole view, so the table always reads the current
+// subscriptions — cancelling one drops it from every month,
+// adding one adds it to every month, and the picked month
+// survives because it lives in subbymonth.js.
+async function fillSubMonthSlot() {
+  if (currentRoute() !== 'subscriptions') return;
+  const sbm = await import('./subbymonth.js');
+  const slot = $('#sub-bymonth-slot', $('#view-subscriptions'));
+  if (slot) slot.innerHTML = sbm.subByMonthHTML(state);
 }
 
 // Goal progress timeline (v46): fills the Goals page's slot from
@@ -1146,7 +1163,8 @@ app.addEventListener('click', async (e) => {
     state.sample = false;
     persist();
     rerender();
-    window.alert('Net-worth target set to ' + money(state.networth.target) + ' — at the current pace it lands in ' + monthLabel(data.networthSummary(state).targetKey) + '.');
+    const s2 = data.networthSummary(state);
+    window.alert('Net-worth target set to ' + money(state.networth.target) + (s2.targetKey ? ' — at the current pace it lands in ' + monthLabel(s2.targetKey) + '.' : ' — no date yet, the saving pace is ' + money(s2.pace) + ' a month with no spending recorded.'));
     return;
   }
   if (t.closest('[data-nw-reset]')) {
@@ -1307,6 +1325,17 @@ app.addEventListener('click', async (e) => {
   if (asrBtn) {
     const asr = await import('./autosaverule.js');
     asr.setAutosaveRulePick(asrBtn.dataset.asrRule);
+    rerender();
+    return;
+  }
+  // ---- Subscription spend by month (v61): pick a month ----
+  // The picked month lives in subbymonth.js module state, so it
+  // survives the re-render — the same pattern as the pickers
+  // above it.
+  const sbmBtn = t.closest('[data-sbm-month]');
+  if (sbmBtn) {
+    const sbm = await import('./subbymonth.js');
+    sbm.setSubByMonthPick(sbmBtn.dataset.sbmMonth);
     rerender();
     return;
   }
