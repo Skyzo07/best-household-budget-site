@@ -7,6 +7,7 @@
 import { categoryById, money, money0, monthLabel, monthTransactions, lastMonths, shiftMonth, uid, memberChallengeStore } from './data.js';
 import { drawBars } from './charts.js';
 import { yearReviewHTML } from './yearreview.js';
+import { memberCompareHTML, drawMemberCompare } from './membercompare.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -184,9 +185,13 @@ function renderOverview(state, root) {
     + '</div>'
     + '<div class="member-grid">' + people.map((a) => memberCard(state, key, a)).join('') + '</div>'
     + yearReviewHTML(state)
+    + memberCompareHTML(state)
     + '<div class="card" style="margin-top:16px"><h2>How allowances work here</h2>'
     + '<p>When you add a transaction, pick who spent it — the amount counts against that person’s allowance for the month and nowhere else. Leave it on “Household (shared)” and it is a household cost: rent, bills, the weekly shop. Kids see exactly what is left of their own money, which is the whole lesson: a limit you can see is a limit you can keep.</p>'
     + '<p class="muted small">Edit an allowance on a person’s own page — it saves as you type and applies from this month on. Adding a member gives them an allowance of their own and a page of their own.</p></div>';
+  // Member comparison (v40): the grouped bars draw after the
+  // page is in the DOM, like the member cards' own sparklines.
+  drawMemberCompare(state, root);
 }
 
 function renderDetail(state, root, memberId) {

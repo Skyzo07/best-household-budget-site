@@ -319,7 +319,11 @@ export function renderTransactions(state, root, filter, editingNoteId) {
             + '<td><button class="icon-btn" data-edit="' + tx.id + '">Edit</button> <button class="icon-btn" data-del="' + tx.id + '">Delete</button></td></tr>';
         }).join('') + '</tbody></table></div>'
       : '<p class="empty">No transactions match. Try clearing the search, or add the first one for this month.</p>')
-    + '</div>';
+    + '</div>'
+    // Recurring detector (v40): the slot the detector fills on
+    // demand — the card itself is a lazy import in main.js, so the
+    // Transactions page stays first-load.
+    + '<div id="tx-recurring-slot"></div>';
 }
 
 // ---- Transactions filtering (v32) ----

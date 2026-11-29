@@ -510,6 +510,29 @@
 // v39-verify.mjs, 93 PASS, 0 FAIL, 1,412 controls clicked,
 // 0 JS errors, 0 external requests; phone scrollWidth 390 on
 // Meeting and Insights (trends table scrolls inside .table-scroll).
+// v40 adds recurring.js and membercompare.js (both lazy): a
+// recurring detector on #/transactions — the same payee charging
+// the same amount at least 3 times, roughly monthly, read straight
+// off the 113 transactions (Rent $1,450 × 11, live, matched to its
+// bill; Maya $4,200 and Daniel $1,450 salaries × 3, live, flagged
+// unknown recurring; the combined $5,650 salaries × 8, ended in
+// August when the household split them — with the near-misses
+// named: electricity, water and fuel bills whose amounts change,
+// and the twice-only repeats) — plus a member comparison on
+// #/members: the four members' 2026 spending against their annual
+// allowance as grouped bars with a household-average line
+// ($22.19 spent of $866.25) and a most-inside-allowance ranking
+// (Daniel first on paper only — nothing tagged yet; Maya the most
+// inside with real spending at 3.2%), every figure from the same
+// year-review function as the cards above it. First load 6 files,
+// target ≤ ~102 KB; later by import() 49 files; whole app 56 files.
+// Screenshots re-shot fresh for v40: dashboard, recurring
+// detector, member comparison, and the member comparison at phone
+// size. Verified: ~/workspace/makefun/
+// best-household-budget-site-20261126-1457/v40-verify.mjs, 126 PASS,
+// 0 FAIL, 1,402 controls clicked, 0 JS errors, 0 external requests;
+// phone scrollWidth 390 on Dashboard, Transactions, Members,
+// Meeting, Insights, Audit and Review.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

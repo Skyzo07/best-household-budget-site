@@ -49,7 +49,12 @@ async function showView(route) {
     const yeStrip = $('#dash-yearend-strip', root);
     if (yeStrip) yeStrip.innerHTML = ye.yearendStripHTML(state);
   }
-  if (route === 'transactions') renderTransactions(state, root, txFilter, editingNoteTxId);
+  if (route === 'transactions') {
+    renderTransactions(state, root, txFilter, editingNoteTxId);
+    // Transactions (v40): the recurring detector loads on demand
+    // into its slot — the same pattern as the Insights lazy cards.
+    fillRecurringSlot();
+  }
   if (route === 'budgets') renderBudgets(state, root);
   if (route === 'goals') renderGoals(state, root);
   if (route === 'insights') {
@@ -105,12 +110,26 @@ async function showView(route) {
 
 function rerender() { showView(currentRoute()); }
 
+// Recurring detector (v40): fills the Transactions page's slot
+// from the lazy recurring.js module. Called both on a full route
+// render and on a live re-render (filter typing, note edits),
+// because re-rendering the view replaces the slot's contents —
+// the import is cached after the first load, so the refill is
+// cheap, and the detector always reads the current transactions.
+async function fillRecurringSlot() {
+  if (currentRoute() !== 'transactions') return;
+  const rc = await import('./recurring.js');
+  const slot = $('#tx-recurring-slot', $('#view-transactions'));
+  if (slot) slot.innerHTML = rc.recurringHTML(state);
+}
+
 // Re-render just the Transactions view (used after opening,
 // saving or cancelling a note editor, and while typing in the
 // filters — so the list never jumps back to the top of the page).
 function renderTransactionsLive() {
   if (currentRoute() !== 'transactions') return;
   renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
+  fillRecurringSlot();
 }
 
 // Re-render just the Meeting view (used after changing the next date).
@@ -2072,7 +2091,10 @@ app.addEventListener('input', (e) => {
   if (t.id === 'f-notes') { txFilter.notes = t.value; }
   if (t.id === 'f-q' || t.id === 'f-note-q' || t.id === 'f-cat' || t.id === 'f-kind' || t.id === 'f-who' || t.id === 'f-notes') {
     const keepFocus = t.id;
-    renderTransactions(state, $('#view-transactions'), txFilter, editingNoteTxId);
+    // Live re-render, not a bare renderTransactions: the live
+    // version refills the recurring-detector slot (v40), which a
+    // bare re-render would wipe on every keystroke.
+    renderTransactionsLive();
     const el = document.getElementById(keepFocus);
     if (el && (keepFocus === 'f-q' || keepFocus === 'f-note-q')) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
     return;
