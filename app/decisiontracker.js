@@ -195,7 +195,46 @@ export function trackerSummary(state, defs, m) {
   const doneYearly = Math.round(done.reduce((a, r) => a + val(r.def).yearly, 0) * 100) / 100;
   const doneInterest = Math.round(done.reduce((a, r) => a + val(r.def).interest, 0) * 100) / 100;
   const doneOneOff = done.filter((r) => r.def.kind === 'move' || r.def.kind === 'challenge').length;
-  return { rows, doneCount: done.length, total: list.length, totalYearly, totalInterest, doneYearly, doneInterest, doneOneOff };
+  const open = rows.filter((r) => r.st.status !== 'done');
+  const openYearly = Math.round(open.reduce((a, r) => a + val(r.def).yearly, 0) * 100) / 100;
+  const openInterest = Math.round(open.reduce((a, r) => a + val(r.def).interest, 0) * 100) / 100;
+  return { rows, doneCount: done.length, total: list.length, totalYearly, totalInterest, doneYearly, doneInterest, doneOneOff, openCount: open.length, openYearly, openInterest, aging: trackerAging(state, defs, m, rows) };
+}
+
+// ---- Decision aging (v73): how long each decision has sat on
+// the table, and what is still on it before the next meeting ----
+// The age counts from the day the meeting was held — the record's
+// doneOn, the same date the meeting-history card prints. This
+// November's meeting has not been marked done yet (doneOn is
+// blank in the record), so there is no held date to count from:
+// the age counts from the first day of the meeting month instead,
+// and the strip says so in plain words rather than inventing a
+// date. The next meeting is the record's nextDate (6 Dec 2026).
+// The "still on the table" totals recompute from the OPEN rows
+// only, so a decision the state verifies as Done drops out of
+// them at once. Verifiability is per kind: a cancel, downgrade,
+// debt extra or challenge week is checkable today on its outcome
+// page; the one-off move only from the meeting receipt (the pots
+// cannot re-check it); the groceries commitment only when
+// December closes.
+export function verifiableLabel(def) {
+  if (def.kind === 'move') return { short: 'Receipt only', long: 'only checkable from the meeting receipt — the pots cannot re-check a one-off move' };
+  if (def.kind === 'commit') return { short: 'Checkable when December closes', long: 'only checkable when December closes' };
+  return { short: 'Checkable today', long: 'checkable today on its outcome page' };
+}
+
+export function trackerAging(state, defs, m, rows) {
+  const key = state.currentMonth || '';
+  const doneOn = (m && m.doneOn) || '';
+  const startISO = doneOn || (key ? key + '-01' : todayISO());
+  const ageDays = Math.max(0, daysBetween(startISO, todayISO()));
+  const nextISO = (m && m.nextDate) || '';
+  const daysToNext = nextISO ? daysBetween(todayISO(), nextISO) : null;
+  const open = (rows || []).filter((r) => r.st.status !== 'done');
+  const today = open.filter((r) => ['cancel', 'downgrade', 'debt', 'challenge'].includes(r.def.kind)).length;
+  const receipt = open.filter((r) => r.def.kind === 'move').length;
+  const december = open.filter((r) => r.def.kind === 'commit').length;
+  return { startISO, doneOn, ageDays, nextISO, daysToNext, openCount: open.length, today, receipt, december };
 }
 
 // ---- Mark a decision's status by hand (persisted in the meeting
@@ -254,9 +293,12 @@ export function trackerHTML(state, defs, m) {
   const rows = sum.rows.map(({ def: d, st }) => {
     const cur = ((m && m.tracker) || {})[d.id] || '';
     const btn = (val, label) => '<button type="button" class="btn small ' + (cur === val ? 'primary' : 'ghost') + '" data-dt-status="' + d.id + ':' + val + '"' + (cur === val ? ' aria-pressed="true"' : '') + '>' + label + '</button>';
+    const ver = verifiableLabel(d);
+    const ageLine = 'On the table ' + sum.aging.ageDays + ' day' + (sum.aging.ageDays === 1 ? '' : 's') + (sum.aging.daysToNext === null ? '' : ' · ' + (sum.aging.daysToNext === 0 ? 'next meeting today' : sum.aging.daysToNext === 1 ? '1 day left until the next meeting' : sum.aging.daysToNext > 1 ? sum.aging.daysToNext + ' days left until the next meeting' : 'next meeting ' + Math.abs(sum.aging.daysToNext) + ' days ago')) + ' · ' + ver.short;
     return '<div class="mt-row" id="tracker-' + esc(d.id) + '"><span class="mt-ico ' + (st.status === 'done' ? 'good' : st.status === 'progress' ? 'flag' : '') + '">' + (st.status === 'done' ? '✓' : st.status === 'progress' ? '…' : '○') + '</span>'
       + '<div class="mt-body"><b>' + esc(rowTitle(state, d, m)) + ' ' + pill(st.status) + '</b>'
       + '<span>' + esc(st.note) + '</span>'
+      + '<span class="muted small">' + esc(ageLine) + '</span>'
       + '<span class="muted small">Worth ' + esc(valueOf(d)) + ' · <a href="' + d.link + '">' + esc(d.linkLabel) + '</a></span>'
       + '<span>' + btn('done', 'Mark done') + ' ' + btn('progress', 'In progress') + ' ' + btn('not-started', 'Not started') + '</span></div></div>';
   }).join('');
@@ -271,6 +313,10 @@ export function trackerHTML(state, defs, m) {
     + '<div class="card kpi' + (sum.doneCount === sum.total ? ' good' : '') + '"><div class="kpi-label">Decisions done</div><div class="kpi-value num">' + sum.doneCount + ' of ' + sum.total + '</div><div class="kpi-sub">' + esc(doneLine) + '</div></div>'
     + '<div class="card kpi"><div class="kpi-label">Next meeting</div><div class="kpi-value num">' + esc(fmtDate(nextISO)) + '</div><div class="kpi-sub">' + esc(nextLine) + '</div></div>'
     + '</div>'
+    + '<div class="card" id="decision-aging" style="margin-top:12px"><h3 style="margin-top:0">Before the next meeting — ' + esc(fmtDate(nextISO)) + (sum.aging.daysToNext === null ? '' : sum.aging.daysToNext === 0 ? ', today' : sum.aging.daysToNext === 1 ? ', tomorrow' : sum.aging.daysToNext > 1 ? ', in ' + sum.aging.daysToNext + ' days' : ', ' + Math.abs(sum.aging.daysToNext) + ' days ago') + '</h3>'
+    + '<p style="margin-bottom:4px"><b>' + sum.aging.openCount + ' of ' + sum.total + ' decisions still open — ' + money(sum.openYearly) + ' a year' + (sum.openInterest > 0 ? ' and ' + money(sum.openInterest) + ' less interest' : '') + ' still on the table.</b></p>'
+    + '<p style="margin-bottom:4px">' + sum.aging.today + ' of them ' + (sum.aging.today === 1 ? 'is' : 'are') + ' checkable today on ' + (sum.aging.today === 1 ? 'its' : 'their') + ' outcome page' + (sum.aging.receipt > 0 ? '; ' + sum.aging.receipt + ' (the washing-machine move) only from the meeting receipt' : '') + (sum.aging.december > 0 ? '; ' + sum.aging.december + ' (the groceries commitment) only when December closes' : '') + '.</p>'
+    + '<p class="muted small" style="margin-bottom:0">These decisions have been on the table ' + sum.aging.ageDays + ' day' + (sum.aging.ageDays === 1 ? '' : 's') + (sum.aging.doneOn ? ', since the meeting was held on ' + fmtDate(sum.aging.doneOn) + '.' : ', since the November meeting month began on ' + fmtDate(sum.aging.startISO) + ' — the meeting has not been marked done, so no held date is recorded and the age counts from the month instead.') + ' A decision marked Done by hand but not backed by its outcome page still counts as In progress and banks $0.00.</p></div>'
     + '<div style="margin-top:12px">' + rows + '</div>'
     + '<p class="muted small">A decision whose outcome the state cannot check says so in plain words — the washing-machine move has only the meeting receipt, and the groceries commitment cannot be judged until December closes. Nothing here is guessed.</p></div>';
 }
